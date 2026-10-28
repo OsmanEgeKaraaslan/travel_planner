@@ -1,0 +1,674 @@
+"""Bounded deterministic insertion and narrow edits; validation never trusts placement."""
+
+import math
+import time
+import uuid
+from datetime import UTC, datetime, timedelta
+from zoneinfo import ZoneInfo
+
+from app.planning_contracts import (
+    Candidate,
+    ChangedItem,
+    Day,
+    EditRequest,
+    Issue,
+    Item,
+    Leg,
+    RouteFact,
+    Snapshot,
+    Totals,
+    TripConstraints,
+    TripDiff,
+    ValidationReport,
+)
+from app.planning_time import TimeClarification, instant, interval, opening_intervals
+
+RouteMatrix = dict[tuple[str, str], RouteFact]
+ASSUMPTIONS = [
+    "Visit durations use category/pace estimates unless supported; entry buffer is 10 min.",
+    "Travel includes a 15% time buffer plus 5 min per nonzero leg; geometry is unavailable.",
+    "Walking totals cover connecting legs only; walking inside venues is unknown.",
+    "Meals are unbooked time blocks, not restaurant availability or dietary verification.",
+    "No ticket inventory, purchase or reservation is implied. No currency conversion is performed.",
+    "At most 30 candidates, six visits/day and 200 evaluations/day; not globally optimal.",
+]
+
+
+class PlanningConflict(ValueError):
+    def __init__(self, code: str):
+        self.code = code
+        super().__init__(code)
+
+
+def metres(a: tuple[float, float], b: tuple[float, float]) -> float:
+    lat1, lon1, lat2, lon2 = map(math.radians, (*a, *b))
+    h = math.sin((lat2 - lat1) / 2) ** 2 + (
+        math.cos(lat1) * math.cos(lat2) * math.sin((lon2 - lon1) / 2) ** 2
+    )
+    return 12742017.6 * math.asin(math.sqrt(min(1, h)))
+
+
+def visit(candidate: Candidate, c: TripConstraints, trip: uuid.UUID) -> Item:
+    minutes = candidate.duration_minutes
+    if minutes is None:
+        base = {"museum": 120, "castle": 90, "park": 60, "neighborhood": 90}.get(
+            candidate.category, 60
+        )
+        minutes = math.ceil(base * {"slow": 1.25, "normal": 1, "fast": 0.75}[c.pace])
+    start = instant(c.date_from, c.daily_window.start, c.timezone)
+    return Item(
+        id=uuid.uuid5(trip, str(candidate.id)),
+        kind="visit",
+        place_id=candidate.id,
+        name=candidate.name,
+        start=start,
+        end=start + timedelta(minutes=minutes + 10),
+        entry_buffer_minutes=10,
+        duration_evidence=(
+            candidate.duration_evidence if candidate.duration_minutes else "estimated"
+        ),
+        price_pence=(
+            candidate.price_pence * c.adults if candidate.price_pence is not None else None
+        ),
+        price_evidence=candidate.price_evidence,
+        citations=candidate.citations,
+        sources=candidate.sources,
+    )
+
+
+def route(
+    source: str,
+    target: str,
+    a: tuple[float, float],
+    b: tuple[float, float],
+    c: TripConstraints,
+    matrix: RouteMatrix,
+) -> RouteFact:
+    fact = matrix.get((source, target))
+    if fact and fact.unreachable:
+        raise PlanningConflict("UNREACHABLE")
+    if fact and fact.duration_s is not None and (c.mode != "walk" or fact.distance_m is not None):
+        return fact
+    if c.mode != "walk" or not c.allow_estimated_walking:
+        raise PlanningConflict("ROUTE_UNAVAILABLE")
+    distance = math.ceil(1.3 * metres(a, b))
+    return RouteFact(
+        distance_m=distance,
+        duration_s=math.ceil(distance / (4000 / 3600)),
+        evidence="estimated",
+        citations=["planning-policy:1.3-haversine-4kmh; may fail at barriers/closed paths"],
+    )
+
+
+def layout(
+    day: Day,
+    items: list[Item],
+    c: TripConstraints,
+    candidates: dict[uuid.UUID, Candidate],
+    matrix: RouteMatrix,
+) -> Day:
+    lower, upper, _ = interval(day.date, c.daily_window, c.timezone)
+    cursor = lower
+    previous = "start"
+    point = (c.start.latitude, c.start.longitude) if c.start else None
+    placed: list[Item] = []
+    legs: list[Leg] = []
+    for original in items:
+        item = original.model_copy(deep=True)
+        duration = item.end - item.start
+        leg: Leg | None = None
+        candidate = candidates.get(item.place_id) if item.place_id else None
+        if candidate:
+            if point is not None:
+                fact = route(
+                    previous,
+                    str(candidate.id),
+                    point,
+                    (candidate.latitude, candidate.longitude),
+                    c,
+                    matrix,
+                )
+                assert fact.duration_s is not None
+                seconds = math.ceil(fact.duration_s * 1.15) + (300 if fact.duration_s else 0)
+                leg = Leg(
+                    from_id=previous,
+                    to_id=str(item.id),
+                    start=cursor,
+                    end=cursor + timedelta(seconds=seconds),
+                    mode=c.mode,
+                    duration_s=seconds,
+                    distance_m=fact.distance_m,
+                    evidence=fact.evidence,
+                    citations=fact.citations,
+                    attribution=fact.attribution,
+                )
+                cursor = leg.end
+            if candidate.hours.closed:
+                raise PlanningConflict("CLOSED")
+            windows, dated = opening_intervals(day.date, candidate.hours, c.timezone)
+            if c.require_checked_hours and not dated:
+                raise PlanningConflict("HOURS_UNVERIFIED")
+            if day.date in candidate.hours.dated and not windows:
+                raise PlanningConflict("CLOSED")
+            if day.date not in candidate.hours.dated and (
+                day.date.weekday() in candidate.hours.weekly and not windows
+            ):
+                raise PlanningConflict("WEEKLY_CLOSED")
+            if not item.locked and not item.fixed:
+                start = cursor
+                if windows:
+                    fits = [
+                        max(cursor, begin)
+                        for begin, end, last in windows
+                        if max(cursor, begin) + duration <= end
+                        and max(cursor, begin) + timedelta(minutes=item.entry_buffer_minutes)
+                        <= last
+                    ]
+                    if not fits:
+                        raise PlanningConflict("OPENING_WINDOW")
+                    start = min(fits)
+                item.start, item.end = start, start + duration
+            if windows and not any(
+                item.start >= begin
+                and item.end <= end
+                and item.start + timedelta(minutes=item.entry_buffer_minutes) <= last
+                for begin, end, last in windows
+            ):
+                raise PlanningConflict("OPENING_WINDOW")
+            point = candidate.latitude, candidate.longitude
+            previous = str(candidate.id)
+        if item.start < cursor or item.start < lower or item.end > upper:
+            raise PlanningConflict("TIME_CONFLICT")
+        if leg:
+            legs.append(leg)
+        placed.append(item)
+        cursor = item.end
+    if c.end and point is not None:
+        fact = route(previous, "end", point, (c.end.latitude, c.end.longitude), c, matrix)
+        assert fact.duration_s is not None
+        seconds = math.ceil(fact.duration_s * 1.15) + (300 if fact.duration_s else 0)
+        end = cursor + timedelta(seconds=seconds)
+        if end > upper:
+            raise PlanningConflict("RETURN_WINDOW")
+        legs.append(
+            Leg(
+                from_id=previous,
+                to_id="end",
+                start=cursor,
+                end=end,
+                mode=c.mode,
+                duration_s=seconds,
+                distance_m=fact.distance_m,
+                evidence=fact.evidence,
+                citations=fact.citations,
+                attribution=fact.attribution,
+            )
+        )
+    return Day(id=day.id, date=day.date, items=placed, legs=legs)
+
+
+def validate(snapshot: Snapshot, *, require_all: bool = True) -> ValidationReport:
+    """Recalculate hard constraints from the final snapshot, independently of layout."""
+    c = snapshot.constraints
+    candidates = {v.id: v for v in snapshot.candidates}
+    report = ValidationReport(status="validated", assumptions=list(ASSUMPTIONS))
+
+    def hard(code: str, ids: list[str], text: str) -> None:
+        report.hard_violations.append(Issue(code=code, item_ids=ids, details=text))
+
+    def unknown(code: str, ids: list[str], text: str) -> None:
+        report.unknowns.append(Issue(code=code, item_ids=ids, details=text))
+
+    seen: set[uuid.UUID] = set()
+    item_ids: set[uuid.UUID] = set()
+    all_items: dict[uuid.UUID, Item] = {}
+    if c.accessibility_required:
+        unknown("ACCESSIBILITY_UNSUPPORTED", [], "Accessible venues and routing are unverified")
+    if len(snapshot.days) != c.days or [d.date for d in snapshot.days] != [
+        c.date_from + timedelta(days=i) for i in range(c.days)
+    ]:
+        hard("DATES", [], "Snapshot days must match the requested consecutive dates")
+    total_cost = 0
+    unknown_prices = 0
+    for day in snapshot.days:
+        totals = Totals()
+        report.totals_by_day[str(day.date)] = totals
+        lower, upper, _ = interval(day.date, c.daily_window, c.timezone)
+        timeline: list[tuple[datetime, datetime, str]] = []
+        visits = 0
+        meals = 0
+        if day.items != sorted(day.items, key=lambda i: i.start):
+            hard("ITEM_ORDER", [], "Items must be in chronological order")
+        for item in day.items:
+            key = [str(item.id)]
+            if item.id in item_ids:
+                hard("DUPLICATE_ITEM", key, "Item IDs must be unique")
+            item_ids.add(item.id)
+            if item.end <= item.start or item.start < lower or item.end > upper:
+                hard("DAILY_WINDOW", key, "Item interval falls outside its local daily window")
+            timeline.append((item.start, item.end, str(item.id)))
+            if item.price_pence is None:
+                totals.unknown_cost_count += 1
+                unknown("PRICE_UNKNOWN", key, "Null admission/meal price is not free")
+            elif item.price_pence < 0:
+                hard("NEGATIVE_PRICE", key, "Negative prices are invalid")
+            elif item.price_evidence == "estimated":
+                totals.estimated_cost_pence += item.price_pence
+                unknown("PRICE_ESTIMATED", key, "Allowance/estimate is not a verified price")
+            elif item.price_evidence in {"official_checked", "provider_reported"}:
+                totals.known_cost_pence += item.price_pence
+            else:
+                hard("PRICE_EVIDENCE", key, "A price without evidence cannot be counted")
+            if item.kind == "break":
+                meals += 1
+                if c.meal_window:
+                    begin, end, _ = interval(day.date, c.meal_window, c.timezone)
+                    if (
+                        item.start < begin
+                        or item.end > end
+                        or (item.end - item.start < timedelta(minutes=c.meal_minutes))
+                    ):
+                        hard("MEAL_WINDOW", key, "Required meal duration must fit the meal window")
+                continue
+            visits += 1
+            if item.place_id in seen:
+                hard("DUPLICATE_VISIT", key, "A place cannot be visited twice")
+            if item.place_id:
+                seen.add(item.place_id)
+                all_items[item.place_id] = item
+            candidate = candidates.get(item.place_id) if item.place_id else None
+            if not candidate:
+                hard(
+                    "MISSING_CANDIDATE", key, "Visit must reference a candidate in the fact bundle"
+                )
+                continue
+            if candidate.id in c.excluded_place_ids or candidate.category in c.excluded_categories:
+                hard("EXCLUDED", key, "Excluded place/category")
+            if not item.fixed:
+                expected_visit = visit(candidate, c, snapshot.trip_id)
+                if (item.end - item.start) != (expected_visit.end - expected_visit.start) or (
+                    item.entry_buffer_minutes != expected_visit.entry_buffer_minutes
+                ):
+                    hard("VISIT_DURATION", key, "Full visit duration and entry buffer are required")
+            expected_price = (
+                candidate.price_pence * c.adults if candidate.price_pence is not None else None
+            )
+            if (
+                item.price_pence != expected_price
+                or item.price_evidence != candidate.price_evidence
+            ):
+                hard("ADMISSION_PRICE", key, "Admission must match the sourced per-adult amount")
+            windows, dated = opening_intervals(day.date, candidate.hours, c.timezone)
+            if candidate.hours.closed or (day.date in candidate.hours.dated and not windows):
+                hard("CLOSED", key, "Known closure overrides weekly/unknown access")
+            elif day.date.weekday() in candidate.hours.weekly and not windows:
+                hard("WEEKLY_CLOSED", key, "Reported weekly closure is excluded conservatively")
+            elif windows and not any(
+                item.start >= begin
+                and item.end <= end
+                and item.start + timedelta(minutes=item.entry_buffer_minutes) <= last
+                for begin, end, last in windows
+            ):
+                hard("OPENING_WINDOW", key, "Whole visit and buffered entry must fit opening hours")
+            if not dated:
+                if c.require_checked_hours:
+                    hard("HOURS_UNVERIFIED", key, "Date-specific hours are required")
+                unknown("HOURS_UNKNOWN", key, "Date/holiday hours, closures and access unverified")
+            if item.duration_evidence == "estimated":
+                unknown("DURATION_ESTIMATED", key, "Category/pace duration, not venue guidance")
+            totals.visit_s += int((item.end - item.start).total_seconds())
+        if c.meal_window and meals != 1:
+            hard("MEAL_REQUIRED", [], "Exactly one meal block is required per day")
+        if visits > 6:
+            hard("VISIT_CAP", [], "At most six visits/day")
+        for leg in day.legs:
+            if (
+                leg.start < lower
+                or leg.end > upper
+                or leg.end < leg.start
+                or int((leg.end - leg.start).total_seconds()) != leg.duration_s
+            ):
+                hard("LEG_TIME", [leg.from_id, leg.to_id], "Invalid travel interval or duration")
+            if leg.mode != c.mode:
+                hard("MODE", [], "Route mode differs from constraints")
+            timeline.append((leg.start, leg.end, leg.from_id + ":" + leg.to_id))
+            totals.travel_s += leg.duration_s
+            if leg.evidence == "estimated":
+                unknown(
+                    "ROUTE_ESTIMATED", [leg.to_id], "Heuristic may fail at barriers/closed paths"
+                )
+                if c.mode != "walk" or not c.allow_estimated_walking:
+                    hard("ROUTE_ESTIMATE_DENIED", [], "Estimated travel not permitted")
+            if c.mode == "walk":
+                if leg.distance_m is None:
+                    hard("WALK_DISTANCE_UNKNOWN", [], "Walking ceiling needs distances")
+                else:
+                    totals.walk_m += leg.distance_m
+                    if leg.distance_m > c.max_walk_m_leg:
+                        hard("WALK_LEG_CAP", [leg.to_id], "Continuous walking leg exceeds cap")
+            else:
+                unknown("TRANSPORT_COST_UNKNOWN", [], "Fares/parking costs remain unknown")
+                totals.unknown_cost_count += 1
+        timeline.sort()
+        for left, right in zip(timeline, timeline[1:], strict=False):
+            if left[1] > right[0]:
+                hard("OVERLAP", [left[2], right[2]], "Visits, meals and travel must not overlap")
+        # Check travel continuity independently, including requested hotel departure/return.
+        ordered_visits = [i for i in day.items if i.kind == "visit"]
+        expected = []
+        previous = "start" if c.start else None
+        for item in ordered_visits:
+            if previous is not None:
+                expected.append((previous, str(item.id)))
+            previous = str(item.place_id)
+        if c.end and ordered_visits:
+            expected.append((str(ordered_visits[-1].place_id), "end"))
+        if [(leg.from_id, leg.to_id) for leg in day.legs] != expected:
+            hard("LEG_CONTINUITY", [], "Missing, duplicated or mismatched connecting/return leg")
+        by_item = {str(i.id): i for i in ordered_visits}
+        by_place = {str(i.place_id): i for i in ordered_visits}
+        for leg in day.legs:
+            if leg.from_id in by_place and leg.start < by_place[leg.from_id].end:
+                hard("LEG_DEPARTURE", [leg.from_id], "Travel must depart after its source visit")
+            if leg.to_id in by_item and leg.end > by_item[leg.to_id].start:
+                hard("LEG_ARRIVAL", [leg.to_id], "Travel must finish before its destination visit")
+        if totals.walk_m > c.max_walk_m_day:
+            hard("WALK_DAY_CAP", [], "Daily connecting walking exceeds cap")
+        cost = totals.known_cost_pence + totals.estimated_cost_pence
+        if c.day_budget_pence is not None and cost > c.day_budget_pence:
+            hard("DAY_BUDGET", [], "Known costs plus explicit allowances exceed daily cap")
+        total_cost += cost
+        unknown_prices += totals.unknown_cost_count
+    if c.budget_pence is not None and total_cost > c.budget_pence:
+        hard("TRIP_BUDGET", [], "Known costs plus explicit allowances exceed total cap")
+    if require_all:
+        for pid in c.must_see_ids:
+            if pid not in seen:
+                hard("MUST_SEE_MISSING", [str(pid)], "Required place could not be scheduled")
+        for appt in c.appointments:
+            appointment_item = all_items.get(appt.place_id)
+            if (
+                not appointment_item
+                or appointment_item.start != appt.start
+                or (appointment_item.end != appt.end or not appointment_item.fixed)
+            ):
+                hard("APPOINTMENT", [str(appt.place_id)], "Fixed appointment must remain exact")
+        if not seen:
+            unknown("NO_VISITS", [], "No feasible supported visit; narrow the constraints")
+    report.warnings.append("No accessibility or total physical-walking guarantee is provided.")
+    if report.hard_violations:
+        report.status = "infeasible"
+    elif (
+        c.accessibility_required
+        or any(v.code == "NO_VISITS" for v in report.unknowns)
+        or (
+            c.require_verified_budget
+            and (unknown_prices or any(v.code == "PRICE_ESTIMATED" for v in report.unknowns))
+        )
+    ):
+        report.status = "needs_clarification"
+    elif report.unknowns:
+        report.status = "provisional"
+    return report
+
+
+def generate(
+    c: TripConstraints, values: list[Candidate], matrix: RouteMatrix | None = None
+) -> Snapshot:
+    if len(values) > 30 or len({v.id for v in values}) != len(values):
+        raise PlanningConflict("CANDIDATE_LIMIT_OR_DUPLICATE")
+    candidates = {v.id: v for v in values}
+    matrix = matrix or {}
+    snapshot = Snapshot(
+        constraints=c,
+        days=[Day(date=c.date_from + timedelta(days=i)) for i in range(c.days)],
+        candidates=values,
+        report=ValidationReport(status="provisional"),
+    )
+    start_clock = time.monotonic()
+    rejected: set[str] = set()
+    used: set[uuid.UUID] = set()
+    try:
+        for day in snapshot.days:
+            seeds: list[Item] = []
+            if c.meal_window:
+                begin, end, _ = interval(day.date, c.meal_window, c.timezone)
+                meal_end = begin + timedelta(minutes=c.meal_minutes)
+                if meal_end > end:
+                    raise PlanningConflict("MEAL_WINDOW")
+                seeds.append(
+                    Item(
+                        id=uuid.uuid5(day.id, "meal"),
+                        kind="break",
+                        name="Unbooked meal break",
+                        start=begin,
+                        end=meal_end,
+                        duration_evidence="user_constraint",
+                        fixed=True,
+                        price_pence=c.meal_allowance_pence,
+                        price_evidence="estimated"
+                        if c.meal_allowance_pence is not None
+                        else "unknown",
+                    )
+                )
+            for appt in c.appointments:
+                if appt.start.astimezone(ZoneInfo(c.timezone)).date() != day.date:
+                    continue
+                if appt.place_id not in candidates:
+                    raise PlanningConflict("APPOINTMENT_CANDIDATE_MISSING")
+                item = visit(candidates[appt.place_id], c, snapshot.trip_id)
+                item.start, item.end = appt.start.astimezone(UTC), appt.end.astimezone(UTC)
+                item.fixed, item.locked, item.entry_buffer_minutes = True, True, 0
+                item.duration_evidence = "user_appointment"
+                seeds.append(item)
+                used.add(appt.place_id)
+            if c.meal_window:
+                meal = seeds[0]
+                meal_begin, meal_end, _ = interval(day.date, c.meal_window, c.timezone)
+                lower, upper, _ = interval(day.date, c.daily_window, c.timezone)
+                options = sorted(
+                    {max(meal_begin, lower)} | {max(meal_begin, i.end) for i in seeds[1:]}
+                )
+                chosen = next(
+                    (
+                        start
+                        for start in options
+                        if (
+                            start + timedelta(minutes=c.meal_minutes) <= min(meal_end, upper)
+                            and all(
+                                start >= i.end
+                                or start + timedelta(minutes=c.meal_minutes) <= i.start
+                                for i in seeds[1:]
+                            )
+                        )
+                    ),
+                    None,
+                )
+                if chosen is None:
+                    raise PlanningConflict("MEAL_WINDOW")
+                meal.start, meal.end = chosen, chosen + timedelta(minutes=c.meal_minutes)
+            seeds.sort(key=lambda i: i.start)
+            placed = layout(day, seeds, c, candidates, matrix)
+            day.items, day.legs = placed.items, placed.legs
+        ordered = sorted(values, key=lambda v: (v.id not in c.must_see_ids, -v.score, str(v.id)))
+        for day_index, day in enumerate(snapshot.days):
+            evaluations = 0
+            while sum(i.kind == "visit" for i in day.items) < 6:
+                best: tuple[float, Day, uuid.UUID] | None = None
+                for candidate in ordered:
+                    if (
+                        candidate.id in used
+                        or candidate.id in c.excluded_place_ids
+                        or candidate.category in c.excluded_categories
+                        or candidate.hours.closed
+                    ):
+                        continue
+                    item = visit(candidate, c, snapshot.trip_id)
+                    for position in range(len(day.items) + 1):
+                        if evaluations >= 200 or time.monotonic() - start_clock >= 4:
+                            break
+                        evaluations += 1
+                        try:
+                            proposal = layout(
+                                day,
+                                day.items[:position] + [item] + day.items[position:],
+                                c,
+                                candidates,
+                                matrix,
+                            )
+                        except PlanningConflict as exc:
+                            rejected.add(exc.code)
+                            continue
+                        trial = snapshot.model_copy(deep=True)
+                        trial.days[day_index] = proposal
+                        report = validate(trial, require_all=False)
+                        if report.hard_violations:
+                            rejected.update(v.code for v in report.hard_violations)
+                            continue
+                        travel = sum(leg.duration_s for leg in proposal.legs) - sum(
+                            leg.duration_s for leg in day.legs
+                        )
+                        repeated = any(
+                            i.place_id and candidates[i.place_id].category == candidate.category
+                            for i in day.items
+                        )
+                        benefit = (
+                            candidate.score
+                            + (10 if candidate.id in c.must_see_ids else 0)
+                            - travel / 6000
+                            - (0.1 if repeated else 0)
+                        )
+                        if best is None or benefit > best[0]:
+                            best = benefit, proposal, candidate.id
+                    if evaluations >= 200 or time.monotonic() - start_clock >= 4:
+                        break
+                if best is None:
+                    break
+                day.items, day.legs = best[1].items, best[1].legs
+                used.add(best[2])
+            # Small deterministic local improvement: adjacent visits, preserving seeded slots.
+            for index in range(len(day.items) - 1):
+                if evaluations >= 200 or time.monotonic() - start_clock >= 4:
+                    break
+                a, b = day.items[index : index + 2]
+                if a.fixed or a.locked or b.fixed or b.locked:
+                    continue
+                evaluations += 1
+                sequence = list(day.items)
+                sequence[index : index + 2] = [b, a]
+                try:
+                    proposal = layout(day, sequence, c, candidates, matrix)
+                    trial = snapshot.model_copy(deep=True)
+                    trial.days[day_index] = proposal
+                    if not validate(trial, require_all=False).hard_violations and sum(
+                        leg.duration_s for leg in proposal.legs
+                    ) < sum(leg.duration_s for leg in day.legs):
+                        day.items, day.legs = proposal.items, proposal.legs
+                except PlanningConflict:
+                    pass
+        snapshot.report = validate(snapshot)
+        if rejected:
+            snapshot.report.warnings.append("Rejected insertions: " + ", ".join(sorted(rejected)))
+        if used != set(candidates):
+            snapshot.report.warnings.append(
+                "Some candidates were omitted to respect bounded search and hard constraints."
+            )
+    except TimeClarification as exc:
+        snapshot.report = ValidationReport(
+            status="needs_clarification",
+            unknowns=[Issue(code="LOCAL_TIME_AMBIGUOUS", details=str(exc))],
+            assumptions=list(ASSUMPTIONS),
+        )
+    except PlanningConflict as exc:
+        snapshot.report = ValidationReport(
+            status="infeasible",
+            hard_violations=[Issue(code=exc.code, details="Fixed seeds conflict")],
+        )
+    return snapshot
+
+
+def difference(before: Snapshot, after: Snapshot, revision: int, reason: str) -> TripDiff:
+    old = {i.id: i for d in before.days for i in d.items}
+    new = {i.id: i for d in after.days for i in d.items}
+    common = old.keys() & new.keys()
+    changed = []
+    for iid in sorted(common, key=str):
+        fields = [
+            k for k in old[iid].model_dump() if old[iid].model_dump()[k] != new[iid].model_dump()[k]
+        ]
+        if fields:
+            changed.append(ChangedItem(id=iid, fields=fields, before=old[iid], after=new[iid]))
+    return TripDiff(
+        base_revision=revision,
+        added_item_ids=sorted(new.keys() - old.keys(), key=str),
+        removed_item_ids=sorted(old.keys() - new.keys(), key=str),
+        changed_items=changed,
+        preserved_item_ids=sorted([i for i in common if old[i] == new[i]], key=str),
+        reason=reason,
+    )
+
+
+def revise(
+    before: Snapshot,
+    request: EditRequest,
+    replacement: Candidate | None = None,
+    matrix: RouteMatrix | None = None,
+) -> tuple[Snapshot, TripDiff]:
+    after = before.model_copy(deep=True)
+    day = next((d for d in after.days if d.id == request.day_id), None)
+    if day is None:
+        raise PlanningConflict("DAY_NOT_FOUND")
+    target = next((i for i in day.items if i.id == request.item_id), None)
+    if request.action != "reorder" and (not target or target.kind != "visit"):
+        raise PlanningConflict("VISIT_NOT_FOUND")
+    if target and (target.locked or target.fixed) and request.action != "lock":
+        raise PlanningConflict("VISIT_LOCKED")
+    if request.action == "lock":
+        assert target
+        target.locked = True
+    else:
+        items = list(day.items)
+        if request.action == "replace":
+            assert target and replacement
+            if replacement.id in {i.place_id for d in after.days for i in d.items}:
+                raise PlanningConflict("DUPLICATE_VISIT")
+            index = items.index(target)
+            item = visit(replacement, after.constraints, after.trip_id)
+            duration = item.end - item.start
+            item.start = target.start
+            item.end = item.start + duration
+            items[index] = item
+            # All unrelated items retain exact normalized fields, including times.
+            if replacement.id not in {v.id for v in after.candidates}:
+                after.candidates = [v for v in after.candidates if v.id != target.place_id]
+                after.candidates.append(replacement)
+        elif request.action == "remove":
+            assert target
+            items.remove(target)
+        elif request.action == "reorder":
+            visits = {i.id: i for i in items if i.kind == "visit"}
+            if len(request.ordered_item_ids) != len(visits) or set(request.ordered_item_ids) != set(
+                visits
+            ):
+                raise PlanningConflict("ORDER_MUST_NAME_EVERY_VISIT_ONCE")
+            ordered = iter(request.ordered_item_ids)
+            items = [visits[next(ordered)] if i.kind == "visit" else i for i in items]
+        candidates = {v.id: v for v in after.candidates}
+        # Replace/remove preserve every unrelated time; reorder shifts only unlocked visits
+        # on this day, retaining original lock flags after scheduling.
+        flags = {i.id: i.locked for i in items}
+        if request.action != "reorder":
+            for item in items:
+                item.locked = not (
+                    request.action == "replace" and item.place_id == request.replacement_place_id
+                )
+        placed = layout(day, items, after.constraints, candidates, matrix or {})
+        for item in placed.items:
+            item.locked = flags[item.id]
+        day.items, day.legs = placed.items, placed.legs
+    after.report = validate(after)
+    if after.report.status in {"infeasible", "needs_clarification"}:
+        raise PlanningConflict("EDIT_CONSTRAINT_CONFLICT")
+    if after.report.status == "provisional" and not request.accept_provisional:
+        raise PlanningConflict("PROVISIONAL_ACCEPTANCE_REQUIRED")
+    return after, difference(before, after, request.base_revision, request.reason)

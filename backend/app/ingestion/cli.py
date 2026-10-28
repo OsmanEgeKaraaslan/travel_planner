@@ -1,0 +1,87 @@
+import argparse
+import json
+import os
+import sys
+import uuid
+from pathlib import Path
+
+from app.db import create_database
+from app.ingestion.contracts import IngestionConfig, SourceFailure
+from app.ingestion.embeddings import LocalBGE, download_model
+from app.ingestion.pipeline import Pipeline, rebuild_publications, revalidate_publications
+from app.ingestion.sources import Wikimedia
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(
+        description="Phase 2 automated Wikimedia ingestion; no search API"
+    )
+    parser.add_argument("command", choices=["download-model", "run", "revalidate", "rebuild"])
+    parser.add_argument("--model-dir", type=Path, default=Path(".models/bge-small-en-v1.5"))
+    parser.add_argument(
+        "--user-agent",
+        default=os.environ.get(
+            "WIKIMEDIA_USER_AGENT", "AICulturalTravelPlanner/0.2 (local development ingestion)"
+        ),
+    )
+    parser.add_argument("--resume", type=uuid.UUID)
+    parser.add_argument("--force-refresh", action="store_true")
+    parser.add_argument(
+        "--per-category",
+        type=int,
+        default=60,
+        help="Bounded discovery selection per category, 1..250",
+    )
+    parser.add_argument(
+        "--maxlag", type=int, default=5, help="Read-only lag tolerance, 1..10; default 5"
+    )
+    parser.add_argument("--wikidata-only", action="store_true")
+    parser.add_argument("--report", type=Path, default=Path("ingestion-report.json"))
+    args = parser.parse_args()
+    if args.command != "run" and (args.resume or args.force_refresh):
+        parser.error("--resume and --force-refresh apply only to run")
+    if args.command == "revalidate":
+        engine, sessions = create_database(os.environ["DATABASE_URL"])
+        try:
+            print(json.dumps(revalidate_publications(sessions)))
+            return 0
+        finally:
+            engine.dispose()
+    if args.command == "download-model":
+        download_model(args.model_dir, "AICulturalTravelPlanner/0.2 local-model-download")
+        print("Pinned model downloaded and checksummed; no API billing")
+        return 0
+    config = IngestionConfig(
+        user_agent=args.user_agent,
+        wikipedia=not args.wikidata_only,
+        maxlag=args.maxlag,
+        per_category=args.per_category,
+    )
+    try:
+        source = Wikimedia(config)
+    except ValueError as exc:
+        parser.error(str(exc))
+    encoder = LocalBGE(args.model_dir)
+    engine, sessions = create_database(os.environ["DATABASE_URL"])
+    try:
+        pipeline = Pipeline(sessions, config, source, encoder)
+        report = (
+            rebuild_publications(pipeline)
+            if args.command == "rebuild"
+            else pipeline.execute(args.resume, force_refresh=args.force_refresh)
+        )
+        args.report.parent.mkdir(parents=True, exist_ok=True)
+        args.report.write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
+        print(json.dumps({k: v for k, v in report.items() if k != "quality_sample"}, indent=2))
+        # Count gate failure is never reported as complete Phase 2 acceptance.
+        return 0 if report["minimum_count_gate"] else 2
+    except SourceFailure as exc:
+        print(str(exc), file=sys.stderr)
+        return 1
+    finally:
+        source.close()
+        engine.dispose()
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

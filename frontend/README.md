@@ -1,0 +1,47 @@
+# Fieldtrip frontend — Phase 6
+
+English React/TypeScript/Vite/Tailwind interface for the existing source-backed backend. Leaflet provides the map. No provider API key belongs in this directory or a `VITE_` variable.
+
+## Local use
+
+The completed local app is served by FastAPI at **http://localhost:8000/**; the saved demo is **http://localhost:8000/?demo=1**. Use `localhost` for this entry point because the backend checks that exact Origin. Existing data/model volumes and private root `.env` are retained. Start Docker Desktop first.
+
+From this directory, with Node.js/npm installed:
+
+```powershell
+npm ci
+npm run build
+cd ..
+docker compose build api
+docker compose up -d --wait db api
+```
+
+Node **24.22.1** and npm **11.19.1** were actually used. Dependencies are exact-pinned and `package-lock.json` is included. `.nvmrc` records the tested Node version. Building creates ignored `frontend/dist`; Compose mounts only that directory into the API read-only. This is local development setup, not the Phase 7 public deployment configuration. No migration beyond `0005_planning` is required for Phase 6.
+
+For frontend iteration: `npm run dev` serves http://localhost:5173. For the compiled frontend independently of the API: `npm run preview` serves http://localhost:4173. Its `?demo=1` page works with the API unavailable. The development/preview proxy forwards `/api` to the loopback backend and rewrites only its explicit local Origins; foreign Origins remain rejected. It does not enable permissive CORS.
+
+## Contracts and artifacts
+
+- `npm run generate:api` regenerates `src/generated/api.d.ts` from the public `docs/evaluation/phase6-openapi.json` snapshot. `npm run check:api` detects drift, and is part of every build. The generic capability/detail envelopes have small explicit view types; generated types cover search, planning, run, conversation, diff and persistence contracts. Default-factory response fields are strengthened in response-only aliases.
+- `npm run sync` copies the versioned `phase6-demo-v1` artifact from `backend/data/demo/scenarios.json`. No provider or ingestion call runs during this step/build. The older Phase 5 artifact is archived beside it.
+- `src/generated/demo.json` is source-backed static example data with licence/revision/attribution manifests. UI filtering and recorded edit playback in demo mode never call the API or recompute a plan. Fixed demo dates are not current visiting advice.
+
+## Test commands
+
+```powershell
+npm run test
+npm run typecheck
+npm run format:check
+npm run build
+npm run test:browser
+```
+
+Browser tests use a fresh headless Chrome context and a loopback preview server. Set `PHASE6_BROWSER` to a Chrome/Chromium executable if Chrome is installed elsewhere. There are no paid calls. Most failure cases use explicitly mocked transport; one complete discovery → proposal → save → edit → reload journey uses the real local API/database. Test sessions are isolated from the user's browser cookie. Tracing/video are off to avoid recording authentication headers. Private runner output is ignored under `frontend/test-results` and `.local`.
+
+## Map and privacy
+
+Street tiles load only when **Load street map** is selected. Standard OSM tiles need no key. Attribution stays visible, tile requests use the ordinary browser UA/Referer and HTTP cache behavior, and there is no prefetch/download feature. All connectors remain dashed and labelled; no street route geometry is fabricated. Overlapping screen targets are grouped without changing coordinates; grouped markers expose individual source IDs in an accessible popup. The list/timeline offers the same selections and source details.
+
+Optional browser-public tile settings are in `.env.example`; another service requires its own correct credit text, HTTPS credit URL and policy review. Do not put Mistral, Brave, Geoapify, ORS keys, session secrets or private operator contact into browser configuration. Provider keys remain in the ignored root `.env` on the server. CSRF stays in memory; localStorage contains only validated resource UUIDs. Search text and conversation history come from the owned backend.
+
+See [the Phase 6 report](../docs/PHASE_6.md) for actual test results, policy sources, screenshots and limitations. Phase 7 has not started; no commit or push is authorized.

@@ -1,0 +1,1123 @@
+{
+  "version": "phase5-demo-v1",
+  "mode": "demo",
+  "generated_at": "2026-10-25T21:23:09.184712+00:00",
+  "live_execution": false,
+  "warnings": [
+    "Saved cultural examples, not current visiting advice."
+  ],
+  "scenarios": [
+    {
+      "slug": "destination-discovery",
+      "title": "Destination discovery",
+      "result": {
+        "status": "ok",
+        "data": {
+          "kind": "destination",
+          "mode": "lexical_only",
+          "profile": null,
+          "results": [
+            {
+              "id": "3bc4743e-3e8e-4ffb-8103-eaa4d9bc066b",
+              "wikidata_id": "Q220",
+              "name": "Rome",
+              "category": null,
+              "latitude": 41.893055555556,
+              "longitude": 12.482777777778,
+              "country_code": "IT",
+              "coverage": "discovery_only",
+              "score": 0.01639344262295082,
+              "distance_km": null,
+              "evidence": [
+                {
+                  "document_id": "d35b4808-53f4-4940-a833-858168904555",
+                  "text": "Rome capital and largest city of Italy Inception: 0753-04-21 (Julian calendar) BCE Rome is the capital and largest city of Italy. It is also the administrative centre of the Lazio region and of the Metropolitan City of Rome. A special municipality named Roma Capitale with a population of 2.7 million in an area of 1,287.36 km2 (497.1 mi2), Rome is the third most populous city in the European Union by population within city limits. The Metropolitan City of Rome Capital, with a population of 4.2 million, is the most populous metropolitan city in Italy.",
+                  "citations": [
+                    {
+                      "source_id": "947dda67-8a23-4cde-92bd-3901242f318b",
+                      "provider": "wikidata",
+                      "revision": "2559649321",
+                      "url": "https://www.wikidata.org/wiki/Special:EntityData/Q220.json?revision=2559649321",
+                      "licence": "CC0-1.0",
+                      "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+                      "attribution": {
+                        "url": "https://www.wikidata.org/wiki/Q220",
+                        "title": "Rome",
+                        "credit": "Wikidata contributors",
+                        "modified": false
+                      }
+                    },
+                    {
+                      "source_id": "470bfe12-246b-4f6b-8c43-9b45d2ca9cad",
+                      "provider": "wikipedia",
+                      "revision": "1379704983",
+                      "url": "https://en.wikipedia.org/w/index.php?title=Rome&oldid=1379704983",
+                      "licence": "CC-BY-SA-4.0",
+                      "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+                      "attribution": {
+                        "title": "Rome",
+                        "credit": "Wikipedia contributors",
+                        "modified": true,
+                        "history_url": "https://en.wikipedia.org/w/index.php?curid=25458&action=history",
+                        "modification": "Plain-text lead excerpt, shortened and chunked",
+                        "revision_url": "https://en.wikipedia.org/w/index.php?title=Rome&oldid=1379704983"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "cef627ba-90e4-4e7d-95cb-5bf572ed95fe",
+              "wikidata_id": "Q490",
+              "name": "Milan",
+              "category": null,
+              "latitude": 45.466944444444,
+              "longitude": 9.19,
+              "country_code": "IT",
+              "coverage": "discovery_only",
+              "score": 0.016129032258064516,
+              "distance_km": null,
+              "evidence": [
+                {
+                  "document_id": "34355977-5979-4d73-bca6-5c3bd4d5e599",
+                  "text": "Milan Italian commune and capital city of Lombardy Inception: 600 BCE Milan is the capital and largest city of the region of Lombardy, in northern Italy, and the seat of the Metropolitan City of Milan. It is the second-largest city in Italy after the country’s capital, Rome, with a population of 1,362,863 in 2026. The city's wider metropolitan area is the largest in Italy, and the fourth-largest in the European Union, with an estimated population of 6.55 million. Milan is considered Italy's economic capital, and its metropolitan area accounts for about 20% of the country's GDP.",
+                  "citations": [
+                    {
+                      "source_id": "0018e586-5c85-4f65-90fd-2a15b4885a58",
+                      "provider": "wikidata",
+                      "revision": "2555087999",
+                      "url": "https://www.wikidata.org/wiki/Special:EntityData/Q490.json?revision=2555087999",
+                      "licence": "CC0-1.0",
+                      "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+                      "attribution": {
+                        "url": "https://www.wikidata.org/wiki/Q490",
+                        "title": "Milan",
+                        "credit": "Wikidata contributors",
+                        "modified": false
+                      }
+                    },
+                    {
+                      "source_id": "64b3d837-7b9c-499d-a669-ec75f9eda247",
+                      "provider": "wikipedia",
+                      "revision": "1381141252",
+                      "url": "https://en.wikipedia.org/w/index.php?title=Milan&oldid=1381141252",
+                      "licence": "CC-BY-SA-4.0",
+                      "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+                      "attribution": {
+                        "title": "Milan",
+                        "credit": "Wikipedia contributors",
+                        "modified": true,
+                        "history_url": "https://en.wikipedia.org/w/index.php?curid=36511&action=history",
+                        "modification": "Plain-text lead excerpt, shortened and chunked",
+                        "revision_url": "https://en.wikipedia.org/w/index.php?title=Milan&oldid=1381141252"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "warnings": [
+            "Bounded source catalogue; visiting conditions and venue availability are unverified.",
+            "Compatible local embeddings unavailable; using lexical_only mode."
+          ],
+          "evidence_tokens": 3169
+        },
+        "code": null,
+        "warnings": [],
+        "mode": "local",
+        "provider": null,
+        "checked_at": null
+      }
+    },
+    {
+      "slug": "london-interests",
+      "title": "London cultural interests",
+      "result": {
+        "status": "ok",
+        "data": {
+          "kind": "place",
+          "mode": "lexical_only",
+          "profile": null,
+          "results": [
+            {
+              "id": "626be9cf-0728-4426-912f-1e2f36aa41d0",
+              "wikidata_id": "Q731616",
+              "name": "National Army Museum",
+              "category": "museum",
+              "latitude": 51.4861,
+              "longitude": -0.16,
+              "country_code": "GB",
+              "coverage": "cultural_knowledge_only",
+              "score": 0.01639344262295082,
+              "distance_km": null,
+              "evidence": [
+                {
+                  "document_id": "bfd066f7-f0bf-4a56-809e-044278dcce5c",
+                  "text": "Its remit contrasts with that of other military museums in the United Kingdom which concentrate on the history of individual corps and regiments of the Army. It also covers the pre-independence history of the East India Company Army, the British Indian Army and other colonial units as well as housing the regimental or corps collections of the East Kent Regiment, the Middlesex Regiment the Women's Royal Army Corps, and the Irish regiments disbanded in 1922, part of the collection of the former Museum of Army Transport, and the archives of the Coldstream Guards and Grenadier Guards.",
+                  "citations": [
+                    {
+                      "source_id": "c7346211-1020-428e-b889-70601ede77f0",
+                      "provider": "wikidata",
+                      "revision": "2491631529",
+                      "url": "https://www.wikidata.org/wiki/Special:EntityData/Q731616.json?revision=2491631529",
+                      "licence": "CC0-1.0",
+                      "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+                      "attribution": {
+                        "url": "https://www.wikidata.org/wiki/Q731616",
+                        "title": "National Army Museum",
+                        "credit": "Wikidata contributors",
+                        "modified": false
+                      }
+                    },
+                    {
+                      "source_id": "fa6a75e0-349f-40e8-a214-6ef3a4af9d46",
+                      "provider": "wikipedia",
+                      "revision": "1380884669",
+                      "url": "https://en.wikipedia.org/w/index.php?title=National%20Army%20Museum&oldid=1380884669",
+                      "licence": "CC-BY-SA-4.0",
+                      "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+                      "attribution": {
+                        "title": "National Army Museum",
+                        "credit": "Wikipedia contributors",
+                        "modified": true,
+                        "history_url": "https://en.wikipedia.org/w/index.php?curid=1507867&action=history",
+                        "modification": "Plain-text lead excerpt, shortened and chunked",
+                        "revision_url": "https://en.wikipedia.org/w/index.php?title=National%20Army%20Museum&oldid=1380884669"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "warnings": [
+            "Bounded source catalogue; visiting conditions and venue availability are unverified.",
+            "Compatible local embeddings unavailable; using lexical_only mode."
+          ],
+          "evidence_tokens": 1679
+        },
+        "code": null,
+        "warnings": [],
+        "mode": "local",
+        "provider": null,
+        "checked_at": null
+      }
+    },
+    {
+      "slug": "ticket-uncertainty",
+      "title": "Official links with unknown inventory",
+      "result": {
+        "status": "partial",
+        "data": {
+          "options": [
+            {
+              "place_id": "626be9cf-0728-4426-912f-1e2f36aa41d0",
+              "official_url": {
+                "value": "https://www.nam.ac.uk",
+                "evidence": "provider_reported",
+                "citations": [
+                  {
+                    "url": "https://www.wikidata.org/wiki/Special:EntityData/Q731616.json?revision=2491631529",
+                    "licence": "CC0-1.0",
+                    "provider": "wikidata",
+                    "revision": "2491631529",
+                    "source_id": "c7346211-1020-428e-b889-70601ede77f0",
+                    "attribution": {
+                      "url": "https://www.wikidata.org/wiki/Q731616",
+                      "title": "National Army Museum",
+                      "credit": "Wikidata contributors",
+                      "modified": false
+                    },
+                    "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+                  }
+                ],
+                "checked_at": null
+              },
+              "price": {
+                "value": null,
+                "evidence": "unknown",
+                "citations": [],
+                "checked_at": null
+              },
+              "availability": {
+                "value": null,
+                "evidence": "unknown",
+                "citations": [],
+                "checked_at": null
+              },
+              "inventory_status": "unknown"
+            }
+          ]
+        },
+        "code": null,
+        "warnings": [
+          "Source-listed official links only. No inventory, price, booking or opening verification."
+        ],
+        "mode": "local",
+        "provider": null,
+        "checked_at": null
+      }
+    },
+    {
+      "slug": "london-provisional-plan",
+      "title": "Two-day London provisional plan",
+      "result": {
+        "mode": "demo",
+        "snapshot": {
+          "schema_version": "phase5-v1",
+          "trip_id": "a5663177-5f74-4ae4-8b36-d732f0f0c9df",
+          "constraints": {
+            "destination_id": "515b52e7-b5f5-4b35-a804-848f2514a7a1",
+            "timezone": "Europe/London",
+            "date_from": "2027-05-03",
+            "days": 2,
+            "daily_window": {
+              "start": "09:00:00",
+              "end": "18:00:00",
+              "last_entry": null
+            },
+            "start": null,
+            "end": null,
+            "mode": "walk",
+            "allow_estimated_walking": true,
+            "require_checked_hours": false,
+            "require_verified_budget": false,
+            "accessibility_required": false,
+            "max_walk_m_day": 8000,
+            "max_walk_m_leg": 2000,
+            "pace": "normal",
+            "currency": "GBP",
+            "adults": 1,
+            "budget_pence": null,
+            "day_budget_pence": null,
+            "meal_window": {
+              "start": "12:30:00",
+              "end": "14:00:00",
+              "last_entry": null
+            },
+            "meal_minutes": 45,
+            "meal_allowance_pence": null,
+            "excluded_place_ids": [],
+            "excluded_categories": [],
+            "must_see_ids": [],
+            "appointments": []
+          },
+          "days": [
+            {
+              "id": "75508bed-fde8-41f4-90f0-d8b03698b11f",
+              "date": "2027-05-03",
+              "items": [
+                {
+                  "id": "dc2ce2f9-2952-54f0-841f-6a30bfada258",
+                  "kind": "visit",
+                  "place_id": "d5d880d2-e707-4a03-9e40-86be77400cf6",
+                  "name": "Natural History Museum",
+                  "start": "2027-05-03T08:00:00Z",
+                  "end": "2027-05-03T10:10:00Z",
+                  "duration_evidence": "estimated",
+                  "entry_buffer_minutes": 10,
+                  "locked": false,
+                  "fixed": false,
+                  "price_pence": null,
+                  "price_evidence": "unknown",
+                  "citations": [
+                    "https://www.wikidata.org/wiki/Special:EntityData/Q309388.json?revision=2557670521",
+                    "https://en.wikipedia.org/w/index.php?title=Natural%20History%20Museum%2C%20London&oldid=1377653343"
+                  ],
+                  "sources": [
+                    {
+                      "source_id": "fccffe95-0fe6-4120-bd82-b57557cdc1d1",
+                      "provider": "wikidata",
+                      "revision": "2557670521",
+                      "url": "https://www.wikidata.org/wiki/Special:EntityData/Q309388.json?revision=2557670521",
+                      "licence": "CC0-1.0",
+                      "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+                      "attribution": {
+                        "url": "https://www.wikidata.org/wiki/Q309388",
+                        "title": "Natural History Museum",
+                        "credit": "Wikidata contributors",
+                        "modified": false
+                      }
+                    },
+                    {
+                      "source_id": "4fa4bbf5-aed1-49e1-95c3-a79f6b6fe78d",
+                      "provider": "wikipedia",
+                      "revision": "1377653343",
+                      "url": "https://en.wikipedia.org/w/index.php?title=Natural%20History%20Museum%2C%20London&oldid=1377653343",
+                      "licence": "CC-BY-SA-4.0",
+                      "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+                      "attribution": {
+                        "title": "Natural History Museum, London",
+                        "credit": "Wikipedia contributors",
+                        "modified": true,
+                        "history_url": "https://en.wikipedia.org/w/index.php?curid=310411&action=history",
+                        "modification": "Plain-text lead excerpt, shortened and chunked",
+                        "revision_url": "https://en.wikipedia.org/w/index.php?title=Natural%20History%20Museum%2C%20London&oldid=1377653343"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "b6dff86f-2c68-5e15-a47c-b76cea278a0a",
+                  "kind": "break",
+                  "place_id": null,
+                  "name": "Unbooked meal break",
+                  "start": "2027-05-03T11:30:00Z",
+                  "end": "2027-05-03T12:15:00Z",
+                  "duration_evidence": "user_constraint",
+                  "entry_buffer_minutes": 0,
+                  "locked": false,
+                  "fixed": true,
+                  "price_pence": null,
+                  "price_evidence": "unknown",
+                  "citations": [],
+                  "sources": []
+                }
+              ],
+              "legs": []
+            },
+            {
+              "id": "2d529f11-18ab-4946-afbd-55bb9555af29",
+              "date": "2027-05-04",
+              "items": [
+                {
+                  "id": "4a093c8e-8fdd-52ec-af15-d4b10840d5de",
+                  "kind": "visit",
+                  "place_id": "4d35c42c-2d07-406e-be88-68f597524c92",
+                  "name": "Royal Armouries",
+                  "start": "2027-05-04T08:00:00Z",
+                  "end": "2027-05-04T10:10:00Z",
+                  "duration_evidence": "estimated",
+                  "entry_buffer_minutes": 10,
+                  "locked": false,
+                  "fixed": false,
+                  "price_pence": null,
+                  "price_evidence": "unknown",
+                  "citations": [
+                    "https://www.wikidata.org/wiki/Special:EntityData/Q1283541.json?revision=2527682228",
+                    "https://en.wikipedia.org/w/index.php?title=Royal%20Armouries&oldid=1379006495"
+                  ],
+                  "sources": [
+                    {
+                      "source_id": "d597939c-543f-42f6-a9cf-d101ed25fcff",
+                      "provider": "wikidata",
+                      "revision": "2527682228",
+                      "url": "https://www.wikidata.org/wiki/Special:EntityData/Q1283541.json?revision=2527682228",
+                      "licence": "CC0-1.0",
+                      "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+                      "attribution": {
+                        "url": "https://www.wikidata.org/wiki/Q1283541",
+                        "title": "Royal Armouries",
+                        "credit": "Wikidata contributors",
+                        "modified": false
+                      }
+                    },
+                    {
+                      "source_id": "c3e54da8-d67e-4460-ae67-4a94438c617a",
+                      "provider": "wikipedia",
+                      "revision": "1379006495",
+                      "url": "https://en.wikipedia.org/w/index.php?title=Royal%20Armouries&oldid=1379006495",
+                      "licence": "CC-BY-SA-4.0",
+                      "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+                      "attribution": {
+                        "title": "Royal Armouries",
+                        "credit": "Wikipedia contributors",
+                        "modified": true,
+                        "history_url": "https://en.wikipedia.org/w/index.php?curid=227457&action=history",
+                        "modification": "Plain-text lead excerpt, shortened and chunked",
+                        "revision_url": "https://en.wikipedia.org/w/index.php?title=Royal%20Armouries&oldid=1379006495"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "1e69a519-b0f1-5c3a-9605-0ddaa2227579",
+                  "kind": "break",
+                  "place_id": null,
+                  "name": "Unbooked meal break",
+                  "start": "2027-05-04T11:30:00Z",
+                  "end": "2027-05-04T12:15:00Z",
+                  "duration_evidence": "user_constraint",
+                  "entry_buffer_minutes": 0,
+                  "locked": false,
+                  "fixed": true,
+                  "price_pence": null,
+                  "price_evidence": "unknown",
+                  "citations": [],
+                  "sources": []
+                }
+              ],
+              "legs": []
+            }
+          ],
+          "candidates": [
+            {
+              "latitude": 51.496111111111,
+              "longitude": -0.17611111111111,
+              "id": "d5d880d2-e707-4a03-9e40-86be77400cf6",
+              "name": "Natural History Museum",
+              "category": "museum",
+              "score": 1.0,
+              "citations": [
+                "https://www.wikidata.org/wiki/Special:EntityData/Q309388.json?revision=2557670521",
+                "https://en.wikipedia.org/w/index.php?title=Natural%20History%20Museum%2C%20London&oldid=1377653343"
+              ],
+              "sources": [
+                {
+                  "source_id": "fccffe95-0fe6-4120-bd82-b57557cdc1d1",
+                  "provider": "wikidata",
+                  "revision": "2557670521",
+                  "url": "https://www.wikidata.org/wiki/Special:EntityData/Q309388.json?revision=2557670521",
+                  "licence": "CC0-1.0",
+                  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+                  "attribution": {
+                    "url": "https://www.wikidata.org/wiki/Q309388",
+                    "title": "Natural History Museum",
+                    "credit": "Wikidata contributors",
+                    "modified": false
+                  }
+                },
+                {
+                  "source_id": "4fa4bbf5-aed1-49e1-95c3-a79f6b6fe78d",
+                  "provider": "wikipedia",
+                  "revision": "1377653343",
+                  "url": "https://en.wikipedia.org/w/index.php?title=Natural%20History%20Museum%2C%20London&oldid=1377653343",
+                  "licence": "CC-BY-SA-4.0",
+                  "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+                  "attribution": {
+                    "title": "Natural History Museum, London",
+                    "credit": "Wikipedia contributors",
+                    "modified": true,
+                    "history_url": "https://en.wikipedia.org/w/index.php?curid=310411&action=history",
+                    "modification": "Plain-text lead excerpt, shortened and chunked",
+                    "revision_url": "https://en.wikipedia.org/w/index.php?title=Natural%20History%20Museum%2C%20London&oldid=1377653343"
+                  }
+                }
+              ],
+              "hours": {
+                "weekly": {},
+                "dated": {},
+                "evidence": "unknown",
+                "citations": [],
+                "attribution": [],
+                "closed": false
+              },
+              "duration_minutes": null,
+              "duration_evidence": "estimated",
+              "price_pence": null,
+              "price_evidence": "unknown"
+            },
+            {
+              "latitude": 51.508545,
+              "longitude": -0.07631,
+              "id": "4d35c42c-2d07-406e-be88-68f597524c92",
+              "name": "Royal Armouries",
+              "category": "museum",
+              "score": 0.975,
+              "citations": [
+                "https://www.wikidata.org/wiki/Special:EntityData/Q1283541.json?revision=2527682228",
+                "https://en.wikipedia.org/w/index.php?title=Royal%20Armouries&oldid=1379006495"
+              ],
+              "sources": [
+                {
+                  "source_id": "d597939c-543f-42f6-a9cf-d101ed25fcff",
+                  "provider": "wikidata",
+                  "revision": "2527682228",
+                  "url": "https://www.wikidata.org/wiki/Special:EntityData/Q1283541.json?revision=2527682228",
+                  "licence": "CC0-1.0",
+                  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+                  "attribution": {
+                    "url": "https://www.wikidata.org/wiki/Q1283541",
+                    "title": "Royal Armouries",
+                    "credit": "Wikidata contributors",
+                    "modified": false
+                  }
+                },
+                {
+                  "source_id": "c3e54da8-d67e-4460-ae67-4a94438c617a",
+                  "provider": "wikipedia",
+                  "revision": "1379006495",
+                  "url": "https://en.wikipedia.org/w/index.php?title=Royal%20Armouries&oldid=1379006495",
+                  "licence": "CC-BY-SA-4.0",
+                  "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+                  "attribution": {
+                    "title": "Royal Armouries",
+                    "credit": "Wikipedia contributors",
+                    "modified": true,
+                    "history_url": "https://en.wikipedia.org/w/index.php?curid=227457&action=history",
+                    "modification": "Plain-text lead excerpt, shortened and chunked",
+                    "revision_url": "https://en.wikipedia.org/w/index.php?title=Royal%20Armouries&oldid=1379006495"
+                  }
+                }
+              ],
+              "hours": {
+                "weekly": {},
+                "dated": {},
+                "evidence": "unknown",
+                "citations": [],
+                "attribution": [],
+                "closed": false
+              },
+              "duration_minutes": null,
+              "duration_evidence": "estimated",
+              "price_pence": null,
+              "price_evidence": "unknown"
+            },
+            {
+              "latitude": 51.519444444444446,
+              "longitude": -0.12694444444444444,
+              "id": "7a196981-97ce-465f-a2d5-a7d6c2c5f77c",
+              "name": "British Museum",
+              "category": "museum",
+              "score": 0.95,
+              "citations": [
+                "https://www.wikidata.org/wiki/Special:EntityData/Q6373.json?revision=2559531054",
+                "https://en.wikipedia.org/w/index.php?title=British%20Museum&oldid=1381365171"
+              ],
+              "sources": [
+                {
+                  "source_id": "2d4b2326-adf9-4e2b-a194-f757d29d00b1",
+                  "provider": "wikidata",
+                  "revision": "2559531054",
+                  "url": "https://www.wikidata.org/wiki/Special:EntityData/Q6373.json?revision=2559531054",
+                  "licence": "CC0-1.0",
+                  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+                  "attribution": {
+                    "url": "https://www.wikidata.org/wiki/Q6373",
+                    "title": "British Museum",
+                    "credit": "Wikidata contributors",
+                    "modified": false
+                  }
+                },
+                {
+                  "source_id": "a9d40dbe-83fb-4736-930d-46b9b45d3eaa",
+                  "provider": "wikipedia",
+                  "revision": "1381365171",
+                  "url": "https://en.wikipedia.org/w/index.php?title=British%20Museum&oldid=1381365171",
+                  "licence": "CC-BY-SA-4.0",
+                  "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+                  "attribution": {
+                    "title": "British Museum",
+                    "credit": "Wikipedia contributors",
+                    "modified": true,
+                    "history_url": "https://en.wikipedia.org/w/index.php?curid=4675&action=history",
+                    "modification": "Plain-text lead excerpt, shortened and chunked",
+                    "revision_url": "https://en.wikipedia.org/w/index.php?title=British%20Museum&oldid=1381365171"
+                  }
+                }
+              ],
+              "hours": {
+                "weekly": {},
+                "dated": {},
+                "evidence": "unknown",
+                "citations": [],
+                "attribution": [],
+                "closed": false
+              },
+              "duration_minutes": null,
+              "duration_evidence": "estimated",
+              "price_pence": null,
+              "price_evidence": "unknown"
+            }
+          ],
+          "report": {
+            "status": "provisional",
+            "hard_violations": [],
+            "unknowns": [
+              {
+                "code": "PRICE_UNKNOWN",
+                "item_ids": [
+                  "dc2ce2f9-2952-54f0-841f-6a30bfada258"
+                ],
+                "details": "Null admission/meal price is not free"
+              },
+              {
+                "code": "HOURS_UNKNOWN",
+                "item_ids": [
+                  "dc2ce2f9-2952-54f0-841f-6a30bfada258"
+                ],
+                "details": "Date/holiday hours, closures and access unverified"
+              },
+              {
+                "code": "DURATION_ESTIMATED",
+                "item_ids": [
+                  "dc2ce2f9-2952-54f0-841f-6a30bfada258"
+                ],
+                "details": "Category/pace duration, not venue guidance"
+              },
+              {
+                "code": "PRICE_UNKNOWN",
+                "item_ids": [
+                  "b6dff86f-2c68-5e15-a47c-b76cea278a0a"
+                ],
+                "details": "Null admission/meal price is not free"
+              },
+              {
+                "code": "PRICE_UNKNOWN",
+                "item_ids": [
+                  "4a093c8e-8fdd-52ec-af15-d4b10840d5de"
+                ],
+                "details": "Null admission/meal price is not free"
+              },
+              {
+                "code": "HOURS_UNKNOWN",
+                "item_ids": [
+                  "4a093c8e-8fdd-52ec-af15-d4b10840d5de"
+                ],
+                "details": "Date/holiday hours, closures and access unverified"
+              },
+              {
+                "code": "DURATION_ESTIMATED",
+                "item_ids": [
+                  "4a093c8e-8fdd-52ec-af15-d4b10840d5de"
+                ],
+                "details": "Category/pace duration, not venue guidance"
+              },
+              {
+                "code": "PRICE_UNKNOWN",
+                "item_ids": [
+                  "1e69a519-b0f1-5c3a-9605-0ddaa2227579"
+                ],
+                "details": "Null admission/meal price is not free"
+              }
+            ],
+            "warnings": [
+              "No accessibility or total physical-walking guarantee is provided.",
+              "Rejected insertions: TIME_CONFLICT, WALK_LEG_CAP",
+              "Some candidates were omitted to respect bounded search and hard constraints."
+            ],
+            "totals_by_day": {
+              "2027-05-03": {
+                "walk_m": 0,
+                "travel_s": 0,
+                "visit_s": 7800,
+                "known_cost_pence": 0,
+                "estimated_cost_pence": 0,
+                "unknown_cost_count": 2
+              },
+              "2027-05-04": {
+                "walk_m": 0,
+                "travel_s": 0,
+                "visit_s": 7800,
+                "known_cost_pence": 0,
+                "estimated_cost_pence": 0,
+                "unknown_cost_count": 2
+              }
+            },
+            "assumptions": [
+              "Visit durations use category/pace estimates unless supported; entry buffer is 10 min.",
+              "Travel includes a 15% time buffer plus 5 min per nonzero leg; geometry is unavailable.",
+              "Walking totals cover connecting legs only; walking inside venues is unknown.",
+              "Meals are unbooked time blocks, not restaurant availability or dietary verification.",
+              "No ticket inventory, purchase or reservation is implied. No currency conversion is performed.",
+              "At most 30 candidates, six visits/day and 200 evaluations/day; not globally optimal."
+            ],
+            "input_version": "phase5-v1"
+          }
+        }
+      }
+    },
+    {
+      "slug": "london-narrow-edit",
+      "title": "Remove one visit; preserve day two exactly",
+      "result": {
+        "mode": "demo",
+        "snapshot": {
+          "schema_version": "phase5-v1",
+          "trip_id": "a5663177-5f74-4ae4-8b36-d732f0f0c9df",
+          "constraints": {
+            "destination_id": "515b52e7-b5f5-4b35-a804-848f2514a7a1",
+            "timezone": "Europe/London",
+            "date_from": "2027-05-03",
+            "days": 2,
+            "daily_window": {
+              "start": "09:00:00",
+              "end": "18:00:00",
+              "last_entry": null
+            },
+            "start": null,
+            "end": null,
+            "mode": "walk",
+            "allow_estimated_walking": true,
+            "require_checked_hours": false,
+            "require_verified_budget": false,
+            "accessibility_required": false,
+            "max_walk_m_day": 8000,
+            "max_walk_m_leg": 2000,
+            "pace": "normal",
+            "currency": "GBP",
+            "adults": 1,
+            "budget_pence": null,
+            "day_budget_pence": null,
+            "meal_window": {
+              "start": "12:30:00",
+              "end": "14:00:00",
+              "last_entry": null
+            },
+            "meal_minutes": 45,
+            "meal_allowance_pence": null,
+            "excluded_place_ids": [],
+            "excluded_categories": [],
+            "must_see_ids": [],
+            "appointments": []
+          },
+          "days": [
+            {
+              "id": "75508bed-fde8-41f4-90f0-d8b03698b11f",
+              "date": "2027-05-03",
+              "items": [
+                {
+                  "id": "b6dff86f-2c68-5e15-a47c-b76cea278a0a",
+                  "kind": "break",
+                  "place_id": null,
+                  "name": "Unbooked meal break",
+                  "start": "2027-05-03T11:30:00Z",
+                  "end": "2027-05-03T12:15:00Z",
+                  "duration_evidence": "user_constraint",
+                  "entry_buffer_minutes": 0,
+                  "locked": false,
+                  "fixed": true,
+                  "price_pence": null,
+                  "price_evidence": "unknown",
+                  "citations": [],
+                  "sources": []
+                }
+              ],
+              "legs": []
+            },
+            {
+              "id": "2d529f11-18ab-4946-afbd-55bb9555af29",
+              "date": "2027-05-04",
+              "items": [
+                {
+                  "id": "4a093c8e-8fdd-52ec-af15-d4b10840d5de",
+                  "kind": "visit",
+                  "place_id": "4d35c42c-2d07-406e-be88-68f597524c92",
+                  "name": "Royal Armouries",
+                  "start": "2027-05-04T08:00:00Z",
+                  "end": "2027-05-04T10:10:00Z",
+                  "duration_evidence": "estimated",
+                  "entry_buffer_minutes": 10,
+                  "locked": false,
+                  "fixed": false,
+                  "price_pence": null,
+                  "price_evidence": "unknown",
+                  "citations": [
+                    "https://www.wikidata.org/wiki/Special:EntityData/Q1283541.json?revision=2527682228",
+                    "https://en.wikipedia.org/w/index.php?title=Royal%20Armouries&oldid=1379006495"
+                  ],
+                  "sources": [
+                    {
+                      "source_id": "d597939c-543f-42f6-a9cf-d101ed25fcff",
+                      "provider": "wikidata",
+                      "revision": "2527682228",
+                      "url": "https://www.wikidata.org/wiki/Special:EntityData/Q1283541.json?revision=2527682228",
+                      "licence": "CC0-1.0",
+                      "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+                      "attribution": {
+                        "url": "https://www.wikidata.org/wiki/Q1283541",
+                        "title": "Royal Armouries",
+                        "credit": "Wikidata contributors",
+                        "modified": false
+                      }
+                    },
+                    {
+                      "source_id": "c3e54da8-d67e-4460-ae67-4a94438c617a",
+                      "provider": "wikipedia",
+                      "revision": "1379006495",
+                      "url": "https://en.wikipedia.org/w/index.php?title=Royal%20Armouries&oldid=1379006495",
+                      "licence": "CC-BY-SA-4.0",
+                      "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+                      "attribution": {
+                        "title": "Royal Armouries",
+                        "credit": "Wikipedia contributors",
+                        "modified": true,
+                        "history_url": "https://en.wikipedia.org/w/index.php?curid=227457&action=history",
+                        "modification": "Plain-text lead excerpt, shortened and chunked",
+                        "revision_url": "https://en.wikipedia.org/w/index.php?title=Royal%20Armouries&oldid=1379006495"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "1e69a519-b0f1-5c3a-9605-0ddaa2227579",
+                  "kind": "break",
+                  "place_id": null,
+                  "name": "Unbooked meal break",
+                  "start": "2027-05-04T11:30:00Z",
+                  "end": "2027-05-04T12:15:00Z",
+                  "duration_evidence": "user_constraint",
+                  "entry_buffer_minutes": 0,
+                  "locked": false,
+                  "fixed": true,
+                  "price_pence": null,
+                  "price_evidence": "unknown",
+                  "citations": [],
+                  "sources": []
+                }
+              ],
+              "legs": []
+            }
+          ],
+          "candidates": [
+            {
+              "latitude": 51.496111111111,
+              "longitude": -0.17611111111111,
+              "id": "d5d880d2-e707-4a03-9e40-86be77400cf6",
+              "name": "Natural History Museum",
+              "category": "museum",
+              "score": 1.0,
+              "citations": [
+                "https://www.wikidata.org/wiki/Special:EntityData/Q309388.json?revision=2557670521",
+                "https://en.wikipedia.org/w/index.php?title=Natural%20History%20Museum%2C%20London&oldid=1377653343"
+              ],
+              "sources": [
+                {
+                  "source_id": "fccffe95-0fe6-4120-bd82-b57557cdc1d1",
+                  "provider": "wikidata",
+                  "revision": "2557670521",
+                  "url": "https://www.wikidata.org/wiki/Special:EntityData/Q309388.json?revision=2557670521",
+                  "licence": "CC0-1.0",
+                  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+                  "attribution": {
+                    "url": "https://www.wikidata.org/wiki/Q309388",
+                    "title": "Natural History Museum",
+                    "credit": "Wikidata contributors",
+                    "modified": false
+                  }
+                },
+                {
+                  "source_id": "4fa4bbf5-aed1-49e1-95c3-a79f6b6fe78d",
+                  "provider": "wikipedia",
+                  "revision": "1377653343",
+                  "url": "https://en.wikipedia.org/w/index.php?title=Natural%20History%20Museum%2C%20London&oldid=1377653343",
+                  "licence": "CC-BY-SA-4.0",
+                  "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+                  "attribution": {
+                    "title": "Natural History Museum, London",
+                    "credit": "Wikipedia contributors",
+                    "modified": true,
+                    "history_url": "https://en.wikipedia.org/w/index.php?curid=310411&action=history",
+                    "modification": "Plain-text lead excerpt, shortened and chunked",
+                    "revision_url": "https://en.wikipedia.org/w/index.php?title=Natural%20History%20Museum%2C%20London&oldid=1377653343"
+                  }
+                }
+              ],
+              "hours": {
+                "weekly": {},
+                "dated": {},
+                "evidence": "unknown",
+                "citations": [],
+                "attribution": [],
+                "closed": false
+              },
+              "duration_minutes": null,
+              "duration_evidence": "estimated",
+              "price_pence": null,
+              "price_evidence": "unknown"
+            },
+            {
+              "latitude": 51.508545,
+              "longitude": -0.07631,
+              "id": "4d35c42c-2d07-406e-be88-68f597524c92",
+              "name": "Royal Armouries",
+              "category": "museum",
+              "score": 0.975,
+              "citations": [
+                "https://www.wikidata.org/wiki/Special:EntityData/Q1283541.json?revision=2527682228",
+                "https://en.wikipedia.org/w/index.php?title=Royal%20Armouries&oldid=1379006495"
+              ],
+              "sources": [
+                {
+                  "source_id": "d597939c-543f-42f6-a9cf-d101ed25fcff",
+                  "provider": "wikidata",
+                  "revision": "2527682228",
+                  "url": "https://www.wikidata.org/wiki/Special:EntityData/Q1283541.json?revision=2527682228",
+                  "licence": "CC0-1.0",
+                  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+                  "attribution": {
+                    "url": "https://www.wikidata.org/wiki/Q1283541",
+                    "title": "Royal Armouries",
+                    "credit": "Wikidata contributors",
+                    "modified": false
+                  }
+                },
+                {
+                  "source_id": "c3e54da8-d67e-4460-ae67-4a94438c617a",
+                  "provider": "wikipedia",
+                  "revision": "1379006495",
+                  "url": "https://en.wikipedia.org/w/index.php?title=Royal%20Armouries&oldid=1379006495",
+                  "licence": "CC-BY-SA-4.0",
+                  "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+                  "attribution": {
+                    "title": "Royal Armouries",
+                    "credit": "Wikipedia contributors",
+                    "modified": true,
+                    "history_url": "https://en.wikipedia.org/w/index.php?curid=227457&action=history",
+                    "modification": "Plain-text lead excerpt, shortened and chunked",
+                    "revision_url": "https://en.wikipedia.org/w/index.php?title=Royal%20Armouries&oldid=1379006495"
+                  }
+                }
+              ],
+              "hours": {
+                "weekly": {},
+                "dated": {},
+                "evidence": "unknown",
+                "citations": [],
+                "attribution": [],
+                "closed": false
+              },
+              "duration_minutes": null,
+              "duration_evidence": "estimated",
+              "price_pence": null,
+              "price_evidence": "unknown"
+            },
+            {
+              "latitude": 51.519444444444446,
+              "longitude": -0.12694444444444444,
+              "id": "7a196981-97ce-465f-a2d5-a7d6c2c5f77c",
+              "name": "British Museum",
+              "category": "museum",
+              "score": 0.95,
+              "citations": [
+                "https://www.wikidata.org/wiki/Special:EntityData/Q6373.json?revision=2559531054",
+                "https://en.wikipedia.org/w/index.php?title=British%20Museum&oldid=1381365171"
+              ],
+              "sources": [
+                {
+                  "source_id": "2d4b2326-adf9-4e2b-a194-f757d29d00b1",
+                  "provider": "wikidata",
+                  "revision": "2559531054",
+                  "url": "https://www.wikidata.org/wiki/Special:EntityData/Q6373.json?revision=2559531054",
+                  "licence": "CC0-1.0",
+                  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+                  "attribution": {
+                    "url": "https://www.wikidata.org/wiki/Q6373",
+                    "title": "British Museum",
+                    "credit": "Wikidata contributors",
+                    "modified": false
+                  }
+                },
+                {
+                  "source_id": "a9d40dbe-83fb-4736-930d-46b9b45d3eaa",
+                  "provider": "wikipedia",
+                  "revision": "1381365171",
+                  "url": "https://en.wikipedia.org/w/index.php?title=British%20Museum&oldid=1381365171",
+                  "licence": "CC-BY-SA-4.0",
+                  "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+                  "attribution": {
+                    "title": "British Museum",
+                    "credit": "Wikipedia contributors",
+                    "modified": true,
+                    "history_url": "https://en.wikipedia.org/w/index.php?curid=4675&action=history",
+                    "modification": "Plain-text lead excerpt, shortened and chunked",
+                    "revision_url": "https://en.wikipedia.org/w/index.php?title=British%20Museum&oldid=1381365171"
+                  }
+                }
+              ],
+              "hours": {
+                "weekly": {},
+                "dated": {},
+                "evidence": "unknown",
+                "citations": [],
+                "attribution": [],
+                "closed": false
+              },
+              "duration_minutes": null,
+              "duration_evidence": "estimated",
+              "price_pence": null,
+              "price_evidence": "unknown"
+            }
+          ],
+          "report": {
+            "status": "provisional",
+            "hard_violations": [],
+            "unknowns": [
+              {
+                "code": "PRICE_UNKNOWN",
+                "item_ids": [
+                  "b6dff86f-2c68-5e15-a47c-b76cea278a0a"
+                ],
+                "details": "Null admission/meal price is not free"
+              },
+              {
+                "code": "PRICE_UNKNOWN",
+                "item_ids": [
+                  "4a093c8e-8fdd-52ec-af15-d4b10840d5de"
+                ],
+                "details": "Null admission/meal price is not free"
+              },
+              {
+                "code": "HOURS_UNKNOWN",
+                "item_ids": [
+                  "4a093c8e-8fdd-52ec-af15-d4b10840d5de"
+                ],
+                "details": "Date/holiday hours, closures and access unverified"
+              },
+              {
+                "code": "DURATION_ESTIMATED",
+                "item_ids": [
+                  "4a093c8e-8fdd-52ec-af15-d4b10840d5de"
+                ],
+                "details": "Category/pace duration, not venue guidance"
+              },
+              {
+                "code": "PRICE_UNKNOWN",
+                "item_ids": [
+                  "1e69a519-b0f1-5c3a-9605-0ddaa2227579"
+                ],
+                "details": "Null admission/meal price is not free"
+              }
+            ],
+            "warnings": [
+              "No accessibility or total physical-walking guarantee is provided."
+            ],
+            "totals_by_day": {
+              "2027-05-03": {
+                "walk_m": 0,
+                "travel_s": 0,
+                "visit_s": 0,
+                "known_cost_pence": 0,
+                "estimated_cost_pence": 0,
+                "unknown_cost_count": 1
+              },
+              "2027-05-04": {
+                "walk_m": 0,
+                "travel_s": 0,
+                "visit_s": 7800,
+                "known_cost_pence": 0,
+                "estimated_cost_pence": 0,
+                "unknown_cost_count": 2
+              }
+            },
+            "assumptions": [
+              "Visit durations use category/pace estimates unless supported; entry buffer is 10 min.",
+              "Travel includes a 15% time buffer plus 5 min per nonzero leg; geometry is unavailable.",
+              "Walking totals cover connecting legs only; walking inside venues is unknown.",
+              "Meals are unbooked time blocks, not restaurant availability or dietary verification.",
+              "No ticket inventory, purchase or reservation is implied. No currency conversion is performed.",
+              "At most 30 candidates, six visits/day and 200 evaluations/day; not globally optimal."
+            ],
+            "input_version": "phase5-v1"
+          }
+        },
+        "diff": {
+          "base_revision": 1,
+          "added_item_ids": [],
+          "removed_item_ids": [
+            "dc2ce2f9-2952-54f0-841f-6a30bfada258"
+          ],
+          "changed_items": [],
+          "preserved_item_ids": [
+            "1e69a519-b0f1-5c3a-9605-0ddaa2227579",
+            "4a093c8e-8fdd-52ec-af15-d4b10840d5de",
+            "b6dff86f-2c68-5e15-a47c-b76cea278a0a"
+          ],
+          "reason": "Remove one visit while preserving the remaining visits and day two exactly"
+        }
+      }
+    }
+  ]
+}

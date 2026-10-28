@@ -1,0 +1,245 @@
+import type { Day, Item, Snapshot } from "./types";
+import { dayLabel, localTime, money } from "./model";
+import { Icon } from "./Icon";
+export function Timeline({
+  snapshot,
+  dayIndex,
+  setDay,
+  selected,
+  onSelect,
+  onDetails,
+  onEdit,
+  editable,
+}: {
+  snapshot: Snapshot;
+  dayIndex: number;
+  setDay: (day: number) => void;
+  selected: string | null;
+  onSelect: (id: string) => void;
+  onDetails: (placeId: string) => void;
+  onEdit: (
+    action: "replace" | "remove" | "lock" | "reorder",
+    day: Day,
+    item?: Item,
+    direction?: number,
+  ) => void;
+  editable: boolean;
+}) {
+  const day = snapshot.days[dayIndex] ?? snapshot.days[0];
+  const totals = snapshot.report.totals_by_day?.[day.date];
+  const visits = day.items.filter((i) => i.kind === "visit");
+  return (
+    <>
+      <div className="day-tabs" role="tablist" aria-label="Itinerary days">
+        {snapshot.days.map((d, index) => (
+          <button
+            role="tab"
+            tabIndex={index === dayIndex ? 0 : -1}
+            aria-selected={index === dayIndex}
+            aria-controls="day-panel"
+            id={"day-tab-" + index}
+            key={d.id}
+            onClick={() => setDay(index)}
+            onKeyDown={(event) => {
+              const next =
+                event.key === "ArrowRight"
+                  ? (index + 1) % snapshot.days.length
+                  : event.key === "ArrowLeft"
+                    ? (index + snapshot.days.length - 1) % snapshot.days.length
+                    : null;
+              if (next !== null) {
+                event.preventDefault();
+                setDay(next);
+                document.getElementById("day-tab-" + next)?.focus();
+              }
+            }}
+          >
+            <span>Day {index + 1}</span>
+            <small>{dayLabel(d.date)}</small>
+          </button>
+        ))}
+      </div>
+      <div
+        id="day-panel"
+        role="tabpanel"
+        aria-labelledby={"day-tab-" + dayIndex}
+      >
+        <div className="day-summary">
+          <span>
+            <Icon name="clock" size={14} /> All times Europe/London
+          </span>
+          <span>
+            {visits.length} visits · {((totals?.walk_m ?? 0) / 1000).toFixed(1)}{" "}
+            km connecting walk
+          </span>
+        </div>
+        {visits.length === 0 && (
+          <p className="empty-state">
+            No visits fit this day within the bounded search and current
+            constraints. Free time is left open.
+          </p>
+        )}
+        <ol className="timeline">
+          {day.items.map((item) => {
+            const leg = day.legs.find((l) => l.to_id === item.id);
+            const index = visits.findIndex((i) => i.id === item.id);
+            return (
+              <li key={item.id} data-item-id={item.id}>
+                {leg && (
+                  <div className="travel-row">
+                    <span className="travel-line" />
+                    <span>
+                      {Math.ceil(leg.duration_s / 60)} min {leg.mode} ·{" "}
+                      {leg.distance_m == null
+                        ? "distance unknown"
+                        : (leg.distance_m / 1000).toFixed(1) + " km"}{" "}
+                      <em>{leg.evidence.replaceAll("_", " ")}</em>
+                    </span>
+                  </div>
+                )}
+                <article
+                  className={
+                    "timeline-item " +
+                    (item.kind === "break" ? "meal-item " : "") +
+                    (selected === item.id ? "is-selected" : "")
+                  }
+                >
+                  <div className="time-col">
+                    <strong>{localTime(item.start)}</strong>
+                    <span>{localTime(item.end)}</span>
+                  </div>
+                  <div className="visit-content">
+                    <div className="visit-heading">
+                      <span className="timeline-number">
+                        {item.kind === "break" ? "☕" : index + 1}
+                      </span>
+                      {item.kind === "visit" ? (
+                        <button
+                          className="visit-title"
+                          aria-pressed={selected === item.id}
+                          onClick={() => onSelect(item.id)}
+                        >
+                          {item.name}
+                        </button>
+                      ) : (
+                        <h3>{item.name}</h3>
+                      )}
+                      {(item.locked || item.fixed) && (
+                        <span className="lock-label">
+                          <Icon name="lock" size={14} />
+                          {item.locked ? "Locked" : "Fixed"}
+                        </span>
+                      )}
+                    </div>
+                    <p>
+                      {item.duration_evidence === "estimated"
+                        ? "Estimated visit duration"
+                        : item.duration_evidence.replaceAll("_", " ")}
+                      {item.entry_buffer_minutes
+                        ? ` · ${item.entry_buffer_minutes} min entry buffer included`
+                        : ""}
+                    </p>
+                    <div className="visit-meta">
+                      <span>
+                        {item.kind === "break" ? "Meal" : "Admission"}:{" "}
+                        {money(item.price_pence)}
+                        {item.price_evidence === "estimated"
+                          ? " (allowance)"
+                          : ""}
+                      </span>
+                      {item.kind === "visit" && (
+                        <span className="uncertain-dot">Hours unverified</span>
+                      )}
+                    </div>
+                    {item.kind === "visit" && (
+                      <div className="visit-actions">
+                        <button
+                          className="text-button"
+                          onClick={() => onDetails(item.place_id!)}
+                        >
+                          Sources & visiting info
+                        </button>
+                        {editable && (
+                          <>
+                            <button
+                              className="text-button"
+                              disabled={item.locked || item.fixed}
+                              onClick={() => onEdit("replace", day, item)}
+                            >
+                              Replace
+                            </button>
+                            <button
+                              className="text-button"
+                              disabled={item.locked || item.fixed}
+                              onClick={() => onEdit("remove", day, item)}
+                            >
+                              Remove
+                            </button>
+                            <button
+                              className="text-button"
+                              disabled={item.locked || item.fixed}
+                              onClick={() => onEdit("lock", day, item)}
+                            >
+                              Lock
+                            </button>
+                            <button
+                              className="icon-button"
+                              aria-label={"Move " + item.name + " earlier"}
+                              disabled={
+                                index === 0 || item.locked || item.fixed
+                              }
+                              onClick={() => onEdit("reorder", day, item, -1)}
+                            >
+                              ↑
+                            </button>
+                            <button
+                              className="icon-button"
+                              aria-label={"Move " + item.name + " later"}
+                              disabled={
+                                index === visits.length - 1 ||
+                                item.locked ||
+                                item.fixed
+                              }
+                              onClick={() => onEdit("reorder", day, item, 1)}
+                            >
+                              ↓
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </article>
+              </li>
+            );
+          })}
+        </ol>
+        {day.legs
+          .filter((l) => l.to_id === "end")
+          .map((leg) => (
+            <p className="travel-row" key="return">
+              Return to your end point · {Math.ceil(leg.duration_s / 60)} min ·{" "}
+              {leg.evidence}
+            </p>
+          ))}
+        <div className="cost-summary">
+          <span>
+            Known admission / meal subtotal
+            <strong>{money(totals?.known_cost_pence ?? 0)}</strong>
+          </span>
+          <span>
+            Estimated allowances
+            <strong>{money(totals?.estimated_cost_pence ?? 0)}</strong>
+          </span>
+          <span>
+            Unknown prices<strong>{totals?.unknown_cost_count ?? 0}</strong>
+          </span>
+        </div>
+        <p className="fine-print">
+          Street connections only; walking inside venues is unknown. No tickets
+          or meals are booked. Unknown prices prevent a verified total.
+        </p>
+      </div>
+    </>
+  );
+}

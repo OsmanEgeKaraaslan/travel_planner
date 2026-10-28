@@ -1,0 +1,1952 @@
+{
+  "dataset_version": "phase3-v1",
+  "dataset_sha256": "1cec095f51e016cbe0090c76b66a366d7d41da19796487d997bd8e420f96f890",
+  "label_origin": "assistant-reviewed saved source evidence",
+  "human_review_status": "pending",
+  "split": "all",
+  "corpus": {
+    "places": 422,
+    "destinations": 20,
+    "published_documents": 909,
+    "embeddings": 2176
+  },
+  "corpus_hash": "98b71f17d30430308437751a1e0f534c",
+  "environment": {
+    "platform": "Linux-6.18.54.1-microsoft-standard-WSL2-x86_64-with-glibc2.41",
+    "python": "3.12.15",
+    "model_threads": 2,
+    "model_load_and_warmup_seconds": 1.1135152789998983,
+    "cpu_limit": "100000 100000",
+    "memory_limit": "2147483648",
+    "memory_peak_bytes": "251199488"
+  },
+  "paid_api_calls": 0,
+  "summaries": {
+    "all:lexical_only": {
+      "queries": 40,
+      "recall_at_10": 0.525,
+      "ndcg_at_10": 0.5426118503925982,
+      "p95_ms": 186.0425250000617,
+      "median_ms": 42.108740500054864
+    },
+    "all:vector_only": {
+      "queries": 40,
+      "recall_at_10": 0.925,
+      "ndcg_at_10": 0.9301118503925982,
+      "p95_ms": 190.49034400006803,
+      "median_ms": 55.772773999933634
+    },
+    "all:hybrid": {
+      "queries": 40,
+      "recall_at_10": 0.95,
+      "ndcg_at_10": 0.9676118503925982,
+      "p95_ms": 371.4489630000344,
+      "median_ms": 93.60665350004638
+    },
+    "tuning:lexical_only": {
+      "queries": 20,
+      "recall_at_10": 0.55,
+      "ndcg_at_10": 0.55,
+      "p95_ms": 186.0425250000617,
+      "median_ms": 46.479583499944965
+    },
+    "tuning:vector_only": {
+      "queries": 20,
+      "recall_at_10": 0.95,
+      "ndcg_at_10": 0.925,
+      "p95_ms": 189.4622799999297,
+      "median_ms": 77.86782299996275
+    },
+    "tuning:hybrid": {
+      "queries": 20,
+      "recall_at_10": 1.0,
+      "ndcg_at_10": 1.0,
+      "p95_ms": 371.4489630000344,
+      "median_ms": 98.61882050000759
+    },
+    "held_out:lexical_only": {
+      "queries": 20,
+      "recall_at_10": 0.5,
+      "ndcg_at_10": 0.5352237007851964,
+      "p95_ms": 184.0575449999733,
+      "median_ms": 37.731420000056914
+    },
+    "held_out:vector_only": {
+      "queries": 20,
+      "recall_at_10": 0.9,
+      "ndcg_at_10": 0.9352237007851965,
+      "p95_ms": 190.49034400006803,
+      "median_ms": 51.42376099996682
+    },
+    "held_out:hybrid": {
+      "queries": 20,
+      "recall_at_10": 0.9,
+      "ndcg_at_10": 0.9352237007851965,
+      "p95_ms": 367.72502300004817,
+      "median_ms": 83.72384099999408
+    }
+  },
+  "results": [
+    {
+      "query_id": "q01",
+      "split": "tuning",
+      "kind": "place",
+      "strategy": "lexical_only",
+      "mode": "lexical_only",
+      "ranking": [
+        "Q6373",
+        "Q309388",
+        "Q23308",
+        "Q154414",
+        "Q4642494",
+        "Q4930882",
+        "Q749808",
+        "Q731616",
+        "Q1024854",
+        "Q186309"
+      ],
+      "latency_ms": 186.0425250000617,
+      "evidence_tokens": 5924,
+      "recall_at_10": 1.0,
+      "ndcg_at_10": 1.0
+    },
+    {
+      "query_id": "q01",
+      "split": "tuning",
+      "kind": "place",
+      "strategy": "vector_only",
+      "mode": "vector_only",
+      "ranking": [
+        "Q6373",
+        "Q195436",
+        "Q749808",
+        "Q674773",
+        "Q309388",
+        "Q731616",
+        "Q917820",
+        "Q213322",
+        "Q1893754"
+      ],
+      "latency_ms": 188.94921200001136,
+      "evidence_tokens": 5490,
+      "recall_at_10": 1.0,
+      "ndcg_at_10": 1.0
+    },
+    {
+      "query_id": "q01",
+      "split": "tuning",
+      "kind": "place",
+      "strategy": "hybrid",
+      "mode": "hybrid",
+      "ranking": [
+        "Q6373",
+        "Q309388",
+        "Q749808",
+        "Q195436",
+        "Q731616",
+        "Q154414",
+        "Q23308"
+      ],
+      "latency_ms": 371.4489630000344,
+      "evidence_tokens": 5453,
+      "recall_at_10": 1.0,
+      "ndcg_at_10": 1.0
+    },
+    {
+      "query_id": "q02",
+      "split": "held_out",
+      "kind": "place",
+      "strategy": "lexical_only",
+      "mode": "lexical_only",
+      "ranking": [
+        "Q213322",
+        "Q1795188",
+        "Q4728804",
+        "Q4968149",
+        "Q4644822",
+        "Q2171097"
+      ],
+      "latency_ms": 178.468412999905,
+      "evidence_tokens": 3768,
+      "recall_at_10": 0.5,
+      "ndcg_at_10": 0.7871546029909718
+    },
+    {
+      "query_id": "q02",
+      "split": "held_out",
+      "kind": "place",
+      "strategy": "vector_only",
+      "mode": "vector_only",
+      "ranking": [
+        "Q213322"
+      ],
+      "latency_ms": 183.22744900001453,
+      "evidence_tokens": 628,
+      "recall_at_10": 0.5,
+      "ndcg_at_10": 0.7871546029909718
+    },
+    {
+      "query_id": "q02",
+      "split": "held_out",
+      "kind": "place",
+      "strategy": "hybrid",
+      "mode": "hybrid",
+      "ranking": [
+        "Q213322",
+        "Q1795188",
+        "Q4728804",
+        "Q4968149",
+        "Q4644822",
+        "Q2171097"
+      ],
+      "latency_ms": 383.57098099993436,
+      "evidence_tokens": 4396,
+      "recall_at_10": 0.5,
+      "ndcg_at_10": 0.7871546029909718
+    },
+    {
+      "query_id": "q03",
+      "split": "tuning",
+      "kind": "place",
+      "strategy": "lexical_only",
+      "mode": "lexical_only",
+      "ranking": [
+        "Q193375",
+        "Q195436"
+      ],
+      "latency_ms": 201.11263499995857,
+      "evidence_tokens": 1217,
+      "recall_at_10": 1.0,
+      "ndcg_at_10": 1.0
+    },
+    {
+      "query_id": "q03",
+      "split": "tuning",
+      "kind": "place",
+      "strategy": "vector_only",
+      "mode": "vector_only",
+      "ranking": [
+        "Q193375",
+        "Q195436"
+      ],
+      "latency_ms": 189.4622799999297,
+      "evidence_tokens": 1217,
+      "recall_at_10": 1.0,
+      "ndcg_at_10": 1.0
+    },
+    {
+      "query_id": "q03",
+      "split": "tuning",
+      "kind": "place",
+      "strategy": "hybrid",
+      "mode": "hybrid",
+      "ranking": [
+        "Q193375",
+        "Q195436"
+      ],
+      "latency_ms": 362.48736799996095,
+      "evidence_tokens": 1217,
+      "recall_at_10": 1.0,
+      "ndcg_at_10": 1.0
+    },
+    {
+      "query_id": "q04",
+      "split": "held_out",
+      "kind": "place",
+      "strategy": "lexical_only",
+      "mode": "lexical_only",
+      "ranking": [
+        "Q173882",
+        "Q2576524",
+        "Q2301992",
+        "Q3305517",
+        "Q125555724",
+        "Q1470540",
+        "Q1112579",
+        "Q812569",
+        "Q6972693"
+      ],
+      "latency_ms": 184.0575449999733,
+      "evidence_tokens": 5633,
+      "recall_at_10": 1.0,
+      "ndcg_at_10": 1.0
+    },
+    {
+      "query_id": "q04",
+      "split": "held_out",
+      "kind": "place",
+      "strategy": "vector_only",
+      "mode": "vector_only",
+      "ranking": [
+        "Q173882",
+        "Q2576524",
+        "Q385521",
+        "Q1356731",
+        "Q1116552",
+        "Q1451262",
+        "Q1026917",
+        "Q3464425",
+        "Q739364"
+      ],
+      "latency_ms": 190.49034400006803,
+      "evidence_tokens": 5629,
+      "recall_at_10": 1.0,
+      "ndcg_at_10": 1.0
+    },
+    {
+      "query_id": "q04",
+      "split": "held_out",
+      "kind": "place",
+      "strategy": "hybrid",
+      "mode": "hybrid",
+      "ranking": [
+        "Q173882",
+        "Q2576524",
+        "Q1077970",
+        "Q2301992",
+        "Q1112579",
+        "Q1470540",
+        "Q812569",
+        "Q125555724",
+        "Q6972693"
+      ],
+      "latency_ms": 367.72502300004817,
+      "evidence_tokens": 5667,
+      "recall_at_10": 1.0,
+      "ndcg_at_10": 1.0
+    },
+    {
+      "query_id": "q05",
+      "split": "tuning",
+      "kind": "place",
+      "strategy": "lexical_only",
+      "mode": "lexical_only",
+      "ranking": [],
+      "latency_ms": 177.70984300000237,
+      "evidence_tokens": 0,
+      "recall_at_10": 0.0,
+      "ndcg_at_10": 0.0
+    },
+    {
+      "query_id": "q05",
+      "split": "tuning",
+      "kind": "place",
+      "strategy": "vector_only",
+      "mode": "vector_only",
+      "ranking": [
+        "Q1024854"
+      ],
+      "latency_ms": 183.08245799994438,
+      "evidence_tokens": 595,
+      "recall_at_10": 1.0,
+      "ndcg_at_10": 1.0
+    },
+    {
+      "query_id": "q05",
+      "split": "tuning",
+      "kind": "place",
+      "strategy": "hybrid",
+      "mode": "hybrid",
+      "ranking": [
+        "Q1024854"
+      ],
+      "latency_ms": 410.50661399992805,
+      "evidence_tokens": 595,
+      "recall_at_10": 1.0,
+      "ndcg_at_10": 1.0
+    },
+    {
+      "query_id": "q06",
+      "split": "held_out",
+      "kind": "place",
+      "strategy": "lexical_only",
+      "mode": "lexical_only",
+      "ranking": [
+        "Q2002512"
+      ],
+      "latency_ms": 180.55132099993898,
+      "evidence_tokens": 606,
+      "recall_at_10": 0.5,
+      "ndcg_at_10": 0.9173194127129571
+    },
+    {
+      "query_id": "q06",
+      "split": "held_out",
+      "kind": "place",
+      "strategy": "vector_only",
+      "mode": "vector_only",
+      "ranking": [
+        "Q2002512",
+        "Q729177"
+      ],
+      "latency_ms": 183.59272599991527,
+      "evidence_tokens": 1218,
+      "recall_at_10": 0.5,
+      "ndcg_at_10": 0.9173194127129571
+    },
+    {
+      "query_id": "q06",
+      "split": "held_out",
+      "kind": "place",
+      "strategy": "hybrid",
+      "mode": "hybrid",
+      "ranking": [
+        "Q2002512",
+        "Q729177"
+      ],
+      "latency_ms": 356.66575100003683,
+      "evidence_tokens": 1218,
+      "recall_at_10": 0.5,
+      "ndcg_at_10": 0.9173194127129571
+    },
+    {
+      "query_id": "q07",
+      "split": "tuning",
+      "kind": "place",
+      "strategy": "lexical_only",
+      "mode": "lexical_only",
+      "ranking": [
+        "Q757178"
+      ],
+      "latency_ms": 175.39533499996196,
+      "evidence_tokens": 591,
+      "recall_at_10": 1.0,
+      "ndcg_at_10": 1.0
+    },
+    {
+      "query_id": "q07",
+      "split": "tuning",
+      "kind": "place",
+      "strategy": "vector_only",
+      "mode": "vector_only",
+      "ranking": [
+        "Q757178",
+        "Q1753590",
+        "Q198519",
+        "Q62378",
+        "Q2170996",
+        "Q812569",
+        "Q2485117",
+        "Q205666",
+        "Q2904846",
+        "Q4922913"
+      ],
+      "latency_ms": 189.1289620000407,
+      "evidence_tokens": 5987,
+      "recall_at_10": 1.0,
+      "ndcg_at_10": 1.0
+    },
+    {
+      "query_id": "q07",
+      "split": "tuning",
+      "kind": "place",
+      "strategy": "hybrid",
+      "mode": "hybrid",
+      "ranking": [
+        "Q757178",
+        "Q1753590",
+        "Q198519",
+        "Q62378",
+        "Q2170996",
+        "Q812569",
+        "Q2485117",
+        "Q205666",
+        "Q2904846",
+        "Q4922913"
+      ],
+      "latency_ms": 367.45718699989993,
+      "evidence_tokens": 5987,
+      "recall_at_10": 1.0,
+      "ndcg_at_10": 1.0
+    },
+    {
+      "query_id": "q08",
+      "split": "held_out",
+      "kind": "place",
+      "strategy": "lexical_only",
+      "mode": "lexical_only",
+      "ranking": [],
+      "latency_ms": 33.54626300006203,
+      "evidence_tokens": 0,
+      "recall_at_10": 0.0,
+      "ndcg_at_10": 0.0
+    },
+    {
+      "query_id": "q08",
+      "split": "held_out",
+      "kind": "place",
+      "strategy": "vector_only",
+      "mode": "vector_only",
+      "ranking": [
+        "Q1069148"
+      ],
+      "latency_ms": 45.62777000001006,
+      "evidence_tokens": 615,
+      "recall_at_10": 1.0,
+      "ndcg_at_10": 1.0
+    },
+    {
+      "query_id": "q08",
+      "split": "held_out",
+      "kind": "place",
+      "strategy": "hybrid",
+      "mode": "hybrid",
+      "ranking": [
+        "Q1069148"
+      ],
+      "latency_ms": 71.57142200003364,
+      "evidence_tokens": 615,
+      "recall_at_10": 1.0,
+      "ndcg_at_10": 1.0
+    },
+    {
+      "query_id": "q09",
+      "split": "tuning",
+      "kind": "place",
+      "strategy": "lexical_only",
+      "mode": "lexical_only",
+      "ranking": [],
+      "latency_ms": 171.00975200003177,
+      "evidence_tokens": 0,
+      "recall_at_10": 0.0,
+      "ndcg_at_10": 0.0
+    },
+    {
+      "query_id": "q09",
+      "split": "tuning",
+      "kind": "place",
+      "strategy": "vector_only",
+      "mode": "vector_only",
+      "ranking": [
+        "Q1455777"
+      ],
+      "latency_ms": 262.75065700008327,
+      "evidence_tokens": 594,
+      "recall_at_10": 1.0,
+      "ndcg_at_10": 1.0
+    },
+    {
+      "query_id": "q09",
+      "split": "tuning",
+      "kind": "place",
+      "strategy": "hybrid",
+      "mode": "hybrid",
+      "ranking": [
+        "Q1455777"
+      ],
+      "latency_ms": 370.24495799994384,
+      "evidence_tokens": 594,
+      "recall_at_10": 1.0,
+      "ndcg_at_10": 1.0
+    },
+    {
+      "query_id": "q10",
+      "split": "held_out",
+      "kind": "place",
+      "strategy": "lexical_only",
+      "mode": "lexical_only",
+      "ranking": [
+        "Q3038318"
+      ],
+      "latency_ms": 175.13850000000275,
+      "evidence_tokens": 606,
+      "recall_at_10": 1.0,
+      "ndcg_at_10": 1.0
+    },
+    {
+      "query_id": "q10",
+      "split": "held_out",
+      "kind": "place",
+      "strategy": "vector_only",
+      "mode": "vector_only",
+      "ranking": [
+        "Q3038318",
+        "Q4804650",
+        "Q2723633"
+      ],
+      "latency_ms": 185.19583900001635,
+      "evidence_tokens": 1767,
+      "recall_at_10": 1.0,
+      "ndcg_at_10": 1.0
+    },
+    {
+      "query_id": "q10",
+      "split": "held_out",
+      "kind": "place",
+      "strategy": "hybrid",
+      "mode": "hybrid",
+      "ranking": [
+        "Q3038318",
+        "Q4804650",
+        "Q2723633"
+      ],
+      "latency_ms": 359.75376199996845,
+      "evidence_tokens": 1767,
+      "recall_at_10": 1.0,
+      "ndcg_at_10": 1.0
+    },
+    {
+      "query_id": "q11",
+      "split": "tuning",
+      "kind": "place",
+      "strategy": "lexical_only",
+      "mode": "lexical_only",
+      "ranking": [
+        "Q192988"
+      ],
+      "latency_ms": 175.89000099997065,
+      "evidence_tokens": 641,
+      "recall_at_10": 1.0,
+      "ndcg_at_10": 1.0
+    },
+    {
+      "query_id": "q11",
+      "split": "tuning",
+      "kind": "place",
+      "strategy": "vector_only",
+      "mode": "vector_only",
+      "ranking": [
+        "Q192988"
+      ],
+      "latency_ms": 183.30198699993616,
+      "evidence_tokens": 641,
+      "recall_at_10": 1.0,
+      "ndcg_at_10": 1.0
+    },
+    {
+      "query_id": "q11",
+      "split": "tuning",
+      "kind": "place",
+      "strategy": "hybrid",
+      "mode": "hybrid",
+      "ranking": [
+        "Q192988"
+      ],
+      "latency_ms": 357.676885999922,
+      "evidence_tokens": 641,
+      "recall_at_10": 1.0,
+      "ndcg_at_10": 1.0
+    },
+    {
+      "query_id": "q12",
+      "split": "held_out",
+      "kind": "place",
+      "strategy": "lexical_only",
+      "mode": "lexical_only",
+      "ranking": [
+        "Q3422736"
+      ],
+      "latency_ms": 300.21444100009376,
+      "evidence_tokens": 625,
+      "recall_at_10": 1.0,
+      "ndcg_at_10": 1.0
+    },
+    {
+      "query_id": "q12",
+      "split": "held_out",
+      "kind": "place",
+      "strategy": "vector_only",
+      "mode": "vector_only",
+      "ranking": [
+        "Q3422736",
+        "Q25171346",
+        "Q119160",
+        "Q564981"
+      ],
+      "latency_ms": 193.17970099996273,
+      "evidence_tokens": 2462,
+      "recall_at_10": 1.0,
+      "ndcg_at_10": 1.0
+    },
+    {
+      "query_id": "q12",
+      "split": "held_out",
+      "kind": "place",
+      "strategy": "hybrid",
+      "mode": "hybrid",
+      "ranking": [
+        "Q3422736",
+        "Q25171346",
+        "Q119160",
+        "Q564981"
+      ],
+      "latency_ms": 356.37631300005523,
+      "evidence_tokens": 2462,
+      "recall_at_10": 1.0,
+      "ndcg_at_10": 1.0
+    },
+    {
+      "query_id": "q13",
+      "split": "tuning",
+      "kind": "place",
+      "strategy": "lexical_only",
+      "mode": "lexical_only",
+      "ranking": [
+        "Q2060860"
+      ],
+      "latency_ms": 43.49688699994658,
+      "evidence_tokens": 660,
+      "recall_at_10": 1.0,
+      "ndcg_at_10": 1.0
+    },
+    {
+      "query_id": "q13",
+      "split": "tuning",
+      "kind": "place",
+      "strategy": "vector_only",
+      "mode": "vector_only",
+      "ranking": [
+        "Q2060860",
+        "Q2097388"
+      ],
+      "latency_ms": 56.326493999904415,
+      "evidence_tokens": 1254,
+      "recall_at_10": 1.0,
+      "ndcg_at_10": 1.0
+    },
+    {
+      "query_id": "q13",
+      "split": "tuning",
+      "kind": "place",
+      "strategy": "hybrid",
+      "mode": "hybrid",
+      "ranking": [
+        "Q2060860",
+        "Q2097388"
+      ],
+      "latency_ms": 94.83831800002918,
+      "evidence_tokens": 1254,
+      "recall_at_10": 1.0,
+      "ndcg_at_10": 1.0
+    },
+    {
+      "query_id": "q14",
+      "split": "held_out",
+      "kind": "place",
+      "strategy": "lexical_only",
+      "mode": "lexical_only",
+      "ranking": [
+        "Q205666"
+      ],
+      "latency_ms": 179.53638599999522,
+      "evidence_tokens": 577,
+      "recall_at_10": 1.0,
+      "ndcg_at_10": 1.0
+    },
+    {
+      "query_id": "q14",
+      "split": "held_out",
+      "kind": "place",
+      "strategy": "vector_only",
+      "mode": "vector_only",
+      "ranking": [
+        "Q205666",
+        "Q1059945",
+        "Q272162",
+        "Q1424839",
+        "Q1568148",
+        "Q207385",
+        "Q114004148",
+        "Q62397",
+        "Q42182"
+      ],
+      "latency_ms": 188.8879299999644,
+      "evidence_tokens": 5408,
+      "recall_at_10": 1.0,
+      "ndcg_at_10": 1.0
+    },
+    {
+      "query_id": "q14",
+      "split": "held_out",
+      "kind": "place",
+      "strategy": "hybrid",
+      "mode": "hybrid",
+      "ranking": [
+        "Q205666",
+        "Q1059945",
+        "Q272162",
+        "Q1424839",
+        "Q1568148",
+        "Q207385",
+        "Q114004148",
+        "Q62397",
+        "Q42182"
+      ],
+      "latency_ms": 360.54966899996543,
+      "evidence_tokens": 5985,
+      "recall_at_10": 1.0,
+      "ndcg_at_10": 1.0
+    },
+    {
+      "query_id": "q15",
+      "split": "tuning",
+      "kind": "place",
+      "strategy": "lexical_only",
+      "mode": "lexical_only",
+      "ranking": [
+        "Q916327"
+      ],
+      "latency_ms": 35.13177399997858,
+      "evidence_tokens": 622,
+      "recall_at_10": 1.0,
+      "ndcg_at_10": 1.0
+    },
+    {
+      "query_id": "q15",
+      "split": "tuning",
+      "kind": "place",
+      "strategy": "vector_only",
+      "mode": "vector_only",
+      "ranking": [
+        "Q173882",
+        "Q1077970",
+        "Q916327",
+        "Q4728805",
+        "Q952386",
+        "Q4729371",
+        "Q1112579",
+        "Q3583162",
+        "Q2301992"
+      ],
+      "latency_ms": 53.33569599997645,
+      "evidence_tokens": 5538,
+      "recall_at_10": 1.0,
+      "ndcg_at_10": 0.5
+    },
+    {
+      "query_id": "q15",
+      "split": "tuning",
+      "kind": "place",
+      "strategy": "hybrid",
+      "mode": "hybrid",
+      "ranking": [
+        "Q916327",
+        "Q173882",
+        "Q1077970",
+        "Q4728805",
+        "Q952386",
+        "Q4729371",
+        "Q1112579",
+        "Q3583162"
+      ],
+      "latency_ms": 86.48850700001276,
+      "evidence_tokens": 5533,
+      "recall_at_10": 1.0,
+      "ndcg_at_10": 1.0
+    },
+    {
+      "query_id": "q16",
+      "split": "held_out",
+      "kind": "place",
+      "strategy": "lexical_only",
+      "mode": "lexical_only",
+      "ranking": [],
+      "latency_ms": 41.9165770000518,
+      "evidence_tokens": 0,
+      "recall_at_10": 0.0,
+      "ndcg_at_10": 0.0
+    },
+    {
+      "query_id": "q16",
+      "split": "held_out",
+      "kind": "place",
+      "strategy": "vector_only",
+      "mode": "vector_only",
+      "ranking": [
+        "Q309388",
+        "Q6373"
+      ],
+      "latency_ms": 53.63703599994096,
+      "evidence_tokens": 1224,
+      "recall_at_10": 1.0,
+      "ndcg_at_10": 1.0
+    },
+    {
+      "query_id": "q16",
+      "split": "held_out",
+      "kind": "place",
+      "strategy": "hybrid",
+      "mode": "hybrid",
+      "ranking": [
+        "Q309388",
+        "Q6373"
+      ],
+      "latency_ms": 92.79464600001575,
+      "evidence_tokens": 1224,
+      "recall_at_10": 1.0,
+      "ndcg_at_10": 1.0
+    },
+    {
+      "query_id": "q17",
+      "split": "tuning",
+      "kind": "place",
+      "strategy": "lexical_only",
+      "mode": "lexical_only",
+      "ranking": [],
+      "latency_ms": 49.46227999994335,
+      "evidence_tokens": 0,
+      "recall_at_10": 0.0,
+      "ndcg_at_10": 0.0
+    },
+    {
+      "query_id": "q17",
+      "split": "tuning",
+      "kind": "place",
+      "strategy": "vector_only",
+      "mode": "vector_only",
+      "ranking": [
+        "Q674773",
+        "Q109498218",
+        "Q6373"
+      ],
+      "latency_ms": 85.45636899998499,
+      "evidence_tokens": 1873,
+      "recall_at_10": 1.0,
+      "ndcg_at_10": 1.0
+    },
+    {
+      "query_id": "q17",
+      "split": "tuning",
+      "kind": "place",
+      "strategy": "hybrid",
+      "mode": "hybrid",
+      "ranking": [
+        "Q674773",
+        "Q109498218",
+        "Q6373"
+      ],
+      "latency_ms": 102.399322999986,
+      "evidence_tokens": 1873,
+      "recall_at_10": 1.0,
+      "ndcg_at_10": 1.0
+    },
+    {
+      "query_id": "q18",
+      "split": "held_out",
+      "kind": "place",
+      "strategy": "lexical_only",
+      "mode": "lexical_only",
+      "ranking": [
+        "Q2904846"
+      ],
+      "latency_ms": 49.0809300000592,
+      "evidence_tokens": 586,
+      "recall_at_10": 1.0,
+      "ndcg_at_10": 1.0
+    },
+    {
+      "query_id": "q18",
+      "split": "held_out",
+      "kind": "place",
+      "strategy": "vector_only",
+      "mode": "vector_only",
+      "ranking": [
+        "Q2904846",
+        "Q1541098",
+        "Q2170996",
+        "Q113125872",
+        "Q1415097",
+        "Q1753590",
+        "Q1050082"
+      ],
+      "latency_ms": 60.47334499999124,
+      "evidence_tokens": 3943,
+      "recall_at_10": 1.0,
+      "ndcg_at_10": 1.0
+    },
+    {
+      "query_id": "q18",
+      "split": "held_out",
+      "kind": "place",
+      "strategy": "hybrid",
+      "mode": "hybrid",
+      "ranking": [
+        "Q2904846",
+        "Q1541098",
+        "Q2170996",
+        "Q113125872",
+        "Q1415097",
+        "Q1753590",
+        "Q1050082"
+      ],
+      "latency_ms": 99.00077199995394,
+      "evidence_tokens": 3943,
+      "recall_at_10": 1.0,
+      "ndcg_at_10": 1.0
+    },
+    {
+      "query_id": "q19",
+      "split": "tuning",
+      "kind": "place",
+      "strategy": "lexical_only",
+      "mode": "lexical_only",
+      "ranking": [
+        "Q109498218"
+      ],
+      "latency_ms": 175.2476149999893,
+      "evidence_tokens": 641,
+      "recall_at_10": 1.0,
+      "ndcg_at_10": 1.0
+    },
+    {
+      "query_id": "q19",
+      "split": "tuning",
+      "kind": "place",
+      "strategy": "vector_only",
+      "mode": "vector_only",
+      "ranking": [
+        "Q109498218"
+      ],
+      "latency_ms": 182.74266999992506,
+      "evidence_tokens": 641,
+      "recall_at_10": 1.0,
+      "ndcg_at_10": 1.0
+    },
+    {
+      "query_id": "q19",
+      "split": "tuning",
+      "kind": "place",
+      "strategy": "hybrid",
+      "mode": "hybrid",
+      "ranking": [
+        "Q109498218"
+      ],
+      "latency_ms": 352.43221999996877,
+      "evidence_tokens": 641,
+      "recall_at_10": 1.0,
+      "ndcg_at_10": 1.0
+    },
+    {
+      "query_id": "q20",
+      "split": "held_out",
+      "kind": "place",
+      "strategy": "lexical_only",
+      "mode": "lexical_only",
+      "ranking": [],
+      "latency_ms": 42.300904000057926,
+      "evidence_tokens": 0,
+      "recall_at_10": 0.0,
+      "ndcg_at_10": 0.0
+    },
+    {
+      "query_id": "q20",
+      "split": "held_out",
+      "kind": "place",
+      "strategy": "vector_only",
+      "mode": "vector_only",
+      "ranking": [
+        "Q180788"
+      ],
+      "latency_ms": 55.21905399996285,
+      "evidence_tokens": 564,
+      "recall_at_10": 1.0,
+      "ndcg_at_10": 1.0
+    },
+    {
+      "query_id": "q20",
+      "split": "held_out",
+      "kind": "place",
+      "strategy": "hybrid",
+      "mode": "hybrid",
+      "ranking": [
+        "Q180788"
+      ],
+      "latency_ms": 94.41866100007701,
+      "evidence_tokens": 564,
+      "recall_at_10": 1.0,
+      "ndcg_at_10": 1.0
+    },
+    {
+      "query_id": "q21",
+      "split": "tuning",
+      "kind": "place",
+      "strategy": "lexical_only",
+      "mode": "lexical_only",
+      "ranking": [
+        "Q238587"
+      ],
+      "latency_ms": 175.22988400003214,
+      "evidence_tokens": 646,
+      "recall_at_10": 1.0,
+      "ndcg_at_10": 1.0
+    },
+    {
+      "query_id": "q21",
+      "split": "tuning",
+      "kind": "place",
+      "strategy": "vector_only",
+      "mode": "vector_only",
+      "ranking": [
+        "Q238587",
+        "Q1241163",
+        "Q7401291",
+        "Q180788",
+        "Q195436",
+        "Q1459037"
+      ],
+      "latency_ms": 185.06064000007427,
+      "evidence_tokens": 3611,
+      "recall_at_10": 1.0,
+      "ndcg_at_10": 1.0
+    },
+    {
+      "query_id": "q21",
+      "split": "tuning",
+      "kind": "place",
+      "strategy": "hybrid",
+      "mode": "hybrid",
+      "ranking": [
+        "Q238587",
+        "Q1241163",
+        "Q7401291",
+        "Q180788",
+        "Q195436",
+        "Q1459037"
+      ],
+      "latency_ms": 365.5164919999834,
+      "evidence_tokens": 3611,
+      "recall_at_10": 1.0,
+      "ndcg_at_10": 1.0
+    },
+    {
+      "query_id": "q22",
+      "split": "held_out",
+      "kind": "place",
+      "strategy": "lexical_only",
+      "mode": "lexical_only",
+      "ranking": [
+        "Q195436"
+      ],
+      "latency_ms": 45.871160000046984,
+      "evidence_tokens": 612,
+      "recall_at_10": 1.0,
+      "ndcg_at_10": 1.0
+    },
+    {
+      "query_id": "q22",
+      "split": "held_out",
+      "kind": "place",
+      "strategy": "vector_only",
+      "mode": "vector_only",
+      "ranking": [
+        "Q195436",
+        "Q622206",
+        "Q1241163",
+        "Q1327919",
+        "Q1229936"
+      ],
+      "latency_ms": 61.028295999904,
+      "evidence_tokens": 3013,
+      "recall_at_10": 1.0,
+      "ndcg_at_10": 1.0
+    },
+    {
+      "query_id": "q22",
+      "split": "held_out",
+      "kind": "place",
+      "strategy": "hybrid",
+      "mode": "hybrid",
+      "ranking": [
+        "Q195436",
+        "Q622206",
+        "Q1241163",
+        "Q1327919",
+        "Q1229936"
+      ],
+      "latency_ms": 113.44459199995072,
+      "evidence_tokens": 3013,
+      "recall_at_10": 1.0,
+      "ndcg_at_10": 1.0
+    },
+    {
+      "query_id": "q23",
+      "split": "tuning",
+      "kind": "place",
+      "strategy": "lexical_only",
+      "mode": "lexical_only",
+      "ranking": [
+        "Q193375"
+      ],
+      "latency_ms": 177.7580080000689,
+      "evidence_tokens": 605,
+      "recall_at_10": 1.0,
+      "ndcg_at_10": 1.0
+    },
+    {
+      "query_id": "q23",
+      "split": "tuning",
+      "kind": "place",
+      "strategy": "vector_only",
+      "mode": "vector_only",
+      "ranking": [
+        "Q193375",
+        "Q1311497"
+      ],
+      "latency_ms": 183.28901399991082,
+      "evidence_tokens": 1174,
+      "recall_at_10": 1.0,
+      "ndcg_at_10": 1.0
+    },
+    {
+      "query_id": "q23",
+      "split": "tuning",
+      "kind": "place",
+      "strategy": "hybrid",
+      "mode": "hybrid",
+      "ranking": [
+        "Q193375",
+        "Q1311497"
+      ],
+      "latency_ms": 354.58519600001637,
+      "evidence_tokens": 1174,
+      "recall_at_10": 1.0,
+      "ndcg_at_10": 1.0
+    },
+    {
+      "query_id": "q24",
+      "split": "held_out",
+      "kind": "place",
+      "strategy": "lexical_only",
+      "mode": "lexical_only",
+      "ranking": [],
+      "latency_ms": 29.29134199996497,
+      "evidence_tokens": 0,
+      "recall_at_10": 0.0,
+      "ndcg_at_10": 0.0
+    },
+    {
+      "query_id": "q24",
+      "split": "held_out",
+      "kind": "place",
+      "strategy": "vector_only",
+      "mode": "vector_only",
+      "ranking": [
+        "Q6906912",
+        "Q961348",
+        "Q6972693",
+        "Q6978759",
+        "Q17514021",
+        "Q4824795",
+        "Q2911428",
+        "Q5185458",
+        "Q7373614",
+        "Q6815408"
+      ],
+      "latency_ms": 49.21048599999267,
+      "evidence_tokens": 5963,
+      "recall_at_10": 1.0,
+      "ndcg_at_10": 1.0
+    },
+    {
+      "query_id": "q24",
+      "split": "held_out",
+      "kind": "place",
+      "strategy": "hybrid",
+      "mode": "hybrid",
+      "ranking": [
+        "Q6906912",
+        "Q961348",
+        "Q6972693",
+        "Q6978759",
+        "Q17514021",
+        "Q4824795",
+        "Q2911428",
+        "Q5185458",
+        "Q7373614",
+        "Q6815408"
+      ],
+      "latency_ms": 74.65303599997242,
+      "evidence_tokens": 5963,
+      "recall_at_10": 1.0,
+      "ndcg_at_10": 1.0
+    },
+    {
+      "query_id": "q25",
+      "split": "tuning",
+      "kind": "destination",
+      "strategy": "lexical_only",
+      "mode": "lexical_only",
+      "ranking": [
+        "Q220",
+        "Q490"
+      ],
+      "latency_ms": 18.584873999998308,
+      "evidence_tokens": 1205,
+      "recall_at_10": 1.0,
+      "ndcg_at_10": 1.0
+    },
+    {
+      "query_id": "q25",
+      "split": "tuning",
+      "kind": "destination",
+      "strategy": "vector_only",
+      "mode": "vector_only",
+      "ranking": [
+        "Q220",
+        "Q490",
+        "Q406"
+      ],
+      "latency_ms": 25.95901600000161,
+      "evidence_tokens": 1671,
+      "recall_at_10": 1.0,
+      "ndcg_at_10": 1.0
+    },
+    {
+      "query_id": "q25",
+      "split": "tuning",
+      "kind": "destination",
+      "strategy": "hybrid",
+      "mode": "hybrid",
+      "ranking": [
+        "Q220",
+        "Q490",
+        "Q406"
+      ],
+      "latency_ms": 44.421274000001176,
+      "evidence_tokens": 2876,
+      "recall_at_10": 1.0,
+      "ndcg_at_10": 1.0
+    },
+    {
+      "query_id": "q26",
+      "split": "held_out",
+      "kind": "destination",
+      "strategy": "lexical_only",
+      "mode": "lexical_only",
+      "ranking": [
+        "Q90",
+        "Q19660",
+        "Q1492"
+      ],
+      "latency_ms": 18.297936999942976,
+      "evidence_tokens": 1745,
+      "recall_at_10": 1.0,
+      "ndcg_at_10": 1.0
+    },
+    {
+      "query_id": "q26",
+      "split": "held_out",
+      "kind": "destination",
+      "strategy": "vector_only",
+      "mode": "vector_only",
+      "ranking": [
+        "Q90",
+        "Q19660"
+      ],
+      "latency_ms": 26.59169700007169,
+      "evidence_tokens": 1152,
+      "recall_at_10": 1.0,
+      "ndcg_at_10": 1.0
+    },
+    {
+      "query_id": "q26",
+      "split": "held_out",
+      "kind": "destination",
+      "strategy": "hybrid",
+      "mode": "hybrid",
+      "ranking": [
+        "Q90",
+        "Q19660",
+        "Q1492"
+      ],
+      "latency_ms": 42.48352699994484,
+      "evidence_tokens": 2354,
+      "recall_at_10": 1.0,
+      "ndcg_at_10": 1.0
+    },
+    {
+      "query_id": "q27",
+      "split": "tuning",
+      "kind": "destination",
+      "strategy": "lexical_only",
+      "mode": "lexical_only",
+      "ranking": [
+        "Q1085"
+      ],
+      "latency_ms": 18.339743000069575,
+      "evidence_tokens": 605,
+      "recall_at_10": 1.0,
+      "ndcg_at_10": 1.0
+    },
+    {
+      "query_id": "q27",
+      "split": "tuning",
+      "kind": "destination",
+      "strategy": "vector_only",
+      "mode": "vector_only",
+      "ranking": [],
+      "latency_ms": 24.89187900005163,
+      "evidence_tokens": 0,
+      "recall_at_10": 0.0,
+      "ndcg_at_10": 0.0
+    },
+    {
+      "query_id": "q27",
+      "split": "tuning",
+      "kind": "destination",
+      "strategy": "hybrid",
+      "mode": "hybrid",
+      "ranking": [
+        "Q1085"
+      ],
+      "latency_ms": 39.65306500003862,
+      "evidence_tokens": 605,
+      "recall_at_10": 1.0,
+      "ndcg_at_10": 1.0
+    },
+    {
+      "query_id": "q28",
+      "split": "held_out",
+      "kind": "destination",
+      "strategy": "lexical_only",
+      "mode": "lexical_only",
+      "ranking": [
+        "Q656"
+      ],
+      "latency_ms": 16.456403000006503,
+      "evidence_tokens": 642,
+      "recall_at_10": 1.0,
+      "ndcg_at_10": 1.0
+    },
+    {
+      "query_id": "q28",
+      "split": "held_out",
+      "kind": "destination",
+      "strategy": "vector_only",
+      "mode": "vector_only",
+      "ranking": [
+        "Q656",
+        "Q900",
+        "Q2280",
+        "Q649"
+      ],
+      "latency_ms": 27.848057000028348,
+      "evidence_tokens": 2286,
+      "recall_at_10": 1.0,
+      "ndcg_at_10": 1.0
+    },
+    {
+      "query_id": "q28",
+      "split": "held_out",
+      "kind": "destination",
+      "strategy": "hybrid",
+      "mode": "hybrid",
+      "ranking": [
+        "Q656",
+        "Q900",
+        "Q2280",
+        "Q649"
+      ],
+      "latency_ms": 42.5382340000624,
+      "evidence_tokens": 2286,
+      "recall_at_10": 1.0,
+      "ndcg_at_10": 1.0
+    },
+    {
+      "query_id": "q29",
+      "split": "tuning",
+      "kind": "destination",
+      "strategy": "lexical_only",
+      "mode": "lexical_only",
+      "ranking": [],
+      "latency_ms": 16.636124999990898,
+      "evidence_tokens": 0,
+      "recall_at_10": 0.0,
+      "ndcg_at_10": 0.0
+    },
+    {
+      "query_id": "q29",
+      "split": "tuning",
+      "kind": "destination",
+      "strategy": "vector_only",
+      "mode": "vector_only",
+      "ranking": [
+        "Q1492"
+      ],
+      "latency_ms": 30.36257899998418,
+      "evidence_tokens": 578,
+      "recall_at_10": 1.0,
+      "ndcg_at_10": 1.0
+    },
+    {
+      "query_id": "q29",
+      "split": "tuning",
+      "kind": "destination",
+      "strategy": "hybrid",
+      "mode": "hybrid",
+      "ranking": [
+        "Q1492"
+      ],
+      "latency_ms": 39.51524799992967,
+      "evidence_tokens": 578,
+      "recall_at_10": 1.0,
+      "ndcg_at_10": 1.0
+    },
+    {
+      "query_id": "q30",
+      "split": "held_out",
+      "kind": "destination",
+      "strategy": "lexical_only",
+      "mode": "lexical_only",
+      "ranking": [],
+      "latency_ms": 15.891229999965617,
+      "evidence_tokens": 0,
+      "recall_at_10": 0.0,
+      "ndcg_at_10": 0.0
+    },
+    {
+      "query_id": "q30",
+      "split": "held_out",
+      "kind": "destination",
+      "strategy": "vector_only",
+      "mode": "vector_only",
+      "ranking": [
+        "Q406",
+        "Q1899",
+        "Q900",
+        "Q656"
+      ],
+      "latency_ms": 28.38462600004732,
+      "evidence_tokens": 2271,
+      "recall_at_10": 1.0,
+      "ndcg_at_10": 1.0
+    },
+    {
+      "query_id": "q30",
+      "split": "held_out",
+      "kind": "destination",
+      "strategy": "hybrid",
+      "mode": "hybrid",
+      "ranking": [
+        "Q406",
+        "Q1899",
+        "Q900",
+        "Q656"
+      ],
+      "latency_ms": 42.964589000007436,
+      "evidence_tokens": 2271,
+      "recall_at_10": 1.0,
+      "ndcg_at_10": 1.0
+    },
+    {
+      "query_id": "q31",
+      "split": "tuning",
+      "kind": "destination",
+      "strategy": "lexical_only",
+      "mode": "lexical_only",
+      "ranking": [],
+      "latency_ms": 4.660495000052833,
+      "evidence_tokens": 0,
+      "recall_at_10": 0.0,
+      "ndcg_at_10": 0.0
+    },
+    {
+      "query_id": "q31",
+      "split": "tuning",
+      "kind": "destination",
+      "strategy": "vector_only",
+      "mode": "vector_only",
+      "ranking": [
+        "Q1741"
+      ],
+      "latency_ms": 14.40653999998176,
+      "evidence_tokens": 611,
+      "recall_at_10": 1.0,
+      "ndcg_at_10": 1.0
+    },
+    {
+      "query_id": "q31",
+      "split": "tuning",
+      "kind": "destination",
+      "strategy": "hybrid",
+      "mode": "hybrid",
+      "ranking": [
+        "Q1741"
+      ],
+      "latency_ms": 38.50781900007405,
+      "evidence_tokens": 611,
+      "recall_at_10": 1.0,
+      "ndcg_at_10": 1.0
+    },
+    {
+      "query_id": "q32",
+      "split": "held_out",
+      "kind": "destination",
+      "strategy": "lexical_only",
+      "mode": "lexical_only",
+      "ranking": [],
+      "latency_ms": 32.21351499996672,
+      "evidence_tokens": 0,
+      "recall_at_10": 0.0,
+      "ndcg_at_10": 0.0
+    },
+    {
+      "query_id": "q32",
+      "split": "held_out",
+      "kind": "destination",
+      "strategy": "vector_only",
+      "mode": "vector_only",
+      "ranking": [
+        "Q1085",
+        "Q1726"
+      ],
+      "latency_ms": 29.839612000046145,
+      "evidence_tokens": 1123,
+      "recall_at_10": 1.0,
+      "ndcg_at_10": 1.0
+    },
+    {
+      "query_id": "q32",
+      "split": "held_out",
+      "kind": "destination",
+      "strategy": "hybrid",
+      "mode": "hybrid",
+      "ranking": [
+        "Q1085",
+        "Q1726"
+      ],
+      "latency_ms": 71.52343699999619,
+      "evidence_tokens": 1123,
+      "recall_at_10": 1.0,
+      "ndcg_at_10": 1.0
+    },
+    {
+      "query_id": "q33",
+      "split": "tuning",
+      "kind": "destination",
+      "strategy": "lexical_only",
+      "mode": "lexical_only",
+      "ranking": [],
+      "latency_ms": 16.630224999971688,
+      "evidence_tokens": 0,
+      "recall_at_10": 0.0,
+      "ndcg_at_10": 0.0
+    },
+    {
+      "query_id": "q33",
+      "split": "tuning",
+      "kind": "destination",
+      "strategy": "vector_only",
+      "mode": "vector_only",
+      "ranking": [
+        "Q1726",
+        "Q1741",
+        "Q1085"
+      ],
+      "latency_ms": 28.06788600003074,
+      "evidence_tokens": 1728,
+      "recall_at_10": 1.0,
+      "ndcg_at_10": 1.0
+    },
+    {
+      "query_id": "q33",
+      "split": "tuning",
+      "kind": "destination",
+      "strategy": "hybrid",
+      "mode": "hybrid",
+      "ranking": [
+        "Q1726",
+        "Q1741",
+        "Q1085"
+      ],
+      "latency_ms": 42.78066500000932,
+      "evidence_tokens": 1728,
+      "recall_at_10": 1.0,
+      "ndcg_at_10": 1.0
+    },
+    {
+      "query_id": "q34",
+      "split": "held_out",
+      "kind": "destination",
+      "strategy": "lexical_only",
+      "mode": "lexical_only",
+      "ranking": [],
+      "latency_ms": 4.269245000045885,
+      "evidence_tokens": 0,
+      "recall_at_10": 0.0,
+      "ndcg_at_10": 0.0
+    },
+    {
+      "query_id": "q34",
+      "split": "held_out",
+      "kind": "destination",
+      "strategy": "vector_only",
+      "mode": "vector_only",
+      "ranking": [
+        "Q270"
+      ],
+      "latency_ms": 15.207643000053395,
+      "evidence_tokens": 591,
+      "recall_at_10": 1.0,
+      "ndcg_at_10": 1.0
+    },
+    {
+      "query_id": "q34",
+      "split": "held_out",
+      "kind": "destination",
+      "strategy": "hybrid",
+      "mode": "hybrid",
+      "ranking": [
+        "Q270"
+      ],
+      "latency_ms": 17.109286000049906,
+      "evidence_tokens": 591,
+      "recall_at_10": 1.0,
+      "ndcg_at_10": 1.0
+    },
+    {
+      "query_id": "q35",
+      "split": "tuning",
+      "kind": "destination",
+      "strategy": "lexical_only",
+      "mode": "lexical_only",
+      "ranking": [],
+      "latency_ms": 16.030247000003328,
+      "evidence_tokens": 0,
+      "recall_at_10": 0.0,
+      "ndcg_at_10": 0.0
+    },
+    {
+      "query_id": "q35",
+      "split": "tuning",
+      "kind": "destination",
+      "strategy": "vector_only",
+      "mode": "vector_only",
+      "ranking": [
+        "Q994"
+      ],
+      "latency_ms": 70.27927699994052,
+      "evidence_tokens": 623,
+      "recall_at_10": 1.0,
+      "ndcg_at_10": 1.0
+    },
+    {
+      "query_id": "q35",
+      "split": "tuning",
+      "kind": "destination",
+      "strategy": "hybrid",
+      "mode": "hybrid",
+      "ranking": [
+        "Q994"
+      ],
+      "latency_ms": 57.14120000004641,
+      "evidence_tokens": 623,
+      "recall_at_10": 1.0,
+      "ndcg_at_10": 1.0
+    },
+    {
+      "query_id": "q36",
+      "split": "held_out",
+      "kind": "destination",
+      "strategy": "lexical_only",
+      "mode": "lexical_only",
+      "ranking": [],
+      "latency_ms": 6.240896999997858,
+      "evidence_tokens": 0,
+      "recall_at_10": 0.0,
+      "ndcg_at_10": 0.0
+    },
+    {
+      "query_id": "q36",
+      "split": "held_out",
+      "kind": "destination",
+      "strategy": "vector_only",
+      "mode": "vector_only",
+      "ranking": [
+        "Q490"
+      ],
+      "latency_ms": 14.838395000083437,
+      "evidence_tokens": 511,
+      "recall_at_10": 1.0,
+      "ndcg_at_10": 1.0
+    },
+    {
+      "query_id": "q36",
+      "split": "held_out",
+      "kind": "destination",
+      "strategy": "hybrid",
+      "mode": "hybrid",
+      "ranking": [
+        "Q490"
+      ],
+      "latency_ms": 20.20027999992635,
+      "evidence_tokens": 511,
+      "recall_at_10": 1.0,
+      "ndcg_at_10": 1.0
+    },
+    {
+      "query_id": "q37",
+      "split": "tuning",
+      "kind": "destination",
+      "strategy": "lexical_only",
+      "mode": "lexical_only",
+      "ranking": [],
+      "latency_ms": 16.47230399998989,
+      "evidence_tokens": 0,
+      "recall_at_10": 0.0,
+      "ndcg_at_10": 0.0
+    },
+    {
+      "query_id": "q37",
+      "split": "tuning",
+      "kind": "destination",
+      "strategy": "vector_only",
+      "mode": "vector_only",
+      "ranking": [
+        "Q64",
+        "Q1726",
+        "Q1741",
+        "Q1055",
+        "Q270",
+        "Q1085",
+        "Q2280",
+        "Q90"
+      ],
+      "latency_ms": 46.30731500003549,
+      "evidence_tokens": 4743,
+      "recall_at_10": 1.0,
+      "ndcg_at_10": 1.0
+    },
+    {
+      "query_id": "q37",
+      "split": "tuning",
+      "kind": "destination",
+      "strategy": "hybrid",
+      "mode": "hybrid",
+      "ranking": [
+        "Q64",
+        "Q1726",
+        "Q1741",
+        "Q1055",
+        "Q270",
+        "Q1085",
+        "Q2280",
+        "Q90"
+      ],
+      "latency_ms": 46.78987700003745,
+      "evidence_tokens": 4743,
+      "recall_at_10": 1.0,
+      "ndcg_at_10": 1.0
+    },
+    {
+      "query_id": "q38",
+      "split": "held_out",
+      "kind": "destination",
+      "strategy": "lexical_only",
+      "mode": "lexical_only",
+      "ranking": [],
+      "latency_ms": 16.392394000035893,
+      "evidence_tokens": 0,
+      "recall_at_10": 0.0,
+      "ndcg_at_10": 0.0
+    },
+    {
+      "query_id": "q38",
+      "split": "held_out",
+      "kind": "destination",
+      "strategy": "vector_only",
+      "mode": "vector_only",
+      "ranking": [],
+      "latency_ms": 26.015322999910495,
+      "evidence_tokens": 0,
+      "recall_at_10": 0.0,
+      "ndcg_at_10": 0.0
+    },
+    {
+      "query_id": "q38",
+      "split": "held_out",
+      "kind": "destination",
+      "strategy": "hybrid",
+      "mode": "hybrid",
+      "ranking": [],
+      "latency_ms": 47.98142899994673,
+      "evidence_tokens": 0,
+      "recall_at_10": 0.0,
+      "ndcg_at_10": 0.0
+    },
+    {
+      "query_id": "q39",
+      "split": "tuning",
+      "kind": "destination",
+      "strategy": "lexical_only",
+      "mode": "lexical_only",
+      "ranking": [],
+      "latency_ms": 16.70063400001709,
+      "evidence_tokens": 0,
+      "recall_at_10": 0.0,
+      "ndcg_at_10": 0.0
+    },
+    {
+      "query_id": "q39",
+      "split": "tuning",
+      "kind": "destination",
+      "strategy": "vector_only",
+      "mode": "vector_only",
+      "ranking": [
+        "Q84"
+      ],
+      "latency_ms": 29.204731000049833,
+      "evidence_tokens": 590,
+      "recall_at_10": 1.0,
+      "ndcg_at_10": 1.0
+    },
+    {
+      "query_id": "q39",
+      "split": "tuning",
+      "kind": "destination",
+      "strategy": "hybrid",
+      "mode": "hybrid",
+      "ranking": [
+        "Q84"
+      ],
+      "latency_ms": 46.624456000017744,
+      "evidence_tokens": 590,
+      "recall_at_10": 1.0,
+      "ndcg_at_10": 1.0
+    },
+    {
+      "query_id": "q40",
+      "split": "held_out",
+      "kind": "destination",
+      "strategy": "lexical_only",
+      "mode": "lexical_only",
+      "ranking": [
+        "Q19660"
+      ],
+      "latency_ms": 18.200325000066186,
+      "evidence_tokens": 543,
+      "recall_at_10": 1.0,
+      "ndcg_at_10": 1.0
+    },
+    {
+      "query_id": "q40",
+      "split": "held_out",
+      "kind": "destination",
+      "strategy": "vector_only",
+      "mode": "vector_only",
+      "ranking": [
+        "Q19660",
+        "Q90"
+      ],
+      "latency_ms": 29.22703299998375,
+      "evidence_tokens": 1152,
+      "recall_at_10": 1.0,
+      "ndcg_at_10": 1.0
+    },
+    {
+      "query_id": "q40",
+      "split": "held_out",
+      "kind": "destination",
+      "strategy": "hybrid",
+      "mode": "hybrid",
+      "ranking": [
+        "Q19660",
+        "Q90"
+      ],
+      "latency_ms": 44.42727500008914,
+      "evidence_tokens": 1152,
+      "recall_at_10": 1.0,
+      "ndcg_at_10": 1.0
+    }
+  ]
+}

@@ -1,0 +1,166 @@
+{
+  "verified_on": "2026-10-24",
+  "runs": {
+    "live_import": {
+      "run_id": "687b4e58-7c24-4907-bada-6fb89aedc5b7",
+      "places": 422,
+      "destinations": 20,
+      "categories": {
+        "museum": 86,
+        "church": 80,
+        "park": 66,
+        "monument": 62,
+        "castle": 6,
+        "neighborhood": 30,
+        "archaeological_site": 12,
+        "historic_building": 80
+      },
+      "published_entities_this_run": 337,
+      "unchanged_entities": 0,
+      "skipped_fresh": 111,
+      "bounded_categories": [
+        "museum",
+        "church",
+        "park",
+        "monument",
+        "archaeological_site",
+        "historic_building"
+      ],
+      "discovery_complete": false,
+      "minimum_count_gate": true,
+      "quality_review_required": true,
+      "seconds": 457.59,
+      "source_requests": 172,
+      "source_bytes": 23133673,
+      "source_retries": 0,
+      "paid_api_cost_usd": 0,
+      "new_embedding_vectors": 691,
+      "reused_embedding_vectors": 0,
+      "cpu_seconds": 70.8
+    },
+    "template_rebuild": {
+      "run_id": "1fa4faf1-8bf4-4996-969e-c365e91a0cc0",
+      "places": 422,
+      "destinations": 20,
+      "categories": {
+        "museum": 86,
+        "church": 80,
+        "park": 66,
+        "monument": 62,
+        "castle": 6,
+        "neighborhood": 30,
+        "archaeological_site": 12,
+        "historic_building": 80
+      },
+      "published_entities_this_run": 442,
+      "unchanged_entities": 0,
+      "skipped_fresh": 0,
+      "bounded_categories": [],
+      "discovery_complete": false,
+      "minimum_count_gate": true,
+      "quality_review_required": true,
+      "operation": "local-rebuild",
+      "source_requests": 0,
+      "new_embedding_vectors": 277,
+      "reused_embedding_vectors": 632,
+      "seconds": 57.61,
+      "paid_api_cost_usd": 0,
+      "discovery_performed": false,
+      "report_note": "Local rebuild performed no discovery; completeness flag is explicitly inapplicable."
+    },
+    "incremental_repeat": {
+      "run_id": "791d5a54-745d-438e-a847-d06a9d11c35d",
+      "places": 422,
+      "destinations": 20,
+      "categories": {
+        "museum": 86,
+        "church": 80,
+        "park": 66,
+        "monument": 62,
+        "castle": 6,
+        "neighborhood": 30,
+        "archaeological_site": 12,
+        "historic_building": 80
+      },
+      "published_entities_this_run": 0,
+      "unchanged_entities": 0,
+      "skipped_fresh": 448,
+      "bounded_categories": [
+        "museum",
+        "church",
+        "park",
+        "monument",
+        "archaeological_site",
+        "historic_building"
+      ],
+      "discovery_complete": false,
+      "minimum_count_gate": true,
+      "quality_review_required": true,
+      "seconds": 254.75,
+      "source_requests": 86,
+      "source_bytes": 13255980,
+      "source_retries": 0,
+      "paid_api_cost_usd": 0,
+      "new_embedding_vectors": 0,
+      "reused_embedding_vectors": 0,
+      "cpu_seconds": 3.56
+    },
+    "empty_database_snapshot_replay": {
+      "run_id": "8e1e9fbb-92b4-4536-b47f-a727e165acc8",
+      "places": 422,
+      "destinations": 20,
+      "categories": {
+        "neighborhood": 30,
+        "park": 66,
+        "museum": 86,
+        "church": 80,
+        "historic_building": 80,
+        "monument": 62,
+        "castle": 6,
+        "archaeological_site": 12
+      },
+      "published_entities_this_run": 442,
+      "unchanged_entities": 0,
+      "skipped_fresh": 0,
+      "bounded_categories": [],
+      "discovery_complete": false,
+      "minimum_count_gate": true,
+      "quality_review_required": true,
+      "operation": "empty-database-live-snapshot-replay",
+      "source_requests": 0,
+      "discovery_performed": false,
+      "first_pass_vectors": 909,
+      "second_pass_new_vectors": 0,
+      "second_pass_unchanged": 442,
+      "paid_api_cost_usd": 0
+    }
+  },
+  "audit": {
+    "published_documents_without_embeddings": 0,
+    "published_documents_without_evidence": 0,
+    "published_documents_without_manifest": 0,
+    "invalid_embedding_vectors": 0,
+    "invalid_active_coordinates": 0,
+    "duplicate_source_identities": 0,
+    "after_repeat_totals": {
+      "places": 766,
+      "destinations": 20,
+      "embeddings": 2176,
+      "documents": 2176
+    },
+    "contact_in_persisted_run_metadata": 0,
+    "before_repeat_totals": {
+      "places": 766,
+      "destinations": 20,
+      "embeddings": 2176,
+      "documents": 2176
+    }
+  },
+  "regression": {
+    "passed": 75,
+    "skipped": 0,
+    "seconds": 5.49,
+    "postgresql": true
+  },
+  "paid_api_cost_usd": 0
+}

@@ -1,0 +1,54 @@
+{
+  "providers": {
+    "mistral": {
+      "review_version": "placeholder-needs-account-review",
+      "verified_until": "2000-01-01T00:00:00Z",
+      "privacy_reviewed": false,
+      "storage_permitted": false,
+      "retention_days": 0,
+      "confirmed_daily_credits": 0,
+      "confirmed_minute_credits": 0,
+      "credits_per_call": 1,
+      "maximum_cost_micro": 0,
+      "input_micro_per_million": 0,
+      "output_micro_per_million": 0,
+      "bounded_model_billing": false,
+      "model": "mistral-small-2603"
+    },
+    "brave": {
+      "review_version": "placeholder-needs-account-review",
+      "verified_until": "2000-01-01T00:00:00Z",
+      "privacy_reviewed": false,
+      "storage_permitted": false,
+      "retention_days": 0,
+      "confirmed_daily_credits": 0,
+      "confirmed_minute_credits": 0,
+      "credits_per_call": 1,
+      "maximum_cost_micro": 0
+    },
+    "geoapify": {
+      "review_version": "placeholder-needs-account-review",
+      "verified_until": "2000-01-01T00:00:00Z",
+      "privacy_reviewed": false,
+      "storage_permitted": false,
+      "durable_itinerary_storage_permitted": false,
+      "retention_days": 0,
+      "confirmed_daily_credits": 0,
+      "confirmed_minute_credits": 0,
+      "credits_per_call": 1,
+      "maximum_cost_micro": 0
+    },
+    "ors": {
+      "review_version": "placeholder-needs-account-review",
+      "verified_until": "2000-01-01T00:00:00Z",
+      "privacy_reviewed": false,
+      "storage_permitted": false,
+      "durable_itinerary_storage_permitted": false,
+      "retention_days": 0,
+      "confirmed_daily_credits": 0,
+      "confirmed_minute_credits": 0,
+      "credits_per_call": 64,
+      "maximum_cost_micro": 0
+    }
+  }
+}

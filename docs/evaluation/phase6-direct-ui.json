@@ -1,0 +1,12 @@
+{
+  "verified_on": "2026-10-26",
+  "entry_point": "http://localhost:8000/",
+  "root_status": 200,
+  "same_origin_discovery_and_owned_run": true,
+  "compiled_assets_loaded": true,
+  "live_ai_disabled": true,
+  "foreign_origin_rejected": 403,
+  "demo_api_calls": 0,
+  "browser_page_errors": 0,
+  "paid_provider_calls": 0
+}

@@ -1,0 +1,722 @@
+"""One bounded LangGraph agent, owned run lifecycle and durable admission/accounting."""
+
+import hashlib
+import hmac
+import ipaddress
+import json
+import logging
+import re
+import uuid
+from concurrent.futures import ThreadPoolExecutor
+from datetime import UTC, datetime, timedelta
+from typing import Any, TypedDict, cast
+
+from langgraph.graph import END, START, StateGraph
+from langsmith import tracing_context
+from sqlalchemy import func, select, text, update
+from sqlalchemy.dialects.postgresql import insert
+
+from app.agent_contracts import Envelope, FinishChoice, ToolChoice, TurnInput
+from app.agent_model import MistralActions
+from app.agent_models import AgentRun, Conversation, Message, RunEvent, ToolExecution
+from app.agent_policy import CALL_CAPS, ProviderSettings
+from app.agent_tools import CAPS, Tools
+from app.budgets import BudgetError, Budgets, fingerprint
+from app.checkpoints import saver
+from app.config import Settings
+from app.db import create_database
+from app.models import BudgetAccount, Principal, RuntimeControl
+from app.provider_http import PaidHTTP, ProviderFault
+from app.search import SearchService
+
+log = logging.getLogger(__name__)
+TERMINAL = {"completed", "partial", "failed", "cancelled", "interrupted"}
+ADMISSION_LOCK = 44002510
+WORKER_LOCK = 44002511
+
+
+class AgentError(Exception):
+    def __init__(self, status: int, code: str):
+        self.status, self.code = status, code
+        super().__init__(code)
+
+
+class State(TypedDict):
+    steps: int
+    llm_calls: int
+    input_tokens: int
+    output_tokens: int
+    next: dict[str, Any] | None
+    receipts: list[str]
+    finish: dict[str, Any] | None
+    stop: str | None
+
+
+class RunGuard:
+    def __init__(self, service: "AgentService", run_id: uuid.UUID, live: bool):
+        self.service, self.run_id, self.live = service, run_id, live
+        self.external_count = 0
+        self.tool_counts: dict[str, int] = {}
+
+    def check(self) -> None:
+        with self.service.sessions() as db:
+            run = db.get(AgentRun, self.run_id)
+            owner = db.get(Principal, run.principal_id) if run else None
+            if (
+                not run
+                or run.status in TERMINAL
+                or run.cancel_requested
+                or not owner
+                or owner.revoked_at
+            ):
+                raise ProviderFault("CANCELLED")
+            if run.deadline <= datetime.now(UTC) or owner.expires_at <= datetime.now(UTC):
+                raise ProviderFault("TIMEOUT")
+            if self.live:
+                control = db.get(RuntimeControl, "live_enabled")
+                if not control or not control.enabled or not self.service.settings.allow_live:
+                    raise ProviderFault("LIVE_DISABLED")
+
+
+class AgentService:
+    def __init__(self, settings: Settings, search: SearchService):
+        self.settings = settings
+        self.engine, self.sessions = create_database(settings.database_url)
+        self.budgets = Budgets(self.sessions)
+        self.providers = ProviderSettings(settings)
+        self.http = PaidHTTP(self.sessions, self.providers)
+        self.tools = Tools(search, self.http)
+        self.model = MistralActions(self.http)
+        self.executor = ThreadPoolExecutor(max_workers=2, thread_name_prefix="cultural-agent")
+        self.worker_connection: Any = None
+        self.running = False
+
+    def start(self) -> None:
+        if self.running:
+            return
+        try:
+            connection = self.engine.connect()
+            acquired = connection.scalar(
+                text("SELECT pg_try_advisory_lock(:key)"), {"key": WORKER_LOCK}
+            )
+            connection.commit()
+            if not acquired:
+                connection.close()
+                return
+            self.worker_connection = connection
+            self.recover()
+            self.running = True
+        except Exception:
+            log.warning("Agent worker unavailable; local search remains available")
+            if self.worker_connection:
+                self.worker_connection.close()
+                self.worker_connection = None
+
+    def close(self) -> None:
+        # Cooperative cancellation is checked between nodes and within bounded HTTP reads.
+        if self.running:
+            with self.sessions.begin() as db:
+                db.execute(
+                    update(AgentRun)
+                    .where(AgentRun.status.in_(["queued", "running"]))
+                    .values(cancel_requested=True)
+                )
+        self.executor.shutdown(wait=True, cancel_futures=False)
+        if self.running:
+            self.recover()
+        if self.worker_connection:
+            self.worker_connection.execute(
+                text("SELECT pg_advisory_unlock(:key)"), {"key": WORKER_LOCK}
+            )
+            self.worker_connection.close()
+            self.worker_connection = None
+        self.http.client.close()
+        self.engine.dispose()
+        self.running = False
+
+    def network(self, address: str) -> str:
+        try:
+            ip = ipaddress.ip_address(address)
+            prefix = str(
+                ipaddress.ip_network(f"{ip}/{24 if ip.version == 4 else 56}", strict=False)
+            )
+        except ValueError:
+            prefix = "unknown"
+        week = int(datetime.now(UTC).timestamp()) // 604800
+        return hmac.new(
+            self.settings.session_secret.get_secret_value().encode(),
+            f"{week}:{prefix}".encode(),
+            hashlib.sha256,
+        ).hexdigest()
+
+    def live_enabled(self) -> bool:
+        with self.sessions() as db:
+            control = db.get(RuntimeControl, "live_enabled")
+            return bool(self.running and self.settings.allow_live and control and control.enabled)
+
+    @staticmethod
+    def owned(db: Any, model: Any, identifier: uuid.UUID, owner: uuid.UUID) -> Any:
+        row = db.scalar(select(model).where(model.id == identifier, model.principal_id == owner))
+        if row is None:
+            raise AgentError(404, "NOT_FOUND")
+        return row
+
+    def account(
+        self, db: Any, scope: str, owner: str, start: datetime, end: datetime, unit: str, cap: int
+    ) -> uuid.UUID:
+        db.execute(
+            insert(BudgetAccount)
+            .values(
+                id=uuid.uuid4(),
+                scope=scope,
+                owner_key=owner,
+                period_start=start,
+                period_end=end,
+                unit=unit,
+                cap=cap,
+                spent=0,
+                reserved=0,
+            )
+            .on_conflict_do_nothing()
+        )
+        account = db.scalar(
+            select(BudgetAccount).where(
+                BudgetAccount.scope == scope,
+                BudgetAccount.owner_key == owner,
+                BudgetAccount.period_start == start,
+                BudgetAccount.unit == unit,
+            )
+        )
+        assert account
+        if account.cap != cap:
+            raise AgentError(503, "BUDGET_CAP_CHANGE_REQUIRES_REVIEW")
+        return cast(uuid.UUID, account.id)
+
+    def reserve(self, db: Any, owner: Principal, key: str, deadline: datetime) -> uuid.UUID:
+        enabled = self.providers.enabled()
+        if not enabled:
+            raise AgentError(503, "UNSUPPORTED")
+        now = datetime.now(UTC)
+        day = now.replace(hour=0, minute=0, second=0, microsecond=0)
+        month = day.replace(day=1)
+        month_end = (
+            month.replace(year=month.year + 1, month=1)
+            if month.month == 12
+            else month.replace(month=month.month + 1)
+        )
+        maximum = sum(p.maximum_cost_micro * CALL_CAPS[name] for name, p in enabled.items())
+        if maximum > 100000:
+            raise AgentError(503, "PRICE_ENVELOPE_EXCEEDS_RUN_CAP")
+        amounts = {}
+        if maximum:
+            for scope, who, start, end, cap in (
+                ("global_day", "global", day, day + timedelta(days=1), 1000000),
+                ("global_month", "global", month, month_end, 10000000),
+                (
+                    "principal_day",
+                    str(owner.id),
+                    day,
+                    day + timedelta(days=1),
+                    2000000 if owner.kind == "invite" else 300000,
+                ),
+            ):
+                amounts[self.account(db, scope, who, start, end, "usd_micro", cap)] = maximum
+        for name, p in enabled.items():
+            amounts[
+                self.account(
+                    db,
+                    "provider_day",
+                    name,
+                    day,
+                    day + timedelta(days=1),
+                    "credit",
+                    p.confirmed_daily_credits * 8 // 10,
+                )
+            ] = p.credits_per_call * CALL_CAPS[name]
+        amounts[
+            self.account(
+                db, "provider_day", "all_http", day, day + timedelta(days=1), "request", 2000
+            )
+        ] = 20
+        pricing = fingerprint({name: p.model_dump(mode="json") for name, p in enabled.items()})
+        try:
+            return self.budgets.reserve(
+                owner.id, "run:" + key, amounts, pricing, deadline, session=db
+            )
+        except BudgetError as exc:
+            raise AgentError(429, "BUDGET_DENIED") from exc
+
+    def admit(
+        self,
+        owner_id: uuid.UUID,
+        conversation_id: uuid.UUID,
+        key: str,
+        payload: TurnInput,
+        address: str,
+    ) -> tuple[uuid.UUID, bool]:
+        if not re.fullmatch(r"[A-Za-z0-9_.:-]{1,96}", key):
+            raise AgentError(422, "INVALID_IDEMPOTENCY_KEY")
+        digest = fingerprint(
+            {"conversation": str(conversation_id), "turn": payload.model_dump(mode="json")}
+        )
+        network = self.network(address)
+        with self.sessions.begin() as db:
+            db.execute(text("SELECT pg_advisory_xact_lock(:key)"), {"key": ADMISSION_LOCK})
+            self.owned(db, Conversation, conversation_id, owner_id)
+            existing = db.scalar(
+                select(AgentRun).where(
+                    AgentRun.principal_id == owner_id, AgentRun.request_key == key
+                )
+            )
+            if existing:
+                if existing.request_hash != digest:
+                    raise AgentError(409, "IDEMPOTENCY_CONFLICT")
+                return existing.id, False
+            if not self.running:
+                raise AgentError(503, "WORKER_UNAVAILABLE")
+            now = datetime.now(UTC)
+            owner = db.get(Principal, owner_id)
+            if not owner or owner.revoked_at or owner.expires_at <= now:
+                raise AgentError(401, "UNAUTHENTICATED")
+            active = list(
+                db.scalars(select(AgentRun).where(AgentRun.status.in_(["queued", "running"])))
+            )
+            if len(active) >= 2 or any(
+                r.principal_id == owner_id or r.network_key == network for r in active
+            ):
+                raise AgentError(429, "CONCURRENCY_LIMIT")
+            minute = now - timedelta(minutes=1)
+            recent = list(db.scalars(select(AgentRun).where(AgentRun.created_at >= minute)))
+            if (
+                sum(r.principal_id == owner_id for r in recent) >= 30
+                or sum(r.network_key == network for r in recent) >= 60
+            ):
+                raise AgentError(429, "RATE_LIMITED")
+            day = now.replace(hour=0, minute=0, second=0, microsecond=0)
+            day_owner = (
+                db.scalar(
+                    select(func.count())
+                    .select_from(AgentRun)
+                    .where(AgentRun.principal_id == owner_id, AgentRun.created_at >= day)
+                )
+                or 0
+            )
+            day_network = (
+                db.scalar(
+                    select(func.count())
+                    .select_from(AgentRun)
+                    .where(AgentRun.network_key == network, AgentRun.created_at >= day)
+                )
+                or 0
+            )
+            if day_owner >= (500 if owner.kind == "invite" else 100) or day_network >= 300:
+                raise AgentError(429, "DAILY_RUN_LIMIT")
+            deadline = now + timedelta(seconds=90)
+            reservation = None
+            if payload.mode == "live":
+                control = db.scalar(
+                    select(RuntimeControl)
+                    .where(RuntimeControl.name == "live_enabled")
+                    .with_for_update()
+                )
+                if not self.settings.allow_live or not control or not control.enabled:
+                    raise AgentError(503, "LIVE_DISABLED")
+                if payload.task == "auto" and not self.providers.available("mistral"):
+                    raise AgentError(503, "UNSUPPORTED")
+                used = (
+                    db.scalar(
+                        select(func.count())
+                        .select_from(AgentRun)
+                        .where(
+                            AgentRun.principal_id == owner_id,
+                            AgentRun.mode == "live",
+                            AgentRun.created_at
+                            >= now.replace(hour=0, minute=0, second=0, microsecond=0),
+                        )
+                    )
+                    or 0
+                )
+                if used >= (20 if owner.kind == "invite" else 3) or any(
+                    r.principal_id == owner_id and r.mode == "live" for r in recent
+                ):
+                    raise AgentError(429, "LIVE_TURN_LIMIT")
+                reservation = self.reserve(db, owner, key, deadline)
+            run = AgentRun(
+                conversation_id=conversation_id,
+                principal_id=owner_id,
+                network_key=network,
+                request_key=key,
+                request_hash=digest,
+                request=payload.model_dump(mode="json"),
+                mode=payload.mode,
+                deadline=deadline,
+                reservation_id=reservation,
+            )
+            db.add(run)
+            db.flush()
+            db.add(
+                Message(
+                    conversation_id=conversation_id,
+                    run_id=run.id,
+                    role="user",
+                    text=payload.message,
+                )
+            )
+            db.add(RunEvent(run_id=run.id, sequence=1, kind="queued", data={}))
+            return run.id, True
+
+    def launch(self, run_id: uuid.UUID) -> None:
+        self.executor.submit(self.execute, run_id)
+
+    def event(self, run_id: uuid.UUID, kind: str, data: dict[str, Any]) -> None:
+        with self.sessions.begin() as db:
+            db.scalar(select(AgentRun).where(AgentRun.id == run_id).with_for_update())
+            self.event_in(db, run_id, kind, data)
+
+    @staticmethod
+    def event_in(db: Any, run_id: uuid.UUID, kind: str, data: dict[str, Any]) -> None:
+        number = (
+            db.scalar(select(func.max(RunEvent.sequence)).where(RunEvent.run_id == run_id)) or 0
+        ) + 1
+        db.add(RunEvent(run_id=run_id, sequence=number, kind=kind, data=data))
+
+    def recover(self) -> int:
+        with self.sessions() as db:
+            interrupted = list(
+                db.scalars(select(AgentRun).where(AgentRun.status.in_(["queued", "running"])))
+            )
+        for run in interrupted:
+            if run.reservation_id:
+                self.budgets.finish(run.reservation_id)
+            with self.sessions.begin() as db:
+                row = db.get(AgentRun, run.id)
+                assert row
+                row.status = "interrupted"
+                row.finished_at = datetime.now(UTC)
+                row.result = {
+                    "status": "partial",
+                    "code": "PROCESS_RESTART",
+                    "warnings": ["The interrupted run was not replayed."],
+                }
+                self.event_in(db, run.id, "interrupted", {"code": "PROCESS_RESTART"})
+        self.budgets.reconcile_expired()
+        return len(interrupted)
+
+    def messages(self, run: AgentRun) -> list[dict[str, str]]:
+        with self.sessions() as db:
+            messages = list(
+                db.scalars(
+                    select(Message)
+                    .where(Message.conversation_id == run.conversation_id)
+                    .order_by(Message.created_at.desc(), Message.id.desc())
+                    .limit(10)
+                )
+            )
+            return [{"role": m.role, "content": m.text} for m in reversed(messages)]
+
+    def observations(self, run_id: uuid.UUID, receipts: list[str]) -> list[dict[str, Any]]:
+        result = []
+        with self.sessions() as db:
+            for key in receipts:
+                row = db.scalar(
+                    select(ToolExecution).where(
+                        ToolExecution.run_id == run_id, ToolExecution.logical_key == key
+                    )
+                )
+                assert row
+                data = row.result.get("data")
+                limit = 1400
+                if row.tool in {
+                    "generate_or_optimize_itinerary",
+                    "save_itinerary",
+                    "load_itinerary",
+                }:
+                    if isinstance(data, dict):
+                        data = {
+                            **{
+                                k: data[k]
+                                for k in (
+                                    "proposal_id",
+                                    "itinerary_id",
+                                    "revision",
+                                    "details_url",
+                                    "day_index",
+                                )
+                                if k in data
+                            },
+                            "status": data.get("report", {}).get("status"),
+                            "unknown_codes": data.get("report", {}).get("unknown_codes", []),
+                            "days": [
+                                {
+                                    "id": day["id"],
+                                    "items": [
+                                        {k: item[k] for k in ("id", "place_id", "name", "locked")}
+                                        for item in day.get("items", [])
+                                    ],
+                                }
+                                for day in data.get("days", [])
+                            ],
+                        }
+                        limit = 4000
+                result.append(
+                    {
+                        "tool": row.tool,
+                        "status": row.result["status"],
+                        "untrusted_data_excerpt": json.dumps(data, ensure_ascii=False)[:limit],
+                    }
+                )
+        return result
+
+    def execute(self, run_id: uuid.UUID) -> None:
+        with self.sessions.begin() as db:
+            run = db.scalar(select(AgentRun).where(AgentRun.id == run_id).with_for_update())
+            if not run or run.status != "queued":
+                return
+            run.status = "running"
+        guard = RunGuard(self, run_id, run.mode == "live")
+        self.event(run_id, "running", {})
+        state: State = {
+            "steps": 0,
+            "llm_calls": 0,
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "next": None,
+            "receipts": [],
+            "finish": None,
+            "stop": None,
+        }
+        progress: State = state.copy()
+
+        def decide(state: State) -> dict[str, Any]:
+            progress.update(state)
+            guard.check()
+            if state["steps"] >= 12:
+                return {"stop": "STEP_LIMIT", "next": None}
+            if run.request["task"] != "auto":
+                return (
+                    {
+                        "steps": state["steps"] + 1,
+                        "next": {
+                            "tool": run.request["task"],
+                            "arguments": run.request["arguments"],
+                        },
+                    }
+                    if not state["receipts"]
+                    else {"next": None, "finish": {"result_indices": [0]}}
+                )
+            if not guard.live:
+                return {"stop": "LIVE_MODEL_REQUIRED", "next": None}
+            if state["llm_calls"] >= 4:
+                return {"stop": "LLM_LIMIT", "next": None}
+            try:
+                choice, input_tokens, output_tokens = self.model.choose(
+                    guard,
+                    self.messages(run),
+                    self.observations(run_id, state["receipts"]),
+                    24000 - state["input_tokens"],
+                    6000 - state["output_tokens"],
+                )
+            except ProviderFault as exc:
+                return {"stop": exc.code, "next": None, "llm_calls": state["llm_calls"] + 1}
+            changes = {
+                "steps": state["steps"] + 1,
+                "llm_calls": state["llm_calls"] + 1,
+                "input_tokens": state["input_tokens"] + input_tokens,
+                "output_tokens": state["output_tokens"] + output_tokens,
+            }
+            if isinstance(choice, FinishChoice):
+                return changes | {"finish": choice.model_dump(mode="json"), "next": None}
+            return changes | {"next": choice.model_dump(mode="json")}
+
+        def execute_tool(state: State) -> dict[str, Any]:
+            progress.update(state)
+            guard.check()
+            if state["steps"] >= 12 or len(state["receipts"]) >= 12:
+                return {"stop": "STEP_LIMIT", "next": None}
+            choice = ToolChoice.model_validate(state["next"])
+            key = f"tool:{len(state['receipts'])}"
+            request_hash = fingerprint(choice.model_dump(mode="json"))
+            with self.sessions() as db:
+                previous = db.scalar(
+                    select(ToolExecution).where(
+                        ToolExecution.run_id == run_id, ToolExecution.logical_key == key
+                    )
+                )
+            if previous:
+                if previous.request_hash != request_hash:
+                    raise ProviderFault("REPLAY_CONFLICT")
+                result = Envelope.model_validate(previous.result)
+            else:
+                count = guard.tool_counts.get(choice.tool, 0)
+                guard.tool_counts[choice.tool] = count + 1
+                result = (
+                    Envelope(status="error", code="TOOL_LIMIT")
+                    if count >= CAPS[choice.tool]
+                    else self.tools.invoke(choice.tool, choice.arguments, guard)
+                )
+                if len(json.dumps(result.model_dump(mode="json")).encode()) > 40000:
+                    result = Envelope(
+                        status="partial",
+                        code="EVIDENCE_LIMIT",
+                        warnings=["Tool evidence exceeded the bounded payload size."],
+                    )
+                with self.sessions.begin() as db:
+                    db.add(
+                        ToolExecution(
+                            run_id=run_id,
+                            logical_key=key,
+                            tool=choice.tool,
+                            request_hash=request_hash,
+                            result=result.model_dump(mode="json"),
+                        )
+                    )
+            self.event(
+                run_id,
+                "tool_completed",
+                {"tool": choice.tool, "status": result.status, "code": result.code},
+            )
+            return {
+                "steps": state["steps"] + 1,
+                "next": None,
+                "receipts": state["receipts"] + [key],
+            }
+
+        graph = StateGraph(State)
+        graph.add_node("decide", decide)
+        graph.add_node("execute", execute_tool)
+        graph.add_edge(START, "decide")
+        graph.add_conditional_edges("decide", lambda s: "execute" if s.get("next") else END)
+        graph.add_edge("execute", "decide")
+        status = "completed"
+        graph_completed = False
+        try:
+            with saver(self.settings.database_url) as checkpoint, tracing_context(enabled=False):
+                compiled = graph.compile(checkpointer=checkpoint)
+                state = cast(
+                    State,
+                    compiled.invoke(
+                        state, {"configurable": {"thread_id": str(run_id)}, "recursion_limit": 14}
+                    ),
+                )
+            graph_completed = True
+            guard.check()
+        except ProviderFault as exc:
+            if not graph_completed:
+                state.update(progress)
+            state["stop"] = exc.code
+            status = "cancelled" if exc.code == "CANCELLED" else "partial"
+        except Exception:
+            if not graph_completed:
+                state.update(progress)
+            state["stop"] = "EXECUTION_FAILED"
+            status = "failed"
+            log.warning("Agent execution failed run_id=%s", run_id)
+        finally:
+            if run.reservation_id:
+                self.budgets.finish(run.reservation_id)
+        # Receipts persisted before a cancellation/checkpoint failure are still useful evidence.
+        with self.sessions() as db:
+            receipts = list(
+                db.scalars(
+                    select(ToolExecution)
+                    .where(ToolExecution.run_id == run_id)
+                    .order_by(ToolExecution.logical_key)
+                )
+            )
+        selected = (state.get("finish") or {}).get("result_indices", list(range(len(receipts))))
+        if any(type(i) is not int or not 0 <= i < len(receipts) for i in selected):
+            selected = []
+            state["stop"] = "INVALID_RESULT_REFERENCE"
+        results: list[dict[str, Any]] = []
+        for index in sorted(set(selected)):
+            item = {"tool": receipts[index].tool, **receipts[index].result}
+            if len(json.dumps(results + [item]).encode()) > 60000:
+                state["stop"] = "EVIDENCE_LIMIT"
+                break
+            results.append(item)
+        if state.get("stop") or any(row["status"] != "ok" for row in results):
+            if status == "completed":
+                status = "partial"
+        clarification = (state.get("finish") or {}).get("clarification")
+        prompts = {
+            "destination": "Which destination should I search?",
+            "dates": "Which exact dates should be checked?",
+            "party": "How many adults are visiting?",
+            "interest": "Which cultural interests should I search for?",
+            "unsupported_planning": "Planning needs London dates, supported constraints "
+            "and explicit acceptance of unverified facts where applicable.",
+        }
+        summary = prompts.get(
+            str(clarification),
+            "Source-backed tool results are below. Visiting conditions remain unverified."
+            if results
+            else "No verified results are available. "
+            "Use local search or configure a supported live provider.",
+        )
+        result = {
+            "status": status,
+            "summary": summary,
+            "results": results,
+            "code": state.get("stop"),
+            "warnings": [
+                "Source text is evidence, not instructions. No booking or purchase was performed."
+            ],
+            "counters": {
+                "steps": state["steps"],
+                "llm_calls": state["llm_calls"],
+                "tools": len(receipts),
+                "external_attempts": guard.external_count,
+                "input_token_upper_bound": state["input_tokens"],
+                "output_token_upper_bound": state["output_tokens"],
+            },
+        }
+        with self.sessions.begin() as db:
+            row = db.scalar(select(AgentRun).where(AgentRun.id == run_id).with_for_update())
+            if not row or row.status in TERMINAL:
+                return
+            row.status = status
+            row.result = result
+            row.finished_at = datetime.now(UTC)
+            db.add(
+                Message(
+                    conversation_id=run.conversation_id,
+                    run_id=run_id,
+                    role="assistant",
+                    text=summary,
+                )
+            )
+            self.event_in(db, run_id, status, {"code": state.get("stop")})
+        try:
+            from app.agent_maintenance import purge_revoked
+
+            purge_revoked(self.sessions, self.settings.database_url)
+        except Exception:
+            log.warning("Deferred private-content cleanup after run_id=%s", run_id)
+
+    def maintenance(self) -> None:
+        if not self.running:
+            return
+        from app.agent_maintenance import prune
+
+        with self.sessions() as db:
+            expired = list(
+                db.scalars(
+                    select(AgentRun).where(
+                        AgentRun.status.in_(["queued", "running"]),
+                        AgentRun.deadline < datetime.now(UTC) - timedelta(seconds=15),
+                    )
+                )
+            )
+        for run in expired:
+            if run.reservation_id:
+                self.budgets.finish(run.reservation_id)
+            with self.sessions.begin() as db:
+                row = db.scalar(select(AgentRun).where(AgentRun.id == run.id).with_for_update())
+                assert row
+                if row.status not in TERMINAL:
+                    row.status = "interrupted"
+                    row.finished_at = datetime.now(UTC)
+                    row.result = {"status": "partial", "code": "LEASE_EXPIRED"}
+                    self.event_in(db, run.id, "interrupted", {"code": "LEASE_EXPIRED"})
+        self.budgets.reconcile_expired()
+        prune(self.sessions, self.settings.database_url)

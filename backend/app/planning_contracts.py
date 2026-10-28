@@ -1,0 +1,304 @@
+"""Phase 5 bounded domain contracts. Public requests never accept provider facts/snapshots."""
+
+import uuid
+from datetime import date, datetime, time
+from typing import Literal
+
+from pydantic import AwareDatetime, Field, model_validator
+
+from app.agent_contracts import Point
+from app.search_contracts import Citation, Contract
+
+EvidenceState = Literal[
+    "official_checked", "provider_reported", "estimated", "unknown", "conflicting"
+]
+
+
+class LocalWindow(Contract):
+    start: time
+    end: time
+    last_entry: time | None = None
+
+    @model_validator(mode="after")
+    def naive_minutes(self) -> "LocalWindow":
+        for value in (self.start, self.end, self.last_entry):
+            if value and (value.tzinfo or value.second or value.microsecond):
+                raise ValueError("Local minute precision required")
+        if self.start == self.end:
+            raise ValueError("Use explicit nonzero intervals; equal times do not mean 24/7")
+        return self
+
+
+class Hours(Contract):
+    weekly: dict[int, list[LocalWindow]] = Field(default_factory=dict, max_length=7)
+    dated: dict[date, list[LocalWindow]] = Field(default_factory=dict, max_length=8)
+    evidence: EvidenceState = "unknown"
+    citations: list[str] = Field(default_factory=list, max_length=10)
+    attribution: list[str] = Field(default_factory=list, max_length=10)
+    closed: bool = False
+
+    @model_validator(mode="after")
+    def supported(self) -> "Hours":
+        if any(k not in range(7) or len(v) > 4 for k, v in self.weekly.items()):
+            raise ValueError("Invalid weekly intervals")
+        if any(len(v) > 4 for v in self.dated.values()):
+            raise ValueError("Too many dated intervals")
+        if (self.weekly or self.dated or self.closed) and (
+            self.evidence not in {"official_checked", "provider_reported"} or not self.citations
+        ):
+            raise ValueError("Opening/closure assertions require evidence")
+        return self
+
+
+class Candidate(Point):
+    id: uuid.UUID
+    name: str = Field(min_length=1, max_length=200)
+    category: str = Field(max_length=64)
+    score: float = Field(default=1, ge=0, le=1, allow_inf_nan=False)
+    citations: list[str] = Field(default_factory=list, max_length=10)
+    sources: list[Citation] = Field(default_factory=list, max_length=10)
+    hours: Hours = Field(default_factory=Hours)
+    duration_minutes: int | None = Field(default=None, ge=10, le=480)
+    duration_evidence: Literal["official_checked", "provider_reported", "estimated"] = "estimated"
+    price_pence: int | None = Field(default=None, ge=0, le=1000000)
+    price_evidence: EvidenceState = "unknown"
+
+    @model_validator(mode="after")
+    def price_support(self) -> "Candidate":
+        if self.price_pence is not None and (
+            self.price_evidence not in {"official_checked", "provider_reported", "estimated"}
+            or not self.citations
+        ):
+            raise ValueError("Prices need evidence; unknown is not free")
+        return self
+
+
+class Appointment(Contract):
+    place_id: uuid.UUID
+    start: AwareDatetime
+    end: AwareDatetime
+
+    @model_validator(mode="after")
+    def ordered(self) -> "Appointment":
+        if not 600 <= (self.end - self.start).total_seconds() <= 28800:
+            raise ValueError("Appointment must span 10–480 minutes")
+        return self
+
+
+class TripConstraints(Contract):
+    destination_id: uuid.UUID
+    timezone: Literal["Europe/London"] = "Europe/London"
+    date_from: date
+    days: int = Field(default=1, ge=1, le=5)
+    daily_window: LocalWindow = Field(
+        default_factory=lambda: LocalWindow(start=time(9), end=time(18))
+    )
+    start: Point | None = None
+    end: Point | None = None
+    mode: Literal["walk", "drive", "transit"] = "walk"
+    allow_estimated_walking: bool = False
+    require_checked_hours: bool = False
+    require_verified_budget: bool = False
+    accessibility_required: bool = False
+    max_walk_m_day: int = Field(default=8000, ge=0, le=40000)
+    max_walk_m_leg: int = Field(default=2000, ge=0, le=10000)
+    pace: Literal["slow", "normal", "fast"] = "normal"
+    currency: Literal["GBP"] = "GBP"
+    adults: int = Field(default=1, ge=1, le=8)
+    budget_pence: int | None = Field(default=None, ge=0, le=10000000)
+    day_budget_pence: int | None = Field(default=None, ge=0, le=10000000)
+    meal_window: LocalWindow | None = Field(
+        default_factory=lambda: LocalWindow(start=time(12, 30), end=time(14))
+    )
+    meal_minutes: int = Field(default=45, ge=15, le=120)
+    meal_allowance_pence: int | None = Field(default=None, ge=0, le=100000)
+    excluded_place_ids: list[uuid.UUID] = Field(default_factory=list, max_length=100)
+    excluded_categories: list[str] = Field(default_factory=list, max_length=8)
+    must_see_ids: list[uuid.UUID] = Field(default_factory=list, max_length=30)
+    appointments: list[Appointment] = Field(default_factory=list, max_length=10)
+
+    @model_validator(mode="after")
+    def consistent(self) -> "TripConstraints":
+        if not date(2000, 1, 1) <= self.date_from <= date(2100, 12, 27):
+            raise ValueError("Supported trip dates are 2000 through 2100")
+        if self.daily_window.start >= self.daily_window.end:
+            raise ValueError("Daily window must be within one local day")
+        if self.meal_window and self.meal_window.start >= self.meal_window.end:
+            raise ValueError("Meal window must be within one local day")
+        if len({a.place_id for a in self.appointments}) != len(self.appointments):
+            raise ValueError("Duplicate appointments")
+        return self
+
+
+class RouteFact(Contract):
+    duration_s: int | None = Field(default=None, ge=0, le=86400)
+    distance_m: int | None = Field(default=None, ge=0, le=1000000)
+    unreachable: bool = False
+    evidence: EvidenceState = "unknown"
+    citations: list[str] = Field(default_factory=list, max_length=10)
+    attribution: list[str] = Field(default_factory=list, max_length=10)
+
+    @model_validator(mode="after")
+    def supported(self) -> "RouteFact":
+        if (self.duration_s is not None or self.distance_m is not None or self.unreachable) and (
+            self.evidence not in {"official_checked", "provider_reported", "estimated"}
+            or not self.citations
+        ):
+            raise ValueError("Route facts need provenance")
+        return self
+
+
+class Item(Contract):
+    id: uuid.UUID = Field(default_factory=uuid.uuid4)
+    kind: Literal["visit", "break"]
+    place_id: uuid.UUID | None = None
+    name: str
+    start: AwareDatetime
+    end: AwareDatetime
+    duration_evidence: str
+    entry_buffer_minutes: int = 0
+    locked: bool = False
+    fixed: bool = False
+    price_pence: int | None = None
+    price_evidence: EvidenceState = "unknown"
+    citations: list[str] = Field(default_factory=list)
+    sources: list[Citation] = Field(default_factory=list)
+
+
+class Leg(Contract):
+    from_id: str
+    to_id: str
+    start: AwareDatetime
+    end: AwareDatetime
+    mode: Literal["walk", "drive", "transit"]
+    duration_s: int
+    distance_m: int | None
+    evidence: EvidenceState
+    citations: list[str]
+    attribution: list[str] = Field(default_factory=list)
+    geometry: None = None
+
+
+class Day(Contract):
+    id: uuid.UUID = Field(default_factory=uuid.uuid4)
+    date: date
+    items: list[Item] = Field(default_factory=list)
+    legs: list[Leg] = Field(default_factory=list)
+
+
+class Issue(Contract):
+    code: str
+    item_ids: list[str] = Field(default_factory=list)
+    details: str
+
+
+class Totals(Contract):
+    walk_m: int = 0
+    travel_s: int = 0
+    visit_s: int = 0
+    known_cost_pence: int = 0
+    estimated_cost_pence: int = 0
+    unknown_cost_count: int = 0
+
+
+class ValidationReport(Contract):
+    status: Literal["validated", "provisional", "infeasible", "needs_clarification"]
+    hard_violations: list[Issue] = Field(default_factory=list)
+    unknowns: list[Issue] = Field(default_factory=list)
+    warnings: list[str] = Field(default_factory=list)
+    totals_by_day: dict[str, Totals] = Field(default_factory=dict)
+    assumptions: list[str] = Field(default_factory=list)
+    input_version: str = "phase5-v1"
+
+
+class Snapshot(Contract):
+    schema_version: Literal["phase5-v1"] = "phase5-v1"
+    trip_id: uuid.UUID = Field(default_factory=uuid.uuid4)
+    constraints: TripConstraints
+    days: list[Day]
+    candidates: list[Candidate] = Field(max_length=30)
+    report: ValidationReport
+
+
+class GenerateRequest(Contract):
+    constraints: TripConstraints
+    query: str = Field(default="cultural history", min_length=1, max_length=240)
+    candidate_ids: list[uuid.UUID] = Field(default_factory=list, max_length=30)
+
+
+class EditRequest(Contract):
+    base_revision: int = Field(ge=1)
+    action: Literal["replace", "reorder", "remove", "lock"]
+    day_id: uuid.UUID
+    item_id: uuid.UUID | None = None
+    replacement_place_id: uuid.UUID | None = None
+    ordered_item_ids: list[uuid.UUID] = Field(default_factory=list, max_length=6)
+    reason: str = Field(default="User requested a narrow edit", min_length=1, max_length=240)
+    accept_provisional: bool = False
+
+    @model_validator(mode="after")
+    def targets(self) -> "EditRequest":
+        if self.action != "reorder" and self.item_id is None:
+            raise ValueError("Stable target item ID required")
+        if self.action == "replace" and self.replacement_place_id is None:
+            raise ValueError("Replacement required")
+        if self.action == "reorder" and not self.ordered_item_ids:
+            raise ValueError("Explicit order required")
+        return self
+
+
+class PlanCommand(Contract):
+    action: Literal["create", "edit"] = "create"
+    create: GenerateRequest | None = None
+    itinerary_id: uuid.UUID | None = None
+    edit: EditRequest | None = None
+
+    @model_validator(mode="after")
+    def operation(self) -> "PlanCommand":
+        if self.action == "create":
+            if self.create is None or self.itinerary_id or self.edit:
+                raise ValueError("Create requires only create request")
+        elif not self.itinerary_id or not self.edit or self.create:
+            raise ValueError("Edit requires itinerary and edit request")
+        return self
+
+
+class SaveRequest(Contract):
+    proposal_id: uuid.UUID
+    idempotency_key: str = Field(min_length=8, max_length=100, pattern=r"^[A-Za-z0-9_-]+$")
+    accept_provisional: bool = False
+
+
+class LoadRequest(Contract):
+    itinerary_id: uuid.UUID
+    revision: int | None = Field(default=None, ge=1)
+    day: int = Field(default=1, ge=1, le=5)
+
+
+class ChangedItem(Contract):
+    id: uuid.UUID
+    fields: list[str]
+    before: Item
+    after: Item
+
+
+class TripDiff(Contract):
+    base_revision: int
+    added_item_ids: list[uuid.UUID]
+    removed_item_ids: list[uuid.UUID]
+    changed_items: list[ChangedItem]
+    preserved_item_ids: list[uuid.UUID]
+    reason: str
+
+
+class ProposalView(Contract):
+    id: uuid.UUID
+    snapshot: Snapshot
+    expires_at: datetime
+
+
+class ItineraryView(Contract):
+    id: uuid.UUID
+    revision: int
+    snapshot: Snapshot
+    diff: TripDiff | None = None

@@ -1,0 +1,1446 @@
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import type { FormEvent } from "react";
+import { api, ApiError, errorMessage, uuid } from "./api";
+import {
+  demo,
+  demoEdit,
+  demoHits,
+  demoPlan,
+  remember,
+  storageIds,
+} from "./model";
+import type {
+  Capabilities,
+  Day,
+  Diff,
+  Edit,
+  Generate,
+  History,
+  Hit,
+  Item,
+  MapPlace,
+  Place,
+  Proposal,
+  Quota,
+  Run,
+  SearchResponse,
+  Snapshot,
+  Trip,
+  Turn,
+} from "./types";
+import { Drawer, Link, PlaceNotes, Sources } from "./Drawer";
+import { EditForm } from "./EditForm";
+import { Icon } from "./Icon";
+import { PlanForm } from "./PlanForm";
+import { Timeline } from "./Timeline";
+import { DiffView } from "./DiffView";
+const TravelMap = lazy(() =>
+  import("./Map").then((module) => ({ default: module.TravelMap })),
+);
+const terminal = new Set([
+  "completed",
+  "partial",
+  "failed",
+  "cancelled",
+  "interrupted",
+]);
+const hints = ["Military history", "Art & architecture", "Medieval London"];
+const statusLabel: Record<string, string> = {
+  validated: "Constraints checked",
+  provisional: "Needs verification",
+  infeasible: "Constraints conflict",
+  needs_clarification: "More information needed",
+};
+type DrawerState =
+  | { kind: "form" }
+  | { kind: "place"; id: string }
+  | { kind: "report" }
+  | { kind: "diff" }
+  | { kind: "edit"; edit: Edit }
+  | null;
+
+export default function App() {
+  const [demoMode, setDemoMode] = useState(
+    new URLSearchParams(location.search).get("demo") === "1",
+  );
+  const [view, setView] = useState<"explore" | "plan">("explore");
+  const [mobile, setMobile] = useState<"chat" | "plan" | "map">("plan");
+  const [caps, setCaps] = useState<Capabilities | null>(null);
+  const [quota, setQuota] = useState<Quota | null>(null);
+  const [city, setCity] = useState<string | null>(null);
+  const [kind, setKind] = useState<"place" | "destination">("place");
+  const [hits, setHits] = useState<Hit[]>([]);
+  const [query, setQuery] = useState("");
+  const [activeQuery, setActiveQuery] = useState("Cultural London");
+  const [history, setHistory] = useState<History | null>(null);
+  const conversation = useRef<string | undefined>(storageIds().conversation);
+  const [trip, setTrip] = useState<Trip | null>(null);
+  const [proposal, setProposal] = useState<Proposal | null>(null);
+  const [demoSnapshot, setDemoSnapshot] = useState<Snapshot | null>(null);
+  const [diff, setDiff] = useState<Diff | null>(null);
+  const [diffBase, setDiffBase] = useState<Snapshot | null>(null);
+  const [accepted, setAccepted] = useState(false);
+  const [dayIndex, setDayIndex] = useState(0);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [selectionVersion, setSelectionVersion] = useState(0);
+  const selectPlace = useCallback((id: string) => {
+    setSelected(id);
+    setSelectionVersion((value) => value + 1);
+  }, []);
+  const [drawer, setDrawer] = useState<DrawerState>(null);
+  const [place, setPlace] = useState<Place | null>(null);
+  const [detailError, setDetailError] = useState("");
+  const [error, setError] = useState("");
+  const [conflict, setConflict] = useState(false);
+  const [notice, setNotice] = useState("");
+  const [booting, setBooting] = useState(true);
+  const [offline, setOffline] = useState(false);
+  const [opBusy, setOpBusy] = useState(false);
+  const [runBusy, setRunBusy] = useState(false);
+  const [run, setRun] = useState<Run | null>(null);
+  const [progress, setProgress] = useState("");
+  const [live, setLive] = useState(false);
+  const [retryTurn, setRetryTurn] = useState(false);
+  const [reconnect, setReconnect] = useState(0);
+  const generation = useRef(0);
+  const events = useRef<EventSource | null>(null);
+  const pending = useRef<{ body: Turn; key: string } | null>(null);
+  const saveKey = useRef(uuid());
+  const editKey = useRef(uuid());
+  const mounted = useRef(true);
+  const snapshot = demoMode
+    ? demoSnapshot
+    : (proposal?.snapshot ?? trip?.snapshot ?? null);
+  const busy = opBusy || runBusy || booting;
+  const canPlan = !!city && !!caps?.planning && !offline;
+  const canLive =
+    !!caps?.live_ai &&
+    !!quota?.live_enabled &&
+    quota.live_turns_used < quota.live_turn_limit;
+
+  const applyRun = useCallback((current: Run) => {
+    const receipt = current.result?.results?.find((r) =>
+      ["search_places", "search_destinations"].includes(r.tool),
+    );
+    const response = receipt?.data as unknown as SearchResponse | undefined;
+    if (response && Array.isArray(response.results)) {
+      setHits(response.results);
+      setKind(receipt!.tool === "search_places" ? "place" : "destination");
+      setView("explore");
+      setSelected(null);
+      setNotice(
+        response.results.length
+          ? `Found ${response.results.length} source-backed matches. Open a field note to inspect the evidence.`
+          : "No supported matches. Try another interest; the search filters were kept.",
+      );
+    }
+    if (current.status === "cancelled")
+      setNotice(
+        "Request cancelled. Any completed work remains in your conversation.",
+      );
+    if (current.status === "interrupted")
+      setNotice(
+        "This request was interrupted. It was not automatically replayed.",
+      );
+    if (current.status === "partial")
+      setNotice(
+        "Partial results: some requested checks could not finish. Only the available source-backed results are shown.",
+      );
+    if (current.status === "failed" || current.result?.code) {
+      const code = current.result?.code ?? "UNAVAILABLE";
+      setError(
+        errorMessage(new ApiError(code.includes("LIMIT") ? 429 : 503, code)),
+      );
+    }
+  }, []);
+
+  const watch = useCallback(
+    (id: string) => {
+      const token = ++generation.current;
+      events.current?.close();
+      setRunBusy(true);
+      setProgress("Checking saved request…");
+      const stream = new EventSource(`/api/v1/runs/${id}/events`);
+      events.current = stream;
+      for (const stage of ["queued", "running", "tool_completed"])
+        stream.addEventListener(stage, () => {
+          if (token === generation.current && mounted.current)
+            setProgress(
+              stage === "tool_completed"
+                ? "Sources retrieved; preparing results…"
+                : stage === "queued"
+                  ? "Request queued…"
+                  : "Searching the cultural catalogue…",
+            );
+        });
+      stream.onerror = () => stream.close(); // Poll remains authoritative; no unbounded SSE reconnects.
+      const started = Date.now();
+      const poll = async () => {
+        if (token !== generation.current || !mounted.current) return;
+        try {
+          const current = await api.run(id);
+          if (token !== generation.current || !mounted.current) return;
+          setRun(current);
+          if (terminal.has(current.status)) {
+            stream.close();
+            setRunBusy(false);
+            remember("run");
+            applyRun(current);
+            if (conversation.current)
+              setHistory(await api.history(conversation.current));
+            void api
+              .quota()
+              .then(setQuota)
+              .catch(() => undefined);
+          } else if (Date.now() - started < 95000)
+            window.setTimeout(() => {
+              void poll();
+            }, 900);
+          else {
+            stream.close();
+            setRunBusy(false);
+            setNotice(
+              "The saved request can be checked again with Reconnect. It will not be submitted twice.",
+            );
+          }
+        } catch (e) {
+          if (token !== generation.current || !mounted.current) return;
+          stream.close();
+          setRunBusy(false);
+          setError(errorMessage(e));
+        }
+      };
+      void poll();
+    },
+    [applyRun],
+  );
+
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      generation.current++;
+      events.current?.close();
+    };
+  }, []);
+
+  useEffect(() => {
+    let ignore = false;
+    setBooting(true);
+    setError("");
+    setOffline(false);
+    setSelected(null);
+    generation.current++;
+    events.current?.close();
+    setRunBusy(false);
+    if (demoMode) {
+      setHits(demoHits("place"));
+      setDemoSnapshot(demoPlan());
+      setActiveQuery("Saved cultural discoveries");
+      setView("plan");
+      setDayIndex(0);
+      setDiff(null);
+      setBooting(false);
+      return;
+    }
+    async function boot() {
+      try {
+        await api.session();
+        if (ignore) return;
+        const [capabilities, destinations] = await Promise.all([
+          api.capabilities(),
+          api.destinations("London"),
+        ]);
+        if (ignore) return;
+        setCaps(capabilities);
+        const london = destinations.results.find(
+          (h) => h.wikidata_id === "Q84",
+        );
+        setCity(london?.id ?? null);
+        const ids = storageIds();
+        conversation.current = ids.conversation;
+        if (ids.trip) {
+          try {
+            const saved = await api.trip(ids.trip);
+            if (!ignore) {
+              setTrip(saved);
+              setView("plan");
+            }
+          } catch (e) {
+            if (!ignore) setError(errorMessage(e));
+          }
+        }
+        if (ids.conversation) {
+          try {
+            const savedHistory = await api.history(ids.conversation);
+            if (!ignore) {
+              setHistory(savedHistory);
+              const lastMessage = savedHistory.messages.at(-1);
+              const last = lastMessage?.run_id;
+              if (
+                ids.run ||
+                (last && (!ids.trip || lastMessage.role === "user"))
+              )
+                watch(ids.run ?? last!);
+            }
+          } catch (e) {
+            if (!ignore) setError(errorMessage(e));
+          }
+        }
+        if (london && !ids.conversation) {
+          const response = await api.places("museum history", london.id);
+          if (!ignore) setHits(response.results);
+        }
+        void api
+          .quota()
+          .then((value) => {
+            if (!ignore) setQuota(value);
+          })
+          .catch(() => undefined);
+      } catch (e) {
+        if (!ignore) {
+          setOffline(true);
+          setError(errorMessage(e));
+        }
+      } finally {
+        if (!ignore) setBooting(false);
+      }
+    }
+    void boot();
+    return () => {
+      ignore = true;
+      generation.current++;
+      events.current?.close();
+    };
+  }, [demoMode, reconnect, watch]);
+
+  useEffect(() => {
+    if (drawer?.kind !== "place") return;
+    let ignore = false;
+    setPlace(null);
+    setDetailError("");
+    const currentHit = hits.find((h) => h.id === drawer.id);
+    if (demoMode || (currentHit && currentHit.category === null)) {
+      const hit =
+        currentHit ??
+        [...demoHits("place"), ...demoHits("destination")].find(
+          (h) => h.id === drawer.id,
+        );
+      const candidate = demoSnapshot?.candidates.find(
+        (c) => c.id === drawer.id,
+      );
+      setPlace({
+        id: drawer.id,
+        name: hit?.name ?? candidate?.name ?? "Saved cultural place",
+        category:
+          hit && hit.category === null
+            ? "destination"
+            : (hit?.category ?? candidate?.category ?? "cultural place"),
+        latitude: hit?.latitude ?? candidate?.latitude ?? 0,
+        longitude: hit?.longitude ?? candidate?.longitude ?? 0,
+        sections:
+          hit?.evidence.map((e) => ({
+            text: e.text,
+            citations: e.citations,
+          })) ?? [],
+        official_links: [],
+        visiting_facts: { evidence: "unknown" },
+        coverage: "cultural_knowledge_only",
+      });
+    } else
+      void api
+        .details(drawer.id)
+        .then((result) => {
+          if (!ignore) setPlace(result);
+        })
+        .catch((e) => {
+          if (!ignore) setDetailError(errorMessage(e));
+        });
+    return () => {
+      ignore = true;
+    };
+  }, [drawer, demoMode, demoSnapshot, hits]);
+
+  const mapPlaces = useMemo<MapPlace[]>(() => {
+    if (view === "plan" && snapshot) {
+      return (snapshot.days[dayIndex]?.items ?? []).flatMap((item) => {
+        const candidate = snapshot.candidates.find(
+          (c) => c.id === item.place_id,
+        );
+        return candidate
+          ? [
+              {
+                id: item.id,
+                name: item.name,
+                latitude: candidate.latitude,
+                longitude: candidate.longitude,
+              },
+            ]
+          : [];
+      });
+    }
+    return hits.flatMap((hit) =>
+      hit.latitude != null && hit.longitude != null
+        ? [
+            {
+              id: hit.id,
+              name: hit.name,
+              latitude: hit.latitude,
+              longitude: hit.longitude,
+            },
+          ]
+        : [],
+    );
+  }, [view, snapshot, dayIndex, hits]);
+
+  useEffect(() => {
+    if (drawer?.kind !== "diff" || demoMode || !trip || !diff || diffBase)
+      return;
+    let ignore = false;
+    void api
+      .trip(trip.id, diff.base_revision)
+      .then((previous) => {
+        if (!ignore) setDiffBase(previous.snapshot);
+      })
+      .catch((e) => {
+        if (!ignore) setError(errorMessage(e));
+      });
+    return () => {
+      ignore = true;
+    };
+  }, [drawer, demoMode, trip, diff, diffBase]);
+
+  function switchMode(value: boolean) {
+    setDrawer(null);
+    setError("");
+    setNotice("");
+    setProposal(null);
+    setTrip(null);
+    setHistory(null);
+    setDemoMode(value);
+    setLive(false);
+    pending.current = null;
+    setRetryTurn(false);
+    setDiff(null);
+    setDiffBase(null);
+    const url = new URL(location.href);
+    if (value) url.searchParams.set("demo", "1");
+    else url.searchParams.delete("demo");
+    window.history.replaceState(null, "", url);
+  }
+  async function send(event?: FormEvent, retry = false, suggestion?: string) {
+    event?.preventDefault();
+    const text = (suggestion ?? query).trim();
+    if (!text && !retry) return;
+    if (live && !canLive) {
+      setError(
+        "Live AI is unavailable or its quota is exhausted. Switch off live AI to search locally, or open the saved demo.",
+      );
+      return;
+    }
+    setError("");
+    setNotice("");
+    setView("explore");
+    setMobile("plan");
+    if (demoMode) {
+      const all = demoHits(kind);
+      const matches = all.filter((h) =>
+        `${h.name} ${h.evidence.map((e) => e.text).join(" ")}`
+          .toLowerCase()
+          .includes(text.toLowerCase()),
+      );
+      setHits(matches);
+      setActiveQuery(text);
+      setNotice(
+        "Saved demo filter only. No model, live search or new plan was executed.",
+      );
+      return;
+    }
+    if (kind === "place" && !city) {
+      setError(
+        "London catalogue unavailable. Reconnect or try the saved demo.",
+      );
+      return;
+    }
+    setOpBusy(true);
+    try {
+      await api.session();
+      if (!conversation.current) {
+        const c = await api.conversation();
+        conversation.current = c.id;
+        remember("conversation", c.id);
+      }
+      if (!retry || !pending.current)
+        pending.current = {
+          key: uuid(),
+          body: {
+            message: text,
+            allow_estimated_walking: false,
+            accept_provisional: false,
+            mode: live && caps?.live_ai ? "live" : "local",
+            task:
+              live && caps?.live_ai
+                ? "auto"
+                : kind === "place"
+                  ? "search_places"
+                  : "search_destinations",
+            arguments:
+              live && caps?.live_ai
+                ? {}
+                : {
+                    query: text,
+                    limit: 6,
+                    ...(kind === "place" ? { destination_id: city } : {}),
+                  },
+          },
+        };
+      const submittedText = pending.current.body.message;
+      const result = await api.submit(
+        conversation.current,
+        pending.current.body,
+        pending.current.key,
+      );
+      pending.current = null;
+      setRetryTurn(false);
+      setActiveQuery(submittedText || "Saved request");
+      remember("run", result.run_id);
+      setRun(null);
+      watch(result.run_id);
+      setQuery("");
+      setHistory(await api.history(conversation.current));
+    } catch (e) {
+      setError(errorMessage(e));
+      setRetryTurn(!!pending.current);
+    } finally {
+      setOpBusy(false);
+    }
+  }
+  async function cancelRun() {
+    if (!run) return;
+    try {
+      setRun(await api.cancel(run.id));
+      setProgress("Cancelling after the current bounded step…");
+    } catch (e) {
+      setError(errorMessage(e));
+    }
+  }
+  async function build(body: Generate) {
+    setOpBusy(true);
+    setError("");
+    try {
+      const result = await api.propose(body);
+      setProposal(result);
+      setAccepted(false);
+      saveKey.current = uuid();
+      setView("plan");
+      setMobile("plan");
+      setDayIndex(0);
+      setDiff(null);
+      setSelected(null);
+      setDrawer(null);
+      setNotice(
+        "Proposal ready. Review the sources and unverified facts before saving.",
+      );
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      setOpBusy(false);
+    }
+  }
+  async function save() {
+    if (!proposal) return;
+    setOpBusy(true);
+    setError("");
+    try {
+      const result = await api.save(proposal.id, accepted, saveKey.current);
+      setTrip(result);
+      setProposal(null);
+      remember("trip", result.id);
+      setNotice(
+        "Saved to this browser session. Keep its cookie to retain access.",
+      );
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      setOpBusy(false);
+    }
+  }
+  function edit(
+    action: Edit["action"],
+    day: Day,
+    item?: Item,
+    direction?: number,
+  ) {
+    if (!trip) return;
+    const order = day.items.filter((i) => i.kind === "visit").map((i) => i.id);
+    if (action === "reorder" && item) {
+      const index = order.indexOf(item.id);
+      const next = index + (direction ?? 0);
+      [order[index], order[next]] = [order[next], order[index]];
+    }
+    editKey.current = uuid();
+    setError("");
+    setDrawer({
+      kind: "edit",
+      edit: {
+        base_revision: trip.revision,
+        action,
+        day_id: day.id,
+        item_id: item?.id,
+        reason: "User requested a narrow " + action,
+        accept_provisional: false,
+        ...(action === "reorder" ? { ordered_item_ids: order } : {}),
+      },
+    });
+  }
+  async function applyEdit(editRequest: Edit) {
+    if (!trip) return;
+    setOpBusy(true);
+    setError("");
+    setConflict(false);
+    try {
+      const result = await api.edit(trip.id, editRequest, editKey.current);
+      setDiffBase(trip.snapshot);
+      setTrip(result);
+      setDiff(result.diff ?? null);
+      setDrawer(null);
+      setSelected(result.diff?.added_item_ids[0] ?? null);
+      setNotice(
+        "Change saved as revision " +
+          result.revision +
+          ". Other days are preserved.",
+      );
+    } catch (e) {
+      setError(errorMessage(e));
+      if (e instanceof ApiError && e.code === "REVISION_CONFLICT") {
+        setConflict(true);
+        setDrawer(null);
+      }
+    } finally {
+      setOpBusy(false);
+    }
+  }
+  async function reloadLatest() {
+    if (!trip) return;
+    setOpBusy(true);
+    try {
+      const latest = await api.trip(trip.id);
+      setTrip(latest);
+      setProposal(null);
+      setConflict(false);
+      setError("");
+      setDiff(latest.diff ?? null);
+      setDiffBase(null);
+      setNotice("Latest saved revision loaded.");
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      setOpBusy(false);
+    }
+  }
+
+  return (
+    <>
+      <a className="skip-link" href="#workspace">
+        Skip to your journey
+      </a>
+      <header className="app-header">
+        <a
+          className="brand"
+          href="/"
+          onClick={(e) => {
+            e.preventDefault();
+            setView("explore");
+            setMobile("plan");
+          }}
+        >
+          <span className="brand-mark">
+            <Icon name="compass" size={28} />
+          </span>
+          <span>
+            fieldtrip<small>CULTURAL JOURNEYS</small>
+          </span>
+        </a>
+        <nav aria-label="Workspace">
+          <button
+            className={view === "explore" ? "nav-active" : ""}
+            onClick={() => {
+              setView("explore");
+              setMobile("plan");
+            }}
+          >
+            Discover
+          </button>
+          <button
+            className={view === "plan" ? "nav-active" : ""}
+            onClick={() => {
+              setView("plan");
+              setMobile("plan");
+            }}
+          >
+            Your itinerary{trip && <span className="nav-dot" />}
+          </button>
+        </nav>
+        <div className="header-right">
+          <span
+            className={
+              "connection-dot " +
+              (demoMode ? "demo-dot" : offline ? "offline-dot" : "")
+            }
+          />
+          <span className="connection-label">
+            {demoMode
+              ? "Saved demo"
+              : offline
+                ? "Service offline"
+                : "Local planning"}
+          </span>
+          <button
+            className="secondary small"
+            disabled={opBusy || runBusy}
+            onClick={() => switchMode(!demoMode)}
+          >
+            {demoMode ? "Back to local" : "Try the demo"}
+            <Icon name="arrow" size={15} />
+          </button>
+        </div>
+      </header>
+      <div className="mobile-tabs" role="group" aria-label="Mobile workspace">
+        {(["chat", "plan", "map"] as const).map((tab) => (
+          <button
+            key={tab}
+            aria-pressed={mobile === tab}
+            onClick={() => setMobile(tab)}
+          >
+            <Icon
+              name={tab === "chat" ? "chat" : tab === "plan" ? "book" : "map"}
+              size={17}
+            />
+            {tab === "chat" ? "Discover" : tab === "plan" ? "Journey" : "Map"}
+          </button>
+        ))}
+      </div>
+      {demoMode && (
+        <div className="demo-banner">
+          <Icon name="spark" size={16} />
+          <span>
+            DEMO · Saved source-backed examples, generated{" "}
+            {new Date(demo.generated_at).toLocaleDateString("en-GB")}. Dates,
+            hours and prices are not current advice.
+          </span>
+          <button
+            className="text-button"
+            onClick={() => {
+              setDemoSnapshot(demoPlan());
+              setDiff(null);
+              setView("plan");
+            }}
+          >
+            Reset example
+          </button>
+        </div>
+      )}
+      <div className="workspace-grid">
+        <aside
+          className={"chat-panel mobile-" + mobile}
+          aria-label="Cultural discovery"
+        >
+          <div className="chat-heading">
+            <span className="eyebrow">A LITTLE CURIOSITY GOES FAR</span>
+            <h2>
+              What draws
+              <br />
+              you somewhere?
+            </h2>
+            <p>Follow an interest. Find the stories behind a place.</p>
+          </div>
+          <div className="search-scope" aria-label="Search scope">
+            <button
+              aria-pressed={kind === "place"}
+              onClick={() => {
+                setKind("place");
+                if (demoMode) setHits(demoHits("place"));
+              }}
+            >
+              London places
+            </button>
+            <button
+              aria-pressed={kind === "destination"}
+              onClick={() => {
+                setKind("destination");
+                if (demoMode) setHits(demoHits("destination"));
+              }}
+            >
+              Destinations
+            </button>
+          </div>
+          <div className="chat-scroll">
+            <div className="assistant-note">
+              <span className="assistant-avatar">
+                <Icon name="compass" size={18} />
+              </span>
+              <div>
+                <strong>Your cultural field notes</strong>
+                <p>
+                  {demoMode
+                    ? "Explore saved discoveries, view the two-day London example and play its recorded edit. Everything here works without the API."
+                    : "Tell me an interest, like military history or Gothic architecture. I’ll search the cultural catalogue. Use the trip form when you’re ready to plan."}
+                </p>
+              </div>
+            </div>
+            {history?.messages.map((message) => (
+              <div className={"chat-message " + message.role} key={message.id}>
+                <small>{message.role === "user" ? "YOU" : "FIELD NOTES"}</small>
+                <p>{message.text}</p>
+              </div>
+            ))}
+            {!history && (
+              <div className="interest-hints">
+                {hints.map((hint) => (
+                  <button
+                    disabled={busy}
+                    key={hint}
+                    onClick={() => {
+                      setQuery(hint);
+                      void send(undefined, false, hint);
+                    }}
+                  >
+                    {hint}
+                    <Icon name="arrow" size={14} />
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+          <div className="chat-bottom">
+            {runBusy && (
+              <div className="run-progress" role="status">
+                <span className="spinner" />
+                <span>{progress}</span>
+                <button
+                  className="text-button"
+                  disabled={!run || run.cancel_requested}
+                  onClick={() => void cancelRun()}
+                >
+                  {run?.cancel_requested ? "Cancelling…" : "Cancel"}
+                </button>
+              </div>
+            )}
+            {retryTurn && (
+              <div className="retry-actions">
+                <button
+                  className="secondary small"
+                  disabled={busy}
+                  onClick={() => void send(undefined, true)}
+                >
+                  Retry the same request
+                </button>
+                <button
+                  className="text-button"
+                  disabled={busy}
+                  onClick={() => {
+                    pending.current = null;
+                    setRetryTurn(false);
+                    setLive(false);
+                    setError("");
+                    setNotice(
+                      "Ready for a new local request. An earlier submission may already be saved; Reconnect checks your conversation.",
+                    );
+                  }}
+                >
+                  Start a different request
+                </button>
+              </div>
+            )}
+            <form className="chat-input" onSubmit={(e) => void send(e)}>
+              <label className="sr-only" htmlFor="interest">
+                Your cultural interests
+              </label>
+              <textarea
+                id="interest"
+                rows={2}
+                maxLength={240}
+                placeholder={
+                  demoMode
+                    ? "Filter the saved discoveries…"
+                    : "Museums, medieval stories, architecture…"
+                }
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                disabled={busy}
+              />
+              <button
+                className="send-button"
+                aria-label="Search interests"
+                disabled={busy || !query.trim() || retryTurn}
+              >
+                <Icon name="arrow" />
+              </button>
+            </form>
+            <p className="chat-capability">
+              {demoMode
+                ? "Static examples · no live execution"
+                : "Source-backed search works without AI."}
+            </p>
+            {!demoMode && (
+              <label className="check-row live-toggle">
+                <input
+                  type="checkbox"
+                  checked={live}
+                  disabled={!canLive && !live}
+                  onChange={(e) => setLive(e.target.checked)}
+                />
+                <span>
+                  {caps?.live_ai
+                    ? `Use live AI · ${quota ? Math.max(0, quota.live_turn_limit - quota.live_turns_used) : "…"} turns left`
+                    : "Live AI is not connected"}
+                </span>
+              </label>
+            )}
+          </div>
+        </aside>
+        <main id="workspace" className={"main-panel mobile-" + mobile}>
+          <div aria-live="polite" className="announcements">
+            {notice && (
+              <p className="notice">
+                <Icon name="check" size={16} />
+                {notice}
+              </p>
+            )}
+            {error && (
+              <div role="alert" className="error-banner">
+                <p>{error}</p>
+                {conflict && (
+                  <button
+                    className="secondary small"
+                    disabled={busy}
+                    onClick={() => void reloadLatest()}
+                  >
+                    Load latest revision
+                  </button>
+                )}
+                <button
+                  className="text-button"
+                  disabled={busy}
+                  onClick={() => {
+                    api.reset();
+                    setReconnect((r) => r + 1);
+                  }}
+                >
+                  Reconnect
+                </button>
+                {offline && (
+                  <button
+                    className="text-button"
+                    onClick={() => switchMode(true)}
+                  >
+                    Open offline demo
+                  </button>
+                )}
+                <button className="text-button" onClick={() => setError("")}>
+                  Dismiss
+                </button>
+              </div>
+            )}
+          </div>
+          {view === "explore" ? (
+            <>
+              <div className="page-title">
+                <div>
+                  <span className="eyebrow">
+                    {kind === "place"
+                      ? "THE LONDON EDIT"
+                      : "PLACES WITH A STORY"}
+                  </span>
+                  <h1>Go a little deeper.</h1>
+                  <p>Less ticking boxes. More finding your kind of place.</p>
+                </div>
+                <span className="editorial-mark" aria-hidden="true">
+                  ✳
+                </span>
+              </div>
+              <div className="results-heading">
+                <div>
+                  <h2>{activeQuery}</h2>
+                  <span>
+                    {hits.length} source-backed{" "}
+                    {kind === "place" ? "places" : "destinations"}
+                    {demoMode ? " · saved examples" : ""}
+                  </span>
+                </div>
+                <button
+                  className="primary small"
+                  disabled={busy || (!demoMode && !canPlan)}
+                  onClick={() =>
+                    demoMode ? setView("plan") : setDrawer({ kind: "form" })
+                  }
+                >
+                  {demoMode
+                    ? "View saved itinerary"
+                    : kind === "destination"
+                      ? "Plan London"
+                      : "Plan your days"}
+                  <Icon name="arrow" size={16} />
+                </button>
+              </div>
+              {booting && (
+                <div className="loading-state" role="status">
+                  <span className="spinner" />
+                  Opening the cultural catalogue…
+                </div>
+              )}
+              {!booting && hits.length === 0 && (
+                <div className="empty-state">
+                  <Icon name="search" size={30} />
+                  <h3>No supported matches yet.</h3>
+                  <p>
+                    Try a different interest or explore the saved demo. No facts
+                    will be filled in to force a match.
+                  </p>
+                </div>
+              )}
+              <div className="result-list">
+                {hits.map((hit, index) => (
+                  <article
+                    className={
+                      "place-card " + (selected === hit.id ? "is-selected" : "")
+                    }
+                    key={hit.id}
+                    data-place-id={hit.id}
+                  >
+                    <div
+                      className={"place-art art-" + (index % 4)}
+                      aria-hidden="true"
+                    >
+                      <span className="art-circle" />
+                      <Icon
+                        name={
+                          hit.category === "church"
+                            ? "spark"
+                            : hit.category === "park"
+                              ? "compass"
+                              : "book"
+                        }
+                        size={48}
+                      />
+                      <span className="art-index">
+                        {String(index + 1).padStart(2, "0")}
+                      </span>
+                    </div>
+                    <div className="place-card-body">
+                      <div className="card-topline">
+                        <span className="eyebrow">
+                          {(hit.category ?? "destination").replaceAll("_", " ")}
+                        </span>
+                        <span className="badge">
+                          {hit.coverage === "discovery_only"
+                            ? "Discovery only"
+                            : hit.coverage === "planning_supported"
+                              ? "London planning"
+                              : "Cultural sources"}
+                        </span>
+                      </div>
+                      <h3>
+                        <button
+                          className="place-title"
+                          aria-pressed={selected === hit.id}
+                          onClick={() => selectPlace(hit.id)}
+                        >
+                          {hit.name}
+                        </button>
+                      </h3>
+                      <p className="excerpt">{hit.evidence[0]?.text}</p>
+                      <div className="card-footer">
+                        <span>
+                          <Icon name="pin" size={14} />
+                          {kind === "place"
+                            ? "London"
+                            : (hit.country_code ?? "Destination")}
+                        </span>
+                        <button
+                          className="text-button"
+                          onClick={() =>
+                            setDrawer({ kind: "place", id: hit.id })
+                          }
+                        >
+                          Read field notes
+                          <Icon name="arrow" size={14} />
+                        </button>
+                      </div>
+                      {kind === "destination" && (
+                        <small>
+                          {hit.coverage === "discovery_only"
+                            ? "Explore the culture; itinerary planning is currently London-only."
+                            : "Itinerary planning available with explicit uncertainty."}
+                        </small>
+                      )}
+                    </div>
+                  </article>
+                ))}
+              </div>
+              <div className="editorial-footer">
+                <span>CURIOUS BY NATURE.</span>
+                <p>
+                  Every discovery starts with a source.
+                  <br />
+                  Every good journey leaves room to wander.
+                </p>
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="page-title plan-title">
+                <div>
+                  <span className="eyebrow">YOUR CULTURAL JOURNEY</span>
+                  <h1>London, at your pace.</h1>
+                  <p>
+                    {demoMode
+                      ? "A saved example, ready to explore."
+                      : trip && !proposal
+                        ? "Your saved field notes, one thoughtful day at a time."
+                        : "A proposal to review, not a reservation."}
+                  </p>
+                </div>
+                <Icon name="compass" size={42} />
+              </div>
+              {!snapshot ? (
+                <div className="plan-empty">
+                  <Icon name="calendar" size={44} />
+                  <h2>
+                    A little planning.
+                    <br />A lot to discover.
+                  </h2>
+                  <p>
+                    Choose your dates and interests. We’ll leave room for
+                    travel, meals and the unknown.
+                  </p>
+                  <button
+                    className="primary"
+                    disabled={busy || !canPlan}
+                    onClick={() => setDrawer({ kind: "form" })}
+                  >
+                    Create a London proposal
+                    <Icon name="arrow" />
+                  </button>
+                </div>
+              ) : (
+                <>
+                  <div className="plan-toolbar">
+                    <span className={"status-pill " + snapshot.report.status}>
+                      {statusLabel[snapshot.report.status]}
+                    </span>
+                    <span>
+                      {demoMode
+                        ? "Saved demo"
+                        : proposal
+                          ? "Unsaved proposal"
+                          : "Revision " + trip?.revision}
+                    </span>
+                    <button
+                      className="text-button"
+                      onClick={() => setDrawer({ kind: "report" })}
+                    >
+                      Assumptions & checks
+                      <Icon name="chevron" size={13} />
+                    </button>
+                  </div>
+                  <div className="uncertainty-note">
+                    <Icon name="clock" size={17} />
+                    <p>
+                      Hours, prices and ticket availability are unverified.
+                      Estimated connections can miss barriers. Check official
+                      sources before travel.
+                    </p>
+                  </div>
+                  {proposal && (
+                    <div className="save-panel">
+                      <label className="check-row">
+                        <input
+                          type="checkbox"
+                          checked={accepted}
+                          onChange={(e) => setAccepted(e.target.checked)}
+                        />
+                        <span>
+                          I have reviewed and accept the unverified facts and
+                          estimates.
+                        </span>
+                      </label>
+                      <button
+                        className="primary small"
+                        disabled={
+                          busy ||
+                          (snapshot.report.status === "provisional" &&
+                            !accepted) ||
+                          ["infeasible", "needs_clarification"].includes(
+                            snapshot.report.status,
+                          )
+                        }
+                        onClick={() => void save()}
+                      >
+                        Save to this browser
+                      </button>
+                    </div>
+                  )}
+                  {demoMode && (
+                    <div className="demo-edit">
+                      <p>
+                        See a narrow edit: remove one visit and preserve the
+                        second day exactly.
+                      </p>
+                      <button
+                        className="secondary small"
+                        onClick={() => {
+                          const next = demoEdit();
+                          setDiffBase(demoPlan());
+                          setDemoSnapshot(next.snapshot);
+                          setDiff(next.diff);
+                          setSelected(null);
+                          setNotice(
+                            "Recorded edit played. No new planning or provider call occurred.",
+                          );
+                        }}
+                      >
+                        Play saved edit
+                      </button>
+                    </div>
+                  )}
+                  {diff && (
+                    <div className="diff-banner" role="status">
+                      <span>
+                        {diff.added_item_ids.length} added ·{" "}
+                        {diff.removed_item_ids.length} removed ·{" "}
+                        {diff.changed_items.length} changed ·{" "}
+                        {diff.preserved_item_ids.length} preserved
+                      </span>
+                      <button
+                        className="text-button"
+                        onClick={() => setDrawer({ kind: "diff" })}
+                      >
+                        Review changes
+                      </button>
+                    </div>
+                  )}
+                  <Timeline
+                    snapshot={snapshot}
+                    dayIndex={dayIndex}
+                    setDay={(index) => {
+                      setDayIndex(index);
+                      setSelected(null);
+                    }}
+                    selected={selected}
+                    onSelect={selectPlace}
+                    onDetails={(id) => setDrawer({ kind: "place", id })}
+                    onEdit={edit}
+                    editable={!demoMode && !!trip && !proposal && !busy}
+                  />
+                  {!demoMode && (
+                    <div className="plan-bottom">
+                      <small>
+                        Saved trips belong to this browser cookie. Losing it
+                        loses access. Clearing local view does not delete server
+                        records.
+                      </small>
+                      <div>
+                        <button
+                          className="text-button"
+                          disabled={busy}
+                          onClick={() => setDrawer({ kind: "form" })}
+                        >
+                          New proposal
+                        </button>
+                        {trip && (
+                          <button
+                            className="text-button"
+                            disabled={busy}
+                            onClick={() => void reloadLatest()}
+                          >
+                            Reload saved trip
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </>
+              )}
+            </>
+          )}
+        </main>
+        <div className={"map-column mobile-" + mobile}>
+          <Suspense
+            fallback={<div className="loading-state">Opening map…</div>}
+          >
+            <TravelMap
+              places={mapPlaces}
+              selected={selected}
+              onSelect={selectPlace}
+              selectionVersion={selectionVersion}
+              snapshot={view === "plan" ? snapshot : null}
+              dayIndex={dayIndex}
+              label={
+                view === "plan" || kind === "place" ? "London" : "Destinations"
+              }
+            />
+          </Suspense>
+          {selected && (
+            <div className="map-selected">
+              <span>SELECTED PLACE</span>
+              <strong>{mapPlaces.find((p) => p.id === selected)?.name}</strong>
+              <button
+                className="text-button"
+                onClick={() => {
+                  const item = snapshot?.days
+                    .flatMap((d) => d.items)
+                    .find((i) => i.id === selected);
+                  setDrawer({ kind: "place", id: item?.place_id ?? selected });
+                }}
+              >
+                Open field notes
+                <Icon name="arrow" size={14} />
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+      <footer className="app-footer">
+        <span>fieldtrip · Travel with context.</span>
+        <span>Sources before certainty. No bookings or payments.</span>
+      </footer>
+      {drawer && (
+        <Drawer
+          title={
+            drawer.kind === "form"
+              ? "Make it your journey."
+              : drawer.kind === "report"
+                ? "Room for the unknown."
+                : drawer.kind === "diff"
+                  ? "A considered change."
+                  : drawer.kind === "edit"
+                    ? "Change one thing."
+                    : (place?.name ?? "Opening field notes…")
+          }
+          onClose={() => setDrawer(null)}
+        >
+          {drawer.kind === "form" && (
+            <>
+              <PlanForm
+                city={city}
+                query={activeQuery}
+                busy={opBusy}
+                onSubmit={(body) => void build(body)}
+              />
+              {error && (
+                <p role="alert" className="form-error">
+                  {error}
+                </p>
+              )}
+            </>
+          )}
+          {drawer.kind === "place" && (
+            <>
+              {detailError ? (
+                <p role="alert">{detailError}</p>
+              ) : place ? (
+                <>
+                  <PlaceNotes place={place} />
+                  {demoMode &&
+                    (snapshot?.candidates.find((c) => c.id === place.id)
+                      ?.sources?.length ?? 0) > 0 && (
+                      <Sources
+                        sources={
+                          snapshot!.candidates.find((c) => c.id === place.id)!
+                            .sources!
+                        }
+                      />
+                    )}
+                </>
+              ) : (
+                <p role="status">Loading source-backed details…</p>
+              )}
+            </>
+          )}
+          {drawer.kind === "report" && snapshot && (
+            <div className="report">
+              <span className={"status-pill " + snapshot.report.status}>
+                {statusLabel[snapshot.report.status]}
+              </span>
+              <h3>Assumptions</h3>
+              <ul>
+                {snapshot.report.assumptions?.map((text, index) => (
+                  <li key={index}>{text}</li>
+                ))}
+              </ul>
+              <h3>Facts to verify ({snapshot.report.unknowns?.length ?? 0})</h3>
+              <ul>
+                {snapshot.report.unknowns?.map((issue, index) => (
+                  <li key={index}>
+                    <strong>
+                      {issue.code.replaceAll("_", " ").toLowerCase()}
+                    </strong>
+                    <p>{issue.details}</p>
+                  </li>
+                ))}
+              </ul>
+              {(snapshot.report.hard_violations?.length ?? 0) > 0 && (
+                <>
+                  <h3>Conflicts</h3>
+                  <ul>
+                    {snapshot.report.hard_violations?.map((issue, index) => (
+                      <li key={index}>{issue.details}</li>
+                    ))}
+                  </ul>
+                </>
+              )}
+              <h3>Scope notes</h3>
+              <ul>
+                {snapshot.report.warnings?.map((text, index) => (
+                  <li key={index}>{text}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {drawer.kind === "diff" && diff && snapshot && (
+            <>
+              <DiffView diff={diff} before={diffBase} after={snapshot} />
+              {error && (
+                <p role="alert" className="form-error">
+                  {error}
+                </p>
+              )}
+            </>
+          )}
+          {drawer.kind === "edit" && snapshot && (
+            <>
+              <EditForm
+                edit={drawer.edit}
+                snapshot={snapshot}
+                busy={opBusy}
+                onApply={(value) => void applyEdit(value)}
+              />
+              {error && (
+                <p role="alert" className="form-error">
+                  {error}
+                </p>
+              )}
+            </>
+          )}
+          <div className="drawer-footer">
+            <Link href="https://www.wikidata.org/wiki/Wikidata:Licensing">
+              About source licences
+            </Link>
+            <small>
+              Knowledge coverage and visiting verification are different.
+            </small>
+          </div>
+        </Drawer>
+      )}
+    </>
+  );
+}

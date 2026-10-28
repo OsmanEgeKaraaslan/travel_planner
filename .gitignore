@@ -1,0 +1,40 @@
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.env*
+*.env
+*.env.*
+!.env.example
+# Private operational files and local backups must never enter Git.
+secrets/
+credentials/
+backups/
+*.pem
+*.key
+*.p12
+*.pfx
+*.dump
+*.backup
+*.sql.gz
+*.log
+# Downloaded model weights and generated build/dependency directories.
+*.onnx
+*.safetensors
+node_modules/
+dist/
+build/
+.local/
+.provider-policy*.json
+provider-policy.local.json
+*.egg-info/
+backend/.venv/
+.coverage
+.models/
+ingestion-report*.json
+# Ephemeral browser/unit runner output; may contain private request state.
+frontend/test-results/
+frontend/playwright-report/
+frontend/.vite/

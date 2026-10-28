@@ -1,0 +1,113 @@
+name: cultural-travel
+services:
+  db:
+    cpus: 1
+    mem_limit: 1g
+    image: pgvector/pgvector:pg17@sha256:ac08538c6f8b9904c33c8224c5e5706dbe760aca29db1d096972b4052c22a75d
+    environment:
+      POSTGRES_USER: travel
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD:?Set DATABASE_PASSWORD in .env}
+      POSTGRES_DB: travel
+    ports: ["127.0.0.1:55432:5432"]
+    volumes: ["postgres_data:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U travel -d travel"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+  api:
+    cpus: 1
+    mem_limit: 2g
+    build:
+      context: ./backend
+      target: search
+    environment:
+      DATABASE_URL: postgresql+psycopg://travel:${DATABASE_PASSWORD}@db:5432/travel
+      SESSION_SECRET: ${SESSION_SECRET:?Set SESSION_SECRET in .env}
+      ALLOWED_ORIGIN: ${ALLOWED_ORIGIN:-http://localhost:8000}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      APP_ENV: development
+      SEARCH_MODEL_DIR: /models/bge-small
+      FRONTEND_DIR: /app/frontend
+      ALLOW_LIVE: ${ALLOW_LIVE:-false}
+      MISTRAL_API_KEY: ${MISTRAL_API_KEY:-placeholder-not-configured}
+      BRAVE_API_KEY: ${BRAVE_API_KEY:-placeholder-not-configured}
+      GEOAPIFY_API_KEY: ${GEOAPIFY_API_KEY:-placeholder-not-configured}
+      ORS_API_KEY: ${ORS_API_KEY:-placeholder-not-configured}
+      PROVIDER_POLICY_PATH: /config/provider-policy.json
+    volumes:
+      - ingestion_models:/models:ro
+      - ./.local:/config:ro
+      - ./backend/data/demo:/app/data/demo:ro
+      - ./frontend/dist:/app/frontend:ro
+    ports: ["127.0.0.1:8000:8000"]
+    depends_on:
+      db: {condition: service_healthy}
+    command: ["uvicorn", "app.main:app", "--factory", "--host", "0.0.0.0", "--port", "8000"]
+  migrate:
+    build:
+      context: ./backend
+      target: base
+    profiles: ["maintenance"]
+    environment:
+      DATABASE_URL: postgresql+psycopg://travel:${DATABASE_PASSWORD}@db:5432/travel
+      SESSION_SECRET: ${SESSION_SECRET:?Set SESSION_SECRET in .env}
+    depends_on:
+      db: {condition: service_healthy}
+    command: ["alembic", "upgrade", "head"]
+  test:
+    build:
+      context: ./backend
+      target: test
+    profiles: ["test"]
+    environment:
+      TEST_DATABASE_URL: postgresql+psycopg://travel:${DATABASE_PASSWORD}@db-test:5432/travel_test
+    depends_on:
+      db-test: {condition: service_healthy}
+  db-test:
+    image: pgvector/pgvector:pg17@sha256:ac08538c6f8b9904c33c8224c5e5706dbe760aca29db1d096972b4052c22a75d
+    profiles: ["test"]
+    environment:
+      POSTGRES_USER: travel
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD:?Set DATABASE_PASSWORD in .env}
+      POSTGRES_DB: travel_test
+    tmpfs: ["/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U travel -d travel_test"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+  ingest:
+    build:
+      context: ./backend
+      target: ingest
+    profiles: ["maintenance"]
+    environment:
+      DATABASE_URL: postgresql+psycopg://travel:${DATABASE_PASSWORD}@db:5432/travel
+      WIKIMEDIA_USER_AGENT: ${WIKIMEDIA_USER_AGENT:-AICulturalTravelPlanner/0.2 (local development ingestion)}
+    volumes:
+      - ingestion_models:/models
+      - ingestion_reports:/reports
+    depends_on:
+      db: {condition: service_healthy}
+    command: ["run", "--model-dir", "/models/bge-small", "--report", "/reports/latest.json"]
+  evaluate:
+    build:
+      context: ./backend
+      target: search
+    profiles: ["evaluation"]
+    cpus: 1
+    mem_limit: 2g
+    environment:
+      DATABASE_URL: postgresql+psycopg://travel:${DATABASE_PASSWORD}@db:5432/travel
+    volumes:
+      - ingestion_models:/models:ro
+      - ./docs/evaluation:/reports
+    depends_on:
+      db: {condition: service_healthy}
+    command: ["python", "-m", "app.search_evaluation", "--dataset", "/reports/phase3-queries-v1.json", "--model-dir", "/models/bge-small", "--report", "/reports/phase3-results-v1.json"]
+volumes:
+  postgres_data:
+  ingestion_models:
+  ingestion_reports:
+

@@ -1,0 +1,1940 @@
+{
+  "version": "phase3-v1",
+  "label_origin": "assistant-reviewed saved source evidence",
+  "human_review_status": "pending",
+  "frozen_before_retrieval_measurement": true,
+  "methodology": "20 tuning / 20 held-out, alternating IDs, fixed before first retrieval measurement. Grades 3=direct match, 2=related identity, 1=broader relevance. Unjudged=0; judgments are incomplete, not exhaustive user-study labels. No runtime facts or production POIs are introduced.",
+  "queries": [
+    {
+      "id": "q01",
+      "split": "tuning",
+      "kind": "place",
+      "request": {
+        "query": "British Museum"
+      },
+      "relevance": {
+        "Q6373": 3
+      },
+      "rationale": "Named national collection.",
+      "judged_sources": {
+        "Q6373": [
+          {
+            "url": "https://www.wikidata.org/wiki/Special:EntityData/Q6373.json?revision=2559531054",
+            "licence": "CC0-1.0",
+            "provider": "wikidata",
+            "revision": "2559531054",
+            "source_id": "2d4b2326-adf9-4e2b-a194-f757d29d00b1",
+            "attribution": {
+              "url": "https://www.wikidata.org/wiki/Q6373",
+              "title": "British Museum",
+              "credit": "Wikidata contributors",
+              "modified": false
+            },
+            "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+          },
+          {
+            "url": "https://en.wikipedia.org/w/index.php?title=British%20Museum&oldid=1381365171",
+            "licence": "CC-BY-SA-4.0",
+            "provider": "wikipedia",
+            "revision": "1381365171",
+            "source_id": "a9d40dbe-83fb-4736-930d-46b9b45d3eaa",
+            "attribution": {
+              "title": "British Museum",
+              "credit": "Wikipedia contributors",
+              "modified": true,
+              "history_url": "https://en.wikipedia.org/w/index.php?curid=4675&action=history",
+              "modification": "Plain-text lead excerpt, shortened and chunked",
+              "revision_url": "https://en.wikipedia.org/w/index.php?title=British%20Museum&oldid=1381365171"
+            },
+            "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+          }
+        ]
+      }
+    },
+    {
+      "id": "q02",
+      "split": "held_out",
+      "kind": "place",
+      "request": {
+        "query": "V&A"
+      },
+      "relevance": {
+        "Q213322": 3,
+        "Q131336099": 2
+      },
+      "rationale": "Public abbreviation and distinct building identity.",
+      "judged_sources": {
+        "Q213322": [
+          {
+            "url": "https://www.wikidata.org/wiki/Special:EntityData/Q213322.json?revision=2555867228",
+            "licence": "CC0-1.0",
+            "provider": "wikidata",
+            "revision": "2555867228",
+            "source_id": "24d2f7db-29cc-41f7-8a66-6fca661f3522",
+            "attribution": {
+              "url": "https://www.wikidata.org/wiki/Q213322",
+              "title": "Victoria and Albert Museum",
+              "credit": "Wikidata contributors",
+              "modified": false
+            },
+            "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+          },
+          {
+            "url": "https://en.wikipedia.org/w/index.php?title=Victoria%20and%20Albert%20Museum&oldid=1380384743",
+            "licence": "CC-BY-SA-4.0",
+            "provider": "wikipedia",
+            "revision": "1380384743",
+            "source_id": "a641ef40-94d1-497a-80ca-3c384b413afb",
+            "attribution": {
+              "title": "Victoria and Albert Museum",
+              "credit": "Wikipedia contributors",
+              "modified": true,
+              "history_url": "https://en.wikipedia.org/w/index.php?curid=97275&action=history",
+              "modification": "Plain-text lead excerpt, shortened and chunked",
+              "revision_url": "https://en.wikipedia.org/w/index.php?title=Victoria%20and%20Albert%20Museum&oldid=1380384743"
+            },
+            "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+          }
+        ],
+        "Q131336099": [
+          {
+            "url": "https://www.wikidata.org/wiki/Special:EntityData/Q131336099.json?revision=2286394474",
+            "licence": "CC0-1.0",
+            "provider": "wikidata",
+            "revision": "2286394474",
+            "source_id": "777a0915-ebc3-482f-ba98-788f0be5d9be",
+            "attribution": {
+              "url": "https://www.wikidata.org/wiki/Q131336099",
+              "title": "Victoria and Albert Museum",
+              "credit": "Wikidata contributors",
+              "modified": false
+            },
+            "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+          }
+        ]
+      }
+    },
+    {
+      "id": "q03",
+      "split": "tuning",
+      "kind": "place",
+      "request": {
+        "query": "Tate Modern"
+      },
+      "relevance": {
+        "Q193375": 3
+      },
+      "rationale": "Named gallery.",
+      "judged_sources": {
+        "Q193375": [
+          {
+            "url": "https://www.wikidata.org/wiki/Special:EntityData/Q193375.json?revision=2548981594",
+            "licence": "CC0-1.0",
+            "provider": "wikidata",
+            "revision": "2548981594",
+            "source_id": "61dca3a8-a957-4b46-affa-17b0a0479ff5",
+            "attribution": {
+              "url": "https://www.wikidata.org/wiki/Q193375",
+              "title": "Tate Modern",
+              "credit": "Wikidata contributors",
+              "modified": false
+            },
+            "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+          },
+          {
+            "url": "https://en.wikipedia.org/w/index.php?title=Tate%20Modern&oldid=1380081125",
+            "licence": "CC-BY-SA-4.0",
+            "provider": "wikipedia",
+            "revision": "1380081125",
+            "source_id": "6d8393f9-48e1-4bfa-b3d3-aa91edbdb70d",
+            "attribution": {
+              "title": "Tate Modern",
+              "credit": "Wikipedia contributors",
+              "modified": true,
+              "history_url": "https://en.wikipedia.org/w/index.php?curid=31119&action=history",
+              "modification": "Plain-text lead excerpt, shortened and chunked",
+              "revision_url": "https://en.wikipedia.org/w/index.php?title=Tate%20Modern&oldid=1380081125"
+            },
+            "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+          }
+        ]
+      }
+    },
+    {
+      "id": "q04",
+      "split": "held_out",
+      "kind": "place",
+      "request": {
+        "query": "St Paul's Cathedral"
+      },
+      "relevance": {
+        "Q173882": 3
+      },
+      "rationale": "Current cathedral, not its predecessor.",
+      "judged_sources": {
+        "Q173882": [
+          {
+            "url": "https://www.wikidata.org/wiki/Special:EntityData/Q173882.json?revision=2532130365",
+            "licence": "CC0-1.0",
+            "provider": "wikidata",
+            "revision": "2532130365",
+            "source_id": "2fe97f1b-80c0-49c3-a3fb-56b876d5a135",
+            "attribution": {
+              "url": "https://www.wikidata.org/wiki/Q173882",
+              "title": "St Paul's Cathedral",
+              "credit": "Wikidata contributors",
+              "modified": false
+            },
+            "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+          },
+          {
+            "url": "https://en.wikipedia.org/w/index.php?title=St%20Paul%27s%20Cathedral&oldid=1379870427",
+            "licence": "CC-BY-SA-4.0",
+            "provider": "wikipedia",
+            "revision": "1379870427",
+            "source_id": "aa74bf9b-775e-4aab-9adb-04a09ec21f8c",
+            "attribution": {
+              "title": "St Paul's Cathedral",
+              "credit": "Wikipedia contributors",
+              "modified": true,
+              "history_url": "https://en.wikipedia.org/w/index.php?curid=102198&action=history",
+              "modification": "Plain-text lead excerpt, shortened and chunked",
+              "revision_url": "https://en.wikipedia.org/w/index.php?title=St%20Paul%27s%20Cathedral&oldid=1379870427"
+            },
+            "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+          }
+        ]
+      }
+    },
+    {
+      "id": "q05",
+      "split": "tuning",
+      "kind": "place",
+      "request": {
+        "query": "underground wartime government command rooms"
+      },
+      "relevance": {
+        "Q1024854": 3
+      },
+      "rationale": "WWII Cabinet War Rooms.",
+      "judged_sources": {
+        "Q1024854": [
+          {
+            "url": "https://www.wikidata.org/wiki/Special:EntityData/Q1024854.json?revision=2549918298",
+            "licence": "CC0-1.0",
+            "provider": "wikidata",
+            "revision": "2549918298",
+            "source_id": "562e9fe1-cae0-448d-b9dc-3004dd6922a9",
+            "attribution": {
+              "url": "https://www.wikidata.org/wiki/Q1024854",
+              "title": "Churchill War Rooms",
+              "credit": "Wikidata contributors",
+              "modified": false
+            },
+            "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+          },
+          {
+            "url": "https://en.wikipedia.org/w/index.php?title=Churchill%20War%20Rooms&oldid=1379393201",
+            "licence": "CC-BY-SA-4.0",
+            "provider": "wikipedia",
+            "revision": "1379393201",
+            "source_id": "871b7603-b66d-4c76-bb6f-650b47611364",
+            "attribution": {
+              "title": "Churchill War Rooms",
+              "credit": "Wikipedia contributors",
+              "modified": true,
+              "history_url": "https://en.wikipedia.org/w/index.php?curid=1722436&action=history",
+              "modification": "Plain-text lead excerpt, shortened and chunked",
+              "revision_url": "https://en.wikipedia.org/w/index.php?title=Churchill%20War%20Rooms&oldid=1379393201"
+            },
+            "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+          }
+        ]
+      }
+    },
+    {
+      "id": "q06",
+      "split": "held_out",
+      "kind": "place",
+      "request": {
+        "query": "Egyptian and Sudanese archaeological objects"
+      },
+      "relevance": {
+        "Q2002512": 3,
+        "Q6373": 1
+      },
+      "rationale": "Petrie collections; British Museum broader relevance.",
+      "judged_sources": {
+        "Q2002512": [
+          {
+            "url": "https://www.wikidata.org/wiki/Special:EntityData/Q2002512.json?revision=2502043856",
+            "licence": "CC0-1.0",
+            "provider": "wikidata",
+            "revision": "2502043856",
+            "source_id": "d603d244-a8de-47aa-baaf-01ca786dbb46",
+            "attribution": {
+              "url": "https://www.wikidata.org/wiki/Q2002512",
+              "title": "Petrie Museum of Egyptian Archaeology",
+              "credit": "Wikidata contributors",
+              "modified": false
+            },
+            "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+          },
+          {
+            "url": "https://en.wikipedia.org/w/index.php?title=Petrie%20Museum%20of%20Egyptian%20Archaeology&oldid=1369990507",
+            "licence": "CC-BY-SA-4.0",
+            "provider": "wikipedia",
+            "revision": "1369990507",
+            "source_id": "3c13e947-30ea-4ca5-bf2d-1eb81e04e214",
+            "attribution": {
+              "title": "Petrie Museum of Egyptian Archaeology",
+              "credit": "Wikipedia contributors",
+              "modified": true,
+              "history_url": "https://en.wikipedia.org/w/index.php?curid=1745335&action=history",
+              "modification": "Plain-text lead excerpt, shortened and chunked",
+              "revision_url": "https://en.wikipedia.org/w/index.php?title=Petrie%20Museum%20of%20Egyptian%20Archaeology&oldid=1369990507"
+            },
+            "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+          }
+        ],
+        "Q6373": [
+          {
+            "url": "https://www.wikidata.org/wiki/Special:EntityData/Q6373.json?revision=2559531054",
+            "licence": "CC0-1.0",
+            "provider": "wikidata",
+            "revision": "2559531054",
+            "source_id": "2d4b2326-adf9-4e2b-a194-f757d29d00b1",
+            "attribution": {
+              "url": "https://www.wikidata.org/wiki/Q6373",
+              "title": "British Museum",
+              "credit": "Wikidata contributors",
+              "modified": false
+            },
+            "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+          },
+          {
+            "url": "https://en.wikipedia.org/w/index.php?title=British%20Museum&oldid=1381365171",
+            "licence": "CC-BY-SA-4.0",
+            "provider": "wikipedia",
+            "revision": "1381365171",
+            "source_id": "a9d40dbe-83fb-4736-930d-46b9b45d3eaa",
+            "attribution": {
+              "title": "British Museum",
+              "credit": "Wikipedia contributors",
+              "modified": true,
+              "history_url": "https://en.wikipedia.org/w/index.php?curid=4675&action=history",
+              "modification": "Plain-text lead excerpt, shortened and chunked",
+              "revision_url": "https://en.wikipedia.org/w/index.php?title=British%20Museum&oldid=1381365171"
+            },
+            "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+          }
+        ]
+      }
+    },
+    {
+      "id": "q07",
+      "split": "tuning",
+      "kind": "place",
+      "request": {
+        "query": "Royal Navy cruiser on the Thames"
+      },
+      "relevance": {
+        "Q757178": 3
+      },
+      "rationale": "HMS Belfast is the cruiser; Cutty Sark is a clipper.",
+      "judged_sources": {
+        "Q757178": [
+          {
+            "url": "https://www.wikidata.org/wiki/Special:EntityData/Q757178.json?revision=2540167324",
+            "licence": "CC0-1.0",
+            "provider": "wikidata",
+            "revision": "2540167324",
+            "source_id": "ff9e42d2-6cba-4d21-a84f-e7013b571b31",
+            "attribution": {
+              "url": "https://www.wikidata.org/wiki/Q757178",
+              "title": "HMS Belfast",
+              "credit": "Wikidata contributors",
+              "modified": false
+            },
+            "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+          },
+          {
+            "url": "https://en.wikipedia.org/w/index.php?title=HMS%20Belfast&oldid=1380919889",
+            "licence": "CC-BY-SA-4.0",
+            "provider": "wikipedia",
+            "revision": "1380919889",
+            "source_id": "d403df32-ec8a-464f-9dd9-a0dc14ad82d1",
+            "attribution": {
+              "title": "HMS Belfast",
+              "credit": "Wikipedia contributors",
+              "modified": true,
+              "history_url": "https://en.wikipedia.org/w/index.php?curid=209815&action=history",
+              "modification": "Plain-text lead excerpt, shortened and chunked",
+              "revision_url": "https://en.wikipedia.org/w/index.php?title=HMS%20Belfast&oldid=1380919889"
+            },
+            "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+          }
+        ]
+      }
+    },
+    {
+      "id": "q08",
+      "split": "held_out",
+      "kind": "place",
+      "request": {
+        "query": "medicinal plants grown by apothecaries",
+        "categories": [
+          "park"
+        ]
+      },
+      "relevance": {
+        "Q1069148": 3
+      },
+      "rationale": "Physic garden foundation and purpose.",
+      "judged_sources": {
+        "Q1069148": [
+          {
+            "url": "https://www.wikidata.org/wiki/Special:EntityData/Q1069148.json?revision=2485195081",
+            "licence": "CC0-1.0",
+            "provider": "wikidata",
+            "revision": "2485195081",
+            "source_id": "c7391e6f-75fd-4912-afce-75ded07a9330",
+            "attribution": {
+              "url": "https://www.wikidata.org/wiki/Q1069148",
+              "title": "Chelsea Physic Garden",
+              "credit": "Wikidata contributors",
+              "modified": false
+            },
+            "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+          },
+          {
+            "url": "https://en.wikipedia.org/w/index.php?title=Chelsea%20Physic%20Garden&oldid=1363145789",
+            "licence": "CC-BY-SA-4.0",
+            "provider": "wikipedia",
+            "revision": "1363145789",
+            "source_id": "22c9376d-02da-4d24-88ce-b7dd918ff4ee",
+            "attribution": {
+              "title": "Chelsea Physic Garden",
+              "credit": "Wikipedia contributors",
+              "modified": true,
+              "history_url": "https://en.wikipedia.org/w/index.php?curid=369573&action=history",
+              "modification": "Plain-text lead excerpt, shortened and chunked",
+              "revision_url": "https://en.wikipedia.org/w/index.php?title=Chelsea%20Physic%20Garden&oldid=1363145789"
+            },
+            "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+          }
+        ]
+      }
+    },
+    {
+      "id": "q09",
+      "split": "tuning",
+      "kind": "place",
+      "request": {
+        "query": "psychoanalysis and Sigmund Freud home"
+      },
+      "relevance": {
+        "Q1455777": 3
+      },
+      "rationale": "Former home with psychoanalytic couch.",
+      "judged_sources": {
+        "Q1455777": [
+          {
+            "url": "https://www.wikidata.org/wiki/Special:EntityData/Q1455777.json?revision=2534557271",
+            "licence": "CC0-1.0",
+            "provider": "wikidata",
+            "revision": "2534557271",
+            "source_id": "de2e608b-f0a6-44b4-908f-3d1ad26fc07f",
+            "attribution": {
+              "url": "https://www.wikidata.org/wiki/Q1455777",
+              "title": "Freud Museum London",
+              "credit": "Wikidata contributors",
+              "modified": false
+            },
+            "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+          },
+          {
+            "url": "https://en.wikipedia.org/w/index.php?title=Freud%20Museum&oldid=1371177083",
+            "licence": "CC-BY-SA-4.0",
+            "provider": "wikipedia",
+            "revision": "1371177083",
+            "source_id": "2496bb71-1e90-4ec5-9824-a2391a99d886",
+            "attribution": {
+              "title": "Freud Museum",
+              "credit": "Wikipedia contributors",
+              "modified": true,
+              "history_url": "https://en.wikipedia.org/w/index.php?curid=1909654&action=history",
+              "modification": "Plain-text lead excerpt, shortened and chunked",
+              "revision_url": "https://en.wikipedia.org/w/index.php?title=Freud%20Museum&oldid=1371177083"
+            },
+            "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+          }
+        ]
+      }
+    },
+    {
+      "id": "q10",
+      "split": "held_out",
+      "kind": "place",
+      "request": {
+        "query": "Charles Darwin's house and evolution"
+      },
+      "relevance": {
+        "Q3038318": 3
+      },
+      "rationale": "Down House, not a generic natural-history museum.",
+      "judged_sources": {
+        "Q3038318": [
+          {
+            "url": "https://www.wikidata.org/wiki/Special:EntityData/Q3038318.json?revision=2552211028",
+            "licence": "CC0-1.0",
+            "provider": "wikidata",
+            "revision": "2552211028",
+            "source_id": "bf41f5fa-9c0f-4050-b7d9-776ce696ab44",
+            "attribution": {
+              "url": "https://www.wikidata.org/wiki/Q3038318",
+              "title": "Down House",
+              "credit": "Wikidata contributors",
+              "modified": false
+            },
+            "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+          },
+          {
+            "url": "https://en.wikipedia.org/w/index.php?title=Down%20House&oldid=1381514040",
+            "licence": "CC-BY-SA-4.0",
+            "provider": "wikipedia",
+            "revision": "1381514040",
+            "source_id": "3cee273b-22cb-47a2-9ee9-2ea1bf0e635e",
+            "attribution": {
+              "title": "Down House",
+              "credit": "Wikipedia contributors",
+              "modified": true,
+              "history_url": "https://en.wikipedia.org/w/index.php?curid=646334&action=history",
+              "modification": "Plain-text lead excerpt, shortened and chunked",
+              "revision_url": "https://en.wikipedia.org/w/index.php?title=Down%20House&oldid=1381514040"
+            },
+            "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+          }
+        ]
+      }
+    },
+    {
+      "id": "q11",
+      "split": "tuning",
+      "kind": "place",
+      "request": {
+        "query": "astronomy navigation and the prime meridian"
+      },
+      "relevance": {
+        "Q192988": 3
+      },
+      "rationale": "Royal Observatory historical role.",
+      "judged_sources": {
+        "Q192988": [
+          {
+            "url": "https://www.wikidata.org/wiki/Special:EntityData/Q192988.json?revision=2535320714",
+            "licence": "CC0-1.0",
+            "provider": "wikidata",
+            "revision": "2535320714",
+            "source_id": "a2e63dbf-cfca-4b82-934e-730b70273a08",
+            "attribution": {
+              "url": "https://www.wikidata.org/wiki/Q192988",
+              "title": "Royal Observatory",
+              "credit": "Wikidata contributors",
+              "modified": false
+            },
+            "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+          },
+          {
+            "url": "https://en.wikipedia.org/w/index.php?title=Royal%20Observatory%2C%20Greenwich&oldid=1373316877",
+            "licence": "CC-BY-SA-4.0",
+            "provider": "wikipedia",
+            "revision": "1373316877",
+            "source_id": "487e80f1-2e75-418c-8786-f5f24b1834ee",
+            "attribution": {
+              "title": "Royal Observatory, Greenwich",
+              "credit": "Wikipedia contributors",
+              "modified": true,
+              "history_url": "https://en.wikipedia.org/w/index.php?curid=43989&action=history",
+              "modification": "Plain-text lead excerpt, shortened and chunked",
+              "revision_url": "https://en.wikipedia.org/w/index.php?title=Royal%20Observatory%2C%20Greenwich&oldid=1373316877"
+            },
+            "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+          }
+        ]
+      }
+    },
+    {
+      "id": "q12",
+      "split": "held_out",
+      "kind": "place",
+      "request": {
+        "query": "William Morris Arts and Crafts home"
+      },
+      "relevance": {
+        "Q3422736": 3
+      },
+      "rationale": "Red House design and resident.",
+      "judged_sources": {
+        "Q3422736": [
+          {
+            "url": "https://www.wikidata.org/wiki/Special:EntityData/Q3422736.json?revision=2512858412",
+            "licence": "CC0-1.0",
+            "provider": "wikidata",
+            "revision": "2512858412",
+            "source_id": "719b7a78-8ac2-4c58-ac24-b2ebe6e387a1",
+            "attribution": {
+              "url": "https://www.wikidata.org/wiki/Q3422736",
+              "title": "Red House",
+              "credit": "Wikidata contributors",
+              "modified": false
+            },
+            "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+          },
+          {
+            "url": "https://en.wikipedia.org/w/index.php?title=Red%20House%2C%20Bexleyheath&oldid=1344960192",
+            "licence": "CC-BY-SA-4.0",
+            "provider": "wikipedia",
+            "revision": "1344960192",
+            "source_id": "314e1061-79be-431e-b21e-c3aed4f55070",
+            "attribution": {
+              "title": "Red House, Bexleyheath",
+              "credit": "Wikipedia contributors",
+              "modified": true,
+              "history_url": "https://en.wikipedia.org/w/index.php?curid=1052335&action=history",
+              "modification": "Plain-text lead excerpt, shortened and chunked",
+              "revision_url": "https://en.wikipedia.org/w/index.php?title=Red%20House%2C%20Bexleyheath&oldid=1344960192"
+            },
+            "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+          }
+        ]
+      }
+    },
+    {
+      "id": "q13",
+      "split": "tuning",
+      "kind": "place",
+      "request": {
+        "query": "architectural models collected by John Soane",
+        "categories": [
+          "museum"
+        ]
+      },
+      "relevance": {
+        "Q2060860": 3
+      },
+      "rationale": "Soane house collection.",
+      "judged_sources": {
+        "Q2060860": [
+          {
+            "url": "https://www.wikidata.org/wiki/Special:EntityData/Q2060860.json?revision=2534555307",
+            "licence": "CC0-1.0",
+            "provider": "wikidata",
+            "revision": "2534555307",
+            "source_id": "6870555d-d4cd-4941-ae62-3ba192508a15",
+            "attribution": {
+              "url": "https://www.wikidata.org/wiki/Q2060860",
+              "title": "Sir John Soane's Museum",
+              "credit": "Wikidata contributors",
+              "modified": false
+            },
+            "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+          },
+          {
+            "url": "https://en.wikipedia.org/w/index.php?title=Sir%20John%20Soane%27s%20Museum&oldid=1369011409",
+            "licence": "CC-BY-SA-4.0",
+            "provider": "wikipedia",
+            "revision": "1369011409",
+            "source_id": "6849824d-4b6f-4cfb-bcd6-5a245e925bc7",
+            "attribution": {
+              "title": "Sir John Soane's Museum",
+              "credit": "Wikipedia contributors",
+              "modified": true,
+              "history_url": "https://en.wikipedia.org/w/index.php?curid=325015&action=history",
+              "modification": "Plain-text lead excerpt, shortened and chunked",
+              "revision_url": "https://en.wikipedia.org/w/index.php?title=Sir%20John%20Soane%27s%20Museum&oldid=1369011409"
+            },
+            "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+          }
+        ]
+      }
+    },
+    {
+      "id": "q14",
+      "split": "held_out",
+      "kind": "place",
+      "request": {
+        "query": "Tudor and Baroque royal palace"
+      },
+      "relevance": {
+        "Q205666": 3
+      },
+      "rationale": "Two named architectural periods.",
+      "judged_sources": {
+        "Q205666": [
+          {
+            "url": "https://www.wikidata.org/wiki/Special:EntityData/Q205666.json?revision=2534565357",
+            "licence": "CC0-1.0",
+            "provider": "wikidata",
+            "revision": "2534565357",
+            "source_id": "02954050-8742-4cec-81dd-587aa6d1ce44",
+            "attribution": {
+              "url": "https://www.wikidata.org/wiki/Q205666",
+              "title": "Hampton Court Palace",
+              "credit": "Wikidata contributors",
+              "modified": false
+            },
+            "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+          },
+          {
+            "url": "https://en.wikipedia.org/w/index.php?title=Hampton%20Court%20Palace&oldid=1380829932",
+            "licence": "CC-BY-SA-4.0",
+            "provider": "wikipedia",
+            "revision": "1380829932",
+            "source_id": "e5477c44-309f-4daf-af34-d541fce847fe",
+            "attribution": {
+              "title": "Hampton Court Palace",
+              "credit": "Wikipedia contributors",
+              "modified": true,
+              "history_url": "https://en.wikipedia.org/w/index.php?curid=52947&action=history",
+              "modification": "Plain-text lead excerpt, shortened and chunked",
+              "revision_url": "https://en.wikipedia.org/w/index.php?title=Hampton%20Court%20Palace&oldid=1380829932"
+            },
+            "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+          }
+        ]
+      }
+    },
+    {
+      "id": "q15",
+      "split": "tuning",
+      "kind": "place",
+      "request": {
+        "query": "Gothic church rebuilt by Christopher Wren",
+        "categories": [
+          "church"
+        ]
+      },
+      "relevance": {
+        "Q916327": 3
+      },
+      "rationale": "Gothic Aldermary contrasts with Baroque cathedral.",
+      "judged_sources": {
+        "Q916327": [
+          {
+            "url": "https://www.wikidata.org/wiki/Special:EntityData/Q916327.json?revision=2285847049",
+            "licence": "CC0-1.0",
+            "provider": "wikidata",
+            "revision": "2285847049",
+            "source_id": "b3074dbf-a792-46cd-b09d-99682883946a",
+            "attribution": {
+              "url": "https://www.wikidata.org/wiki/Q916327",
+              "title": "St Mary Aldermary",
+              "credit": "Wikidata contributors",
+              "modified": false
+            },
+            "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+          },
+          {
+            "url": "https://en.wikipedia.org/w/index.php?title=St%20Mary%20Aldermary&oldid=1379380409",
+            "licence": "CC-BY-SA-4.0",
+            "provider": "wikipedia",
+            "revision": "1379380409",
+            "source_id": "b9403a2b-aff9-4b20-a863-970199f7a541",
+            "attribution": {
+              "title": "St Mary Aldermary",
+              "credit": "Wikipedia contributors",
+              "modified": true,
+              "history_url": "https://en.wikipedia.org/w/index.php?curid=1879595&action=history",
+              "modification": "Plain-text lead excerpt, shortened and chunked",
+              "revision_url": "https://en.wikipedia.org/w/index.php?title=St%20Mary%20Aldermary&oldid=1379380409"
+            },
+            "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+          }
+        ]
+      }
+    },
+    {
+      "id": "q16",
+      "split": "held_out",
+      "kind": "place",
+      "request": {
+        "query": "natural history dinosaur specimens",
+        "categories": [
+          "museum"
+        ]
+      },
+      "relevance": {
+        "Q309388": 3
+      },
+      "rationale": "Natural History Museum life/earth science collection.",
+      "judged_sources": {
+        "Q309388": [
+          {
+            "url": "https://www.wikidata.org/wiki/Special:EntityData/Q309388.json?revision=2557670521",
+            "licence": "CC0-1.0",
+            "provider": "wikidata",
+            "revision": "2557670521",
+            "source_id": "fccffe95-0fe6-4120-bd82-b57557cdc1d1",
+            "attribution": {
+              "url": "https://www.wikidata.org/wiki/Q309388",
+              "title": "Natural History Museum",
+              "credit": "Wikidata contributors",
+              "modified": false
+            },
+            "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+          },
+          {
+            "url": "https://en.wikipedia.org/w/index.php?title=Natural%20History%20Museum%2C%20London&oldid=1377653343",
+            "licence": "CC-BY-SA-4.0",
+            "provider": "wikipedia",
+            "revision": "1377653343",
+            "source_id": "4fa4bbf5-aed1-49e1-95c3-a79f6b6fe78d",
+            "attribution": {
+              "title": "Natural History Museum, London",
+              "credit": "Wikipedia contributors",
+              "modified": true,
+              "history_url": "https://en.wikipedia.org/w/index.php?curid=310411&action=history",
+              "modification": "Plain-text lead excerpt, shortened and chunked",
+              "revision_url": "https://en.wikipedia.org/w/index.php?title=Natural%20History%20Museum%2C%20London&oldid=1377653343"
+            },
+            "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+          }
+        ]
+      }
+    },
+    {
+      "id": "q17",
+      "split": "tuning",
+      "kind": "place",
+      "request": {
+        "query": "science and technology museum",
+        "categories": [
+          "museum"
+        ]
+      },
+      "relevance": {
+        "Q674773": 3
+      },
+      "rationale": "Science Museum collection scope.",
+      "judged_sources": {
+        "Q674773": [
+          {
+            "url": "https://www.wikidata.org/wiki/Special:EntityData/Q674773.json?revision=2539827245",
+            "licence": "CC0-1.0",
+            "provider": "wikidata",
+            "revision": "2539827245",
+            "source_id": "a8ade639-4a71-4a7b-9f50-554dfce912fd",
+            "attribution": {
+              "url": "https://www.wikidata.org/wiki/Q674773",
+              "title": "Science Museum",
+              "credit": "Wikidata contributors",
+              "modified": false
+            },
+            "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+          },
+          {
+            "url": "https://en.wikipedia.org/w/index.php?title=Science%20Museum%2C%20London&oldid=1378344359",
+            "licence": "CC-BY-SA-4.0",
+            "provider": "wikipedia",
+            "revision": "1378344359",
+            "source_id": "1eb0d6e9-ba9e-43c9-af30-cfaf180a868c",
+            "attribution": {
+              "title": "Science Museum, London",
+              "credit": "Wikipedia contributors",
+              "modified": true,
+              "history_url": "https://en.wikipedia.org/w/index.php?curid=152951&action=history",
+              "modification": "Plain-text lead excerpt, shortened and chunked",
+              "revision_url": "https://en.wikipedia.org/w/index.php?title=Science%20Museum%2C%20London&oldid=1378344359"
+            },
+            "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+          }
+        ]
+      }
+    },
+    {
+      "id": "q18",
+      "split": "held_out",
+      "kind": "place",
+      "request": {
+        "query": "history of London docks and river trade",
+        "categories": [
+          "museum"
+        ]
+      },
+      "relevance": {
+        "Q2904846": 3
+      },
+      "rationale": "Docklands history, not the whole-city museum.",
+      "judged_sources": {
+        "Q2904846": [
+          {
+            "url": "https://www.wikidata.org/wiki/Special:EntityData/Q2904846.json?revision=2549846039",
+            "licence": "CC0-1.0",
+            "provider": "wikidata",
+            "revision": "2549846039",
+            "source_id": "360b97c8-9fc7-4fe0-bdaf-406e478c07ce",
+            "attribution": {
+              "url": "https://www.wikidata.org/wiki/Q2904846",
+              "title": "London Museum Docklands",
+              "credit": "Wikidata contributors",
+              "modified": false
+            },
+            "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+          },
+          {
+            "url": "https://en.wikipedia.org/w/index.php?title=London%20Museum%20Docklands&oldid=1363489866",
+            "licence": "CC-BY-SA-4.0",
+            "provider": "wikipedia",
+            "revision": "1363489866",
+            "source_id": "ea55a4ae-eea6-446e-a9d8-4e88853287d3",
+            "attribution": {
+              "title": "London Museum Docklands",
+              "credit": "Wikipedia contributors",
+              "modified": true,
+              "history_url": "https://en.wikipedia.org/w/index.php?curid=1337354&action=history",
+              "modification": "Plain-text lead excerpt, shortened and chunked",
+              "revision_url": "https://en.wikipedia.org/w/index.php?title=London%20Museum%20Docklands&oldid=1363489866"
+            },
+            "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+          }
+        ]
+      }
+    },
+    {
+      "id": "q19",
+      "split": "tuning",
+      "kind": "place",
+      "request": {
+        "query": "transgender non-binary community archive"
+      },
+      "relevance": {
+        "Q109498218": 3
+      },
+      "rationale": "Collection of lived experiences, not visiting readiness.",
+      "judged_sources": {
+        "Q109498218": [
+          {
+            "url": "https://www.wikidata.org/wiki/Special:EntityData/Q109498218.json?revision=2379348613",
+            "licence": "CC0-1.0",
+            "provider": "wikidata",
+            "revision": "2379348613",
+            "source_id": "91e7f9e5-b155-4300-8826-d55c3288c2f0",
+            "attribution": {
+              "url": "https://www.wikidata.org/wiki/Q109498218",
+              "title": "Museum of Transology",
+              "credit": "Wikidata contributors",
+              "modified": false
+            },
+            "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+          },
+          {
+            "url": "https://en.wikipedia.org/w/index.php?title=Museum%20of%20Transology&oldid=1373409437",
+            "licence": "CC-BY-SA-4.0",
+            "provider": "wikipedia",
+            "revision": "1373409437",
+            "source_id": "aebddb2b-9ddf-464a-b51e-dfdd30a07f3c",
+            "attribution": {
+              "title": "Museum of Transology",
+              "credit": "Wikipedia contributors",
+              "modified": true,
+              "history_url": "https://en.wikipedia.org/w/index.php?curid=74042793&action=history",
+              "modification": "Plain-text lead excerpt, shortened and chunked",
+              "revision_url": "https://en.wikipedia.org/w/index.php?title=Museum%20of%20Transology&oldid=1373409437"
+            },
+            "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+          }
+        ]
+      }
+    },
+    {
+      "id": "q20",
+      "split": "held_out",
+      "kind": "place",
+      "request": {
+        "query": "Western European paintings thirteenth nineteenth century",
+        "categories": [
+          "museum"
+        ]
+      },
+      "relevance": {
+        "Q180788": 3
+      },
+      "rationale": "National Gallery collection period.",
+      "judged_sources": {
+        "Q180788": [
+          {
+            "url": "https://www.wikidata.org/wiki/Special:EntityData/Q180788.json?revision=2553638476",
+            "licence": "CC0-1.0",
+            "provider": "wikidata",
+            "revision": "2553638476",
+            "source_id": "432c86d4-9901-4788-9616-4a29f08c3e8e",
+            "attribution": {
+              "url": "https://www.wikidata.org/wiki/Q180788",
+              "title": "National Gallery",
+              "credit": "Wikidata contributors",
+              "modified": false
+            },
+            "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+          },
+          {
+            "url": "https://en.wikipedia.org/w/index.php?title=National%20Gallery&oldid=1378402389",
+            "licence": "CC-BY-SA-4.0",
+            "provider": "wikipedia",
+            "revision": "1378402389",
+            "source_id": "aa15f461-0a3f-4e01-b7dd-9055d1460ec8",
+            "attribution": {
+              "title": "National Gallery",
+              "credit": "Wikipedia contributors",
+              "modified": true,
+              "history_url": "https://en.wikipedia.org/w/index.php?curid=98616&action=history",
+              "modification": "Plain-text lead excerpt, shortened and chunked",
+              "revision_url": "https://en.wikipedia.org/w/index.php?title=National%20Gallery&oldid=1378402389"
+            },
+            "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+          }
+        ]
+      }
+    },
+    {
+      "id": "q21",
+      "split": "tuning",
+      "kind": "place",
+      "request": {
+        "query": "portraits of famous British people"
+      },
+      "relevance": {
+        "Q238587": 3
+      },
+      "rationale": "National Portrait Gallery collection.",
+      "judged_sources": {
+        "Q238587": [
+          {
+            "url": "https://www.wikidata.org/wiki/Special:EntityData/Q238587.json?revision=2556207771",
+            "licence": "CC0-1.0",
+            "provider": "wikidata",
+            "revision": "2556207771",
+            "source_id": "7460d6e3-1ccc-40c8-bbb7-00b0916e99ad",
+            "attribution": {
+              "url": "https://www.wikidata.org/wiki/Q238587",
+              "title": "National Portrait Gallery",
+              "credit": "Wikidata contributors",
+              "modified": false
+            },
+            "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+          },
+          {
+            "url": "https://en.wikipedia.org/w/index.php?title=National%20Portrait%20Gallery%2C%20London&oldid=1371413580",
+            "licence": "CC-BY-SA-4.0",
+            "provider": "wikipedia",
+            "revision": "1371413580",
+            "source_id": "b39464ea-0ea6-47bd-892e-02c6dc9de739",
+            "attribution": {
+              "title": "National Portrait Gallery, London",
+              "credit": "Wikipedia contributors",
+              "modified": true,
+              "history_url": "https://en.wikipedia.org/w/index.php?curid=537402&action=history",
+              "modification": "Plain-text lead excerpt, shortened and chunked",
+              "revision_url": "https://en.wikipedia.org/w/index.php?title=National%20Portrait%20Gallery%2C%20London&oldid=1371413580"
+            },
+            "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+          }
+        ]
+      }
+    },
+    {
+      "id": "q22",
+      "split": "held_out",
+      "kind": "place",
+      "request": {
+        "query": "British art from Tudor times",
+        "categories": [
+          "museum"
+        ],
+        "exclude_categories": [
+          "church",
+          "park"
+        ]
+      },
+      "relevance": {
+        "Q195436": 3
+      },
+      "rationale": "Tate Britain historical collection.",
+      "judged_sources": {
+        "Q195436": [
+          {
+            "url": "https://www.wikidata.org/wiki/Special:EntityData/Q195436.json?revision=2539648312",
+            "licence": "CC0-1.0",
+            "provider": "wikidata",
+            "revision": "2539648312",
+            "source_id": "f4b5c89e-c93a-4c65-a233-3bd448464abf",
+            "attribution": {
+              "url": "https://www.wikidata.org/wiki/Q195436",
+              "title": "Tate Britain",
+              "credit": "Wikidata contributors",
+              "modified": false
+            },
+            "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+          },
+          {
+            "url": "https://en.wikipedia.org/w/index.php?title=Tate%20Britain&oldid=1378832019",
+            "licence": "CC-BY-SA-4.0",
+            "provider": "wikipedia",
+            "revision": "1378832019",
+            "source_id": "81299471-02f5-4a9c-8f57-7dec0c1f5853",
+            "attribution": {
+              "title": "Tate Britain",
+              "credit": "Wikipedia contributors",
+              "modified": true,
+              "history_url": "https://en.wikipedia.org/w/index.php?curid=18449452&action=history",
+              "modification": "Plain-text lead excerpt, shortened and chunked",
+              "revision_url": "https://en.wikipedia.org/w/index.php?title=Tate%20Britain&oldid=1378832019"
+            },
+            "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+          }
+        ]
+      }
+    },
+    {
+      "id": "q23",
+      "split": "tuning",
+      "kind": "place",
+      "request": {
+        "query": "modern art gallery in a former power station"
+      },
+      "relevance": {
+        "Q193375": 3
+      },
+      "rationale": "Tate Modern reused Bankside station.",
+      "judged_sources": {
+        "Q193375": [
+          {
+            "url": "https://www.wikidata.org/wiki/Special:EntityData/Q193375.json?revision=2548981594",
+            "licence": "CC0-1.0",
+            "provider": "wikidata",
+            "revision": "2548981594",
+            "source_id": "61dca3a8-a957-4b46-affa-17b0a0479ff5",
+            "attribution": {
+              "url": "https://www.wikidata.org/wiki/Q193375",
+              "title": "Tate Modern",
+              "credit": "Wikidata contributors",
+              "modified": false
+            },
+            "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+          },
+          {
+            "url": "https://en.wikipedia.org/w/index.php?title=Tate%20Modern&oldid=1380081125",
+            "licence": "CC-BY-SA-4.0",
+            "provider": "wikipedia",
+            "revision": "1380081125",
+            "source_id": "6d8393f9-48e1-4bfa-b3d3-aa91edbdb70d",
+            "attribution": {
+              "title": "Tate Modern",
+              "credit": "Wikipedia contributors",
+              "modified": true,
+              "history_url": "https://en.wikipedia.org/w/index.php?curid=31119&action=history",
+              "modification": "Plain-text lead excerpt, shortened and chunked",
+              "revision_url": "https://en.wikipedia.org/w/index.php?title=Tate%20Modern&oldid=1380081125"
+            },
+            "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+          }
+        ]
+      }
+    },
+    {
+      "id": "q24",
+      "split": "held_out",
+      "kind": "place",
+      "request": {
+        "query": "memorial to women in the Second World War",
+        "categories": [
+          "monument"
+        ]
+      },
+      "relevance": {
+        "Q6906912": 3
+      },
+      "rationale": "Specific commemoration subject.",
+      "judged_sources": {
+        "Q6906912": [
+          {
+            "url": "https://www.wikidata.org/wiki/Special:EntityData/Q6906912.json?revision=2527796364",
+            "licence": "CC0-1.0",
+            "provider": "wikidata",
+            "revision": "2527796364",
+            "source_id": "0759aa04-cc03-4174-bd6b-58088e2ab635",
+            "attribution": {
+              "url": "https://www.wikidata.org/wiki/Q6906912",
+              "title": "Monument to the Women of World War II",
+              "credit": "Wikidata contributors",
+              "modified": false
+            },
+            "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+          },
+          {
+            "url": "https://en.wikipedia.org/w/index.php?title=Monument%20to%20the%20Women%20of%20World%20War%20II&oldid=1367894747",
+            "licence": "CC-BY-SA-4.0",
+            "provider": "wikipedia",
+            "revision": "1367894747",
+            "source_id": "253abca5-64e9-47b5-863a-b01f78679370",
+            "attribution": {
+              "title": "Monument to the Women of World War II",
+              "credit": "Wikipedia contributors",
+              "modified": true,
+              "history_url": "https://en.wikipedia.org/w/index.php?curid=9263349&action=history",
+              "modification": "Plain-text lead excerpt, shortened and chunked",
+              "revision_url": "https://en.wikipedia.org/w/index.php?title=Monument%20to%20the%20Women%20of%20World%20War%20II&oldid=1367894747"
+            },
+            "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+          }
+        ]
+      }
+    },
+    {
+      "id": "q25",
+      "split": "tuning",
+      "kind": "destination",
+      "request": {
+        "query": "Rome"
+      },
+      "relevance": {
+        "Q220": 3
+      },
+      "rationale": "Named destination.",
+      "judged_sources": {
+        "Q220": [
+          {
+            "url": "https://www.wikidata.org/wiki/Special:EntityData/Q220.json?revision=2559649321",
+            "licence": "CC0-1.0",
+            "provider": "wikidata",
+            "revision": "2559649321",
+            "source_id": "947dda67-8a23-4cde-92bd-3901242f318b",
+            "attribution": {
+              "url": "https://www.wikidata.org/wiki/Q220",
+              "title": "Rome",
+              "credit": "Wikidata contributors",
+              "modified": false
+            },
+            "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+          },
+          {
+            "url": "https://en.wikipedia.org/w/index.php?title=Rome&oldid=1379704983",
+            "licence": "CC-BY-SA-4.0",
+            "provider": "wikipedia",
+            "revision": "1379704983",
+            "source_id": "470bfe12-246b-4f6b-8c43-9b45d2ca9cad",
+            "attribution": {
+              "title": "Rome",
+              "credit": "Wikipedia contributors",
+              "modified": true,
+              "history_url": "https://en.wikipedia.org/w/index.php?curid=25458&action=history",
+              "modification": "Plain-text lead excerpt, shortened and chunked",
+              "revision_url": "https://en.wikipedia.org/w/index.php?title=Rome&oldid=1379704983"
+            },
+            "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+          }
+        ]
+      }
+    },
+    {
+      "id": "q26",
+      "split": "held_out",
+      "kind": "destination",
+      "request": {
+        "query": "Paris"
+      },
+      "relevance": {
+        "Q90": 3
+      },
+      "rationale": "Named destination.",
+      "judged_sources": {
+        "Q90": [
+          {
+            "url": "https://www.wikidata.org/wiki/Special:EntityData/Q90.json?revision=2560099677",
+            "licence": "CC0-1.0",
+            "provider": "wikidata",
+            "revision": "2560099677",
+            "source_id": "6087f96a-661a-4ecf-8bdf-8b91699d8d2c",
+            "attribution": {
+              "url": "https://www.wikidata.org/wiki/Q90",
+              "title": "Paris",
+              "credit": "Wikidata contributors",
+              "modified": false
+            },
+            "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+          },
+          {
+            "url": "https://en.wikipedia.org/w/index.php?title=Paris&oldid=1380227587",
+            "licence": "CC-BY-SA-4.0",
+            "provider": "wikipedia",
+            "revision": "1380227587",
+            "source_id": "e0610017-a04d-4317-bb59-085e4671fab0",
+            "attribution": {
+              "title": "Paris",
+              "credit": "Wikipedia contributors",
+              "modified": true,
+              "history_url": "https://en.wikipedia.org/w/index.php?curid=22989&action=history",
+              "modification": "Plain-text lead excerpt, shortened and chunked",
+              "revision_url": "https://en.wikipedia.org/w/index.php?title=Paris&oldid=1380227587"
+            },
+            "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+          }
+        ]
+      }
+    },
+    {
+      "id": "q27",
+      "split": "tuning",
+      "kind": "destination",
+      "request": {
+        "query": "Praha"
+      },
+      "relevance": {
+        "Q1085": 3
+      },
+      "rationale": "Native-name alias.",
+      "judged_sources": {
+        "Q1085": [
+          {
+            "url": "https://www.wikidata.org/wiki/Special:EntityData/Q1085.json?revision=2553308770",
+            "licence": "CC0-1.0",
+            "provider": "wikidata",
+            "revision": "2553308770",
+            "source_id": "488a5395-f7d0-4351-a467-006934cfdf1c",
+            "attribution": {
+              "url": "https://www.wikidata.org/wiki/Q1085",
+              "title": "Prague",
+              "credit": "Wikidata contributors",
+              "modified": false
+            },
+            "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+          },
+          {
+            "url": "https://en.wikipedia.org/w/index.php?title=Prague&oldid=1381690294",
+            "licence": "CC-BY-SA-4.0",
+            "provider": "wikipedia",
+            "revision": "1381690294",
+            "source_id": "05e26614-3961-4e18-b64e-e6231a94b5f8",
+            "attribution": {
+              "title": "Prague",
+              "credit": "Wikipedia contributors",
+              "modified": true,
+              "history_url": "https://en.wikipedia.org/w/index.php?curid=23844&action=history",
+              "modification": "Plain-text lead excerpt, shortened and chunked",
+              "revision_url": "https://en.wikipedia.org/w/index.php?title=Prague&oldid=1381690294"
+            },
+            "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+          }
+        ]
+      }
+    },
+    {
+      "id": "q28",
+      "split": "held_out",
+      "kind": "destination",
+      "request": {
+        "query": "Leningrad"
+      },
+      "relevance": {
+        "Q656": 3
+      },
+      "rationale": "Historical city alias.",
+      "judged_sources": {
+        "Q656": [
+          {
+            "url": "https://www.wikidata.org/wiki/Special:EntityData/Q656.json?revision=2548934371",
+            "licence": "CC0-1.0",
+            "provider": "wikidata",
+            "revision": "2548934371",
+            "source_id": "a8695de7-9a3c-4bb3-b5ea-0e60916f4034",
+            "attribution": {
+              "url": "https://www.wikidata.org/wiki/Q656",
+              "title": "Saint Petersburg",
+              "credit": "Wikidata contributors",
+              "modified": false
+            },
+            "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+          },
+          {
+            "url": "https://en.wikipedia.org/w/index.php?title=Saint%20Petersburg&oldid=1381567619",
+            "licence": "CC-BY-SA-4.0",
+            "provider": "wikipedia",
+            "revision": "1381567619",
+            "source_id": "dce4e58c-4a2a-4637-907a-4f46ca23c5e6",
+            "attribution": {
+              "title": "Saint Petersburg",
+              "credit": "Wikipedia contributors",
+              "modified": true,
+              "history_url": "https://en.wikipedia.org/w/index.php?curid=24320051&action=history",
+              "modification": "Plain-text lead excerpt, shortened and chunked",
+              "revision_url": "https://en.wikipedia.org/w/index.php?title=Saint%20Petersburg&oldid=1381567619"
+            },
+            "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+          }
+        ]
+      }
+    },
+    {
+      "id": "q29",
+      "split": "tuning",
+      "kind": "destination",
+      "request": {
+        "query": "Catalan capital on the Mediterranean"
+      },
+      "relevance": {
+        "Q1492": 3
+      },
+      "rationale": "Barcelona cultural and geographic identity.",
+      "judged_sources": {
+        "Q1492": [
+          {
+            "url": "https://www.wikidata.org/wiki/Special:EntityData/Q1492.json?revision=2559705688",
+            "licence": "CC0-1.0",
+            "provider": "wikidata",
+            "revision": "2559705688",
+            "source_id": "77534b7f-fd4c-42e5-ad5a-cab43a63309b",
+            "attribution": {
+              "url": "https://www.wikidata.org/wiki/Q1492",
+              "title": "Barcelona",
+              "credit": "Wikidata contributors",
+              "modified": false
+            },
+            "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+          },
+          {
+            "url": "https://en.wikipedia.org/w/index.php?title=Barcelona&oldid=1380796801",
+            "licence": "CC-BY-SA-4.0",
+            "provider": "wikipedia",
+            "revision": "1380796801",
+            "source_id": "17e1e71a-0a0c-45cd-b99a-80f19aa9057c",
+            "attribution": {
+              "title": "Barcelona",
+              "credit": "Wikipedia contributors",
+              "modified": true,
+              "history_url": "https://en.wikipedia.org/w/index.php?curid=4443&action=history",
+              "modification": "Plain-text lead excerpt, shortened and chunked",
+              "revision_url": "https://en.wikipedia.org/w/index.php?title=Barcelona&oldid=1380796801"
+            },
+            "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+          }
+        ]
+      }
+    },
+    {
+      "id": "q30",
+      "split": "held_out",
+      "kind": "destination",
+      "request": {
+        "query": "Byzantine and Ottoman imperial capital"
+      },
+      "relevance": {
+        "Q406": 3
+      },
+      "rationale": "Istanbul historic imperial succession.",
+      "judged_sources": {
+        "Q406": [
+          {
+            "url": "https://www.wikidata.org/wiki/Special:EntityData/Q406.json?revision=2556807961",
+            "licence": "CC0-1.0",
+            "provider": "wikidata",
+            "revision": "2556807961",
+            "source_id": "b1fac4fa-63bc-45bc-95d4-fc05eb051a22",
+            "attribution": {
+              "url": "https://www.wikidata.org/wiki/Q406",
+              "title": "Istanbul",
+              "credit": "Wikidata contributors",
+              "modified": false
+            },
+            "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+          },
+          {
+            "url": "https://en.wikipedia.org/w/index.php?title=Istanbul&oldid=1381615175",
+            "licence": "CC-BY-SA-4.0",
+            "provider": "wikipedia",
+            "revision": "1381615175",
+            "source_id": "880d3f6d-a2dd-4586-a8ab-67b627699cbd",
+            "attribution": {
+              "title": "Istanbul",
+              "credit": "Wikipedia contributors",
+              "modified": true,
+              "history_url": "https://en.wikipedia.org/w/index.php?curid=3391396&action=history",
+              "modification": "Plain-text lead excerpt, shortened and chunked",
+              "revision_url": "https://en.wikipedia.org/w/index.php?title=Istanbul&oldid=1381615175"
+            },
+            "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+          }
+        ]
+      }
+    },
+    {
+      "id": "q31",
+      "split": "tuning",
+      "kind": "destination",
+      "request": {
+        "query": "Austrian capital on the Danube",
+        "country_codes": [
+          "AT"
+        ]
+      },
+      "relevance": {
+        "Q1741": 3
+      },
+      "rationale": "Vienna, not Budapest.",
+      "judged_sources": {
+        "Q1741": [
+          {
+            "url": "https://www.wikidata.org/wiki/Special:EntityData/Q1741.json?revision=2553605752",
+            "licence": "CC0-1.0",
+            "provider": "wikidata",
+            "revision": "2553605752",
+            "source_id": "fc110de9-c20b-44c5-b954-016db55935f6",
+            "attribution": {
+              "url": "https://www.wikidata.org/wiki/Q1741",
+              "title": "Vienna",
+              "credit": "Wikidata contributors",
+              "modified": false
+            },
+            "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+          },
+          {
+            "url": "https://en.wikipedia.org/w/index.php?title=Vienna&oldid=1381212181",
+            "licence": "CC-BY-SA-4.0",
+            "provider": "wikipedia",
+            "revision": "1381212181",
+            "source_id": "e751b994-3e48-4927-8d55-574ae1bf9839",
+            "attribution": {
+              "title": "Vienna",
+              "credit": "Wikipedia contributors",
+              "modified": true,
+              "history_url": "https://en.wikipedia.org/w/index.php?curid=55866&action=history",
+              "modification": "Plain-text lead excerpt, shortened and chunked",
+              "revision_url": "https://en.wikipedia.org/w/index.php?title=Vienna&oldid=1381212181"
+            },
+            "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+          }
+        ]
+      }
+    },
+    {
+      "id": "q32",
+      "split": "held_out",
+      "kind": "destination",
+      "request": {
+        "query": "Bohemian capital Romanesque Gothic Renaissance Baroque"
+      },
+      "relevance": {
+        "Q1085": 3
+      },
+      "rationale": "Prague architecture and historical identity.",
+      "judged_sources": {
+        "Q1085": [
+          {
+            "url": "https://www.wikidata.org/wiki/Special:EntityData/Q1085.json?revision=2553308770",
+            "licence": "CC0-1.0",
+            "provider": "wikidata",
+            "revision": "2553308770",
+            "source_id": "488a5395-f7d0-4351-a467-006934cfdf1c",
+            "attribution": {
+              "url": "https://www.wikidata.org/wiki/Q1085",
+              "title": "Prague",
+              "credit": "Wikidata contributors",
+              "modified": false
+            },
+            "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+          },
+          {
+            "url": "https://en.wikipedia.org/w/index.php?title=Prague&oldid=1381690294",
+            "licence": "CC-BY-SA-4.0",
+            "provider": "wikipedia",
+            "revision": "1381690294",
+            "source_id": "05e26614-3961-4e18-b64e-e6231a94b5f8",
+            "attribution": {
+              "title": "Prague",
+              "credit": "Wikipedia contributors",
+              "modified": true,
+              "history_url": "https://en.wikipedia.org/w/index.php?curid=23844&action=history",
+              "modification": "Plain-text lead excerpt, shortened and chunked",
+              "revision_url": "https://en.wikipedia.org/w/index.php?title=Prague&oldid=1381690294"
+            },
+            "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+          }
+        ]
+      }
+    },
+    {
+      "id": "q33",
+      "split": "tuning",
+      "kind": "destination",
+      "request": {
+        "query": "Bavarian capital near the Alps"
+      },
+      "relevance": {
+        "Q1726": 3
+      },
+      "rationale": "Munich, not Berlin.",
+      "judged_sources": {
+        "Q1726": [
+          {
+            "url": "https://www.wikidata.org/wiki/Special:EntityData/Q1726.json?revision=2559522549",
+            "licence": "CC0-1.0",
+            "provider": "wikidata",
+            "revision": "2559522549",
+            "source_id": "6d312cc1-bb01-418c-9ada-c9afb22756e7",
+            "attribution": {
+              "url": "https://www.wikidata.org/wiki/Q1726",
+              "title": "Munich",
+              "credit": "Wikidata contributors",
+              "modified": false
+            },
+            "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+          },
+          {
+            "url": "https://en.wikipedia.org/w/index.php?title=Munich&oldid=1380881447",
+            "licence": "CC-BY-SA-4.0",
+            "provider": "wikipedia",
+            "revision": "1380881447",
+            "source_id": "0b4c3d02-3016-4269-a6c1-fde54aef6aee",
+            "attribution": {
+              "title": "Munich",
+              "credit": "Wikipedia contributors",
+              "modified": true,
+              "history_url": "https://en.wikipedia.org/w/index.php?curid=19058&action=history",
+              "modification": "Plain-text lead excerpt, shortened and chunked",
+              "revision_url": "https://en.wikipedia.org/w/index.php?title=Munich&oldid=1380881447"
+            },
+            "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+          }
+        ]
+      }
+    },
+    {
+      "id": "q34",
+      "split": "held_out",
+      "kind": "destination",
+      "request": {
+        "query": "Polish capital on the Vistula",
+        "country_codes": [
+          "PL"
+        ]
+      },
+      "relevance": {
+        "Q270": 3
+      },
+      "rationale": "Warsaw source identity and river.",
+      "judged_sources": {
+        "Q270": [
+          {
+            "url": "https://www.wikidata.org/wiki/Special:EntityData/Q270.json?revision=2548859567",
+            "licence": "CC0-1.0",
+            "provider": "wikidata",
+            "revision": "2548859567",
+            "source_id": "9e184377-e59c-4a55-a3cb-66ee83f2d822",
+            "attribution": {
+              "url": "https://www.wikidata.org/wiki/Q270",
+              "title": "Warsaw",
+              "credit": "Wikidata contributors",
+              "modified": false
+            },
+            "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+          },
+          {
+            "url": "https://en.wikipedia.org/w/index.php?title=Warsaw&oldid=1381316119",
+            "licence": "CC-BY-SA-4.0",
+            "provider": "wikipedia",
+            "revision": "1381316119",
+            "source_id": "02db1c4d-e58b-479d-9ba4-9f8d1a9065e4",
+            "attribution": {
+              "title": "Warsaw",
+              "credit": "Wikipedia contributors",
+              "modified": true,
+              "history_url": "https://en.wikipedia.org/w/index.php?curid=32908&action=history",
+              "modification": "Plain-text lead excerpt, shortened and chunked",
+              "revision_url": "https://en.wikipedia.org/w/index.php?title=Warsaw&oldid=1381316119"
+            },
+            "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+          }
+        ]
+      }
+    },
+    {
+      "id": "q35",
+      "split": "tuning",
+      "kind": "destination",
+      "request": {
+        "query": "capital of Georgia on the Silk Road"
+      },
+      "relevance": {
+        "Q994": 3
+      },
+      "rationale": "Tbilisi historical crossroads.",
+      "judged_sources": {
+        "Q994": [
+          {
+            "url": "https://www.wikidata.org/wiki/Special:EntityData/Q994.json?revision=2556237580",
+            "licence": "CC0-1.0",
+            "provider": "wikidata",
+            "revision": "2556237580",
+            "source_id": "1596816c-8476-4ee1-a2a2-dfe361b4f876",
+            "attribution": {
+              "url": "https://www.wikidata.org/wiki/Q994",
+              "title": "Tbilisi",
+              "credit": "Wikidata contributors",
+              "modified": false
+            },
+            "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+          },
+          {
+            "url": "https://en.wikipedia.org/w/index.php?title=Tbilisi&oldid=1380782114",
+            "licence": "CC-BY-SA-4.0",
+            "provider": "wikipedia",
+            "revision": "1380782114",
+            "source_id": "2bff8ecc-b437-4e6d-86ba-b22f0a781d86",
+            "attribution": {
+              "title": "Tbilisi",
+              "credit": "Wikipedia contributors",
+              "modified": true,
+              "history_url": "https://en.wikipedia.org/w/index.php?curid=42298&action=history",
+              "modification": "Plain-text lead excerpt, shortened and chunked",
+              "revision_url": "https://en.wikipedia.org/w/index.php?title=Tbilisi&oldid=1380782114"
+            },
+            "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+          }
+        ]
+      }
+    },
+    {
+      "id": "q36",
+      "split": "held_out",
+      "kind": "destination",
+      "request": {
+        "query": "Lombardy Renaissance and fashion",
+        "country_codes": [
+          "IT"
+        ]
+      },
+      "relevance": {
+        "Q490": 3
+      },
+      "rationale": "Milan regional and cultural role.",
+      "judged_sources": {
+        "Q490": [
+          {
+            "url": "https://www.wikidata.org/wiki/Special:EntityData/Q490.json?revision=2555087999",
+            "licence": "CC0-1.0",
+            "provider": "wikidata",
+            "revision": "2555087999",
+            "source_id": "0018e586-5c85-4f65-90fd-2a15b4885a58",
+            "attribution": {
+              "url": "https://www.wikidata.org/wiki/Q490",
+              "title": "Milan",
+              "credit": "Wikidata contributors",
+              "modified": false
+            },
+            "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+          },
+          {
+            "url": "https://en.wikipedia.org/w/index.php?title=Milan&oldid=1381141252",
+            "licence": "CC-BY-SA-4.0",
+            "provider": "wikipedia",
+            "revision": "1381141252",
+            "source_id": "64b3d837-7b9c-499d-a669-ec75f9eda247",
+            "attribution": {
+              "title": "Milan",
+              "credit": "Wikipedia contributors",
+              "modified": true,
+              "history_url": "https://en.wikipedia.org/w/index.php?curid=36511&action=history",
+              "modification": "Plain-text lead excerpt, shortened and chunked",
+              "revision_url": "https://en.wikipedia.org/w/index.php?title=Milan&oldid=1381141252"
+            },
+            "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+          }
+        ]
+      }
+    },
+    {
+      "id": "q37",
+      "split": "tuning",
+      "kind": "destination",
+      "request": {
+        "query": "German capital on the Spree"
+      },
+      "relevance": {
+        "Q64": 3
+      },
+      "rationale": "Berlin, not Hamburg/Munich.",
+      "judged_sources": {
+        "Q64": [
+          {
+            "url": "https://www.wikidata.org/wiki/Special:EntityData/Q64.json?revision=2559997546",
+            "licence": "CC0-1.0",
+            "provider": "wikidata",
+            "revision": "2559997546",
+            "source_id": "85410613-1e37-43bb-9a60-95149ba49e1c",
+            "attribution": {
+              "url": "https://www.wikidata.org/wiki/Q64",
+              "title": "Berlin",
+              "credit": "Wikidata contributors",
+              "modified": false
+            },
+            "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+          },
+          {
+            "url": "https://en.wikipedia.org/w/index.php?title=Berlin&oldid=1380979968",
+            "licence": "CC-BY-SA-4.0",
+            "provider": "wikipedia",
+            "revision": "1380979968",
+            "source_id": "f73bda3e-e86b-40f4-847d-16e93dc77a62",
+            "attribution": {
+              "title": "Berlin",
+              "credit": "Wikipedia contributors",
+              "modified": true,
+              "history_url": "https://en.wikipedia.org/w/index.php?curid=3354&action=history",
+              "modification": "Plain-text lead excerpt, shortened and chunked",
+              "revision_url": "https://en.wikipedia.org/w/index.php?title=Berlin&oldid=1380979968"
+            },
+            "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+          }
+        ]
+      }
+    },
+    {
+      "id": "q38",
+      "split": "held_out",
+      "kind": "destination",
+      "request": {
+        "query": "Hanseatic port on the Elbe"
+      },
+      "relevance": {
+        "Q1055": 3
+      },
+      "rationale": "Hamburg maritime and political history.",
+      "judged_sources": {
+        "Q1055": [
+          {
+            "url": "https://www.wikidata.org/wiki/Special:EntityData/Q1055.json?revision=2554347491",
+            "licence": "CC0-1.0",
+            "provider": "wikidata",
+            "revision": "2554347491",
+            "source_id": "f4582c6d-08ab-4dbd-a929-76b9de6255d9",
+            "attribution": {
+              "url": "https://www.wikidata.org/wiki/Q1055",
+              "title": "Hamburg",
+              "credit": "Wikidata contributors",
+              "modified": false
+            },
+            "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+          },
+          {
+            "url": "https://en.wikipedia.org/w/index.php?title=Hamburg&oldid=1380589269",
+            "licence": "CC-BY-SA-4.0",
+            "provider": "wikipedia",
+            "revision": "1380589269",
+            "source_id": "0f33ec9c-81bf-4937-98da-55a80a820bc3",
+            "attribution": {
+              "title": "Hamburg",
+              "credit": "Wikipedia contributors",
+              "modified": true,
+              "history_url": "https://en.wikipedia.org/w/index.php?curid=13467&action=history",
+              "modification": "Plain-text lead excerpt, shortened and chunked",
+              "revision_url": "https://en.wikipedia.org/w/index.php?title=Hamburg&oldid=1380589269"
+            },
+            "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+          }
+        ]
+      }
+    },
+    {
+      "id": "q39",
+      "split": "tuning",
+      "kind": "destination",
+      "request": {
+        "query": "Roman settlement Londinium on the Thames",
+        "coverage": "discovery_only"
+      },
+      "relevance": {
+        "Q84": 3
+      },
+      "rationale": "London classical origin.",
+      "judged_sources": {
+        "Q84": [
+          {
+            "url": "https://www.wikidata.org/wiki/Special:EntityData/Q84.json?revision=2559997710",
+            "licence": "CC0-1.0",
+            "provider": "wikidata",
+            "revision": "2559997710",
+            "source_id": "f815afca-29ac-40e6-98b6-333e48ffc71f",
+            "attribution": {
+              "url": "https://www.wikidata.org/wiki/Q84",
+              "title": "London",
+              "credit": "Wikidata contributors",
+              "modified": false
+            },
+            "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+          },
+          {
+            "url": "https://en.wikipedia.org/w/index.php?title=London&oldid=1380376853",
+            "licence": "CC-BY-SA-4.0",
+            "provider": "wikipedia",
+            "revision": "1380376853",
+            "source_id": "b15ae1fd-3b03-4be2-8826-b3b18bb7a97d",
+            "attribution": {
+              "title": "London",
+              "credit": "Wikipedia contributors",
+              "modified": true,
+              "history_url": "https://en.wikipedia.org/w/index.php?curid=17867&action=history",
+              "modification": "Plain-text lead excerpt, shortened and chunked",
+              "revision_url": "https://en.wikipedia.org/w/index.php?title=London&oldid=1380376853"
+            },
+            "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+          }
+        ]
+      }
+    },
+    {
+      "id": "q40",
+      "split": "held_out",
+      "kind": "destination",
+      "request": {
+        "query": "Romanian capital nicknamed Paris of the East"
+      },
+      "relevance": {
+        "Q19660": 3
+      },
+      "rationale": "Bucharest architectural nickname.",
+      "judged_sources": {
+        "Q19660": [
+          {
+            "url": "https://www.wikidata.org/wiki/Special:EntityData/Q19660.json?revision=2560160061",
+            "licence": "CC0-1.0",
+            "provider": "wikidata",
+            "revision": "2560160061",
+            "source_id": "32f111a0-b431-4b5f-8a63-a1b4f56b2800",
+            "attribution": {
+              "url": "https://www.wikidata.org/wiki/Q19660",
+              "title": "Bucharest",
+              "credit": "Wikidata contributors",
+              "modified": false
+            },
+            "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+          },
+          {
+            "url": "https://en.wikipedia.org/w/index.php?title=Bucharest&oldid=1381584656",
+            "licence": "CC-BY-SA-4.0",
+            "provider": "wikipedia",
+            "revision": "1381584656",
+            "source_id": "cc590c29-061f-47ab-b759-865fdb3b66a4",
+            "attribution": {
+              "title": "Bucharest",
+              "credit": "Wikipedia contributors",
+              "modified": true,
+              "history_url": "https://en.wikipedia.org/w/index.php?curid=36877&action=history",
+              "modification": "Plain-text lead excerpt, shortened and chunked",
+              "revision_url": "https://en.wikipedia.org/w/index.php?title=Bucharest&oldid=1381584656"
+            },
+            "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+          }
+        ]
+      }
+    }
+  ]
+}

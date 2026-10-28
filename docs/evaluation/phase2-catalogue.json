@@ -1,0 +1,1107 @@
+{
+  "schema": "phase2-acceptance-v1",
+  "verified_on": "2026-10-24",
+  "catalogue": {
+    "places": 422,
+    "destinations": 20,
+    "categories": {
+      "museum": 86,
+      "church": 80,
+      "park": 66,
+      "monument": 62,
+      "castle": 6,
+      "neighborhood": 30,
+      "archaeological_site": 12,
+      "historic_building": 80
+    },
+    "minimum_count_gate": true,
+    "bounded_categories": [
+      "museum",
+      "church",
+      "park",
+      "monument",
+      "archaeological_site",
+      "historic_building"
+    ],
+    "discovery_complete": false
+  },
+  "quality_review": {
+    "status": "passed",
+    "passed": 27,
+    "total": 30,
+    "threshold": 24,
+    "method": "Assistant qualitative review of stored source revisions, separate from publication heuristic",
+    "annotations": "../PHASE_2_QUALITY_REVIEW.md",
+    "failed_qids": [
+      "Q1013528",
+      "Q106578123",
+      "Q109370870"
+    ]
+  },
+  "quality_sample": [
+    {
+      "qid": "Q1013528",
+      "text": "Brentford at the start of the 21st century attracted regeneration of its little-used warehouse premises and docks including the remodelling of the waterfront to provide more economically active shops, townhouses and apartments, some of which comprise Brentford Dock. A 19th- and 20th-century mixed social and private housing locality, New Brentford is contiguous with the Osterley neighbourhood of Isleworth and Syon Park and the Great West Road which has most of the largest business premises.\nBrentford town in west London, England Brentford is a suburban town in West London, England and part of the London Borough of Hounslow. It lies at the confluence of the River Brent and the Thames, 8 miles (13 km) west of Charing Cross. Brentford's economy features diverse company headquarter buildings which mark the start of the M4 corridor; the town has two railway stations and Boston Manor Underground station is on its northwest border with Hanwell. Brentford has a convenience shopping and dining venue grid of streets at its centre.",
+      "sources": [
+        {
+          "url": "https://www.wikidata.org/wiki/Special:EntityData/Q1013528.json?revision=2540303473",
+          "licence": "CC0-1.0",
+          "provider": "wikidata",
+          "revision": "2540303473",
+          "source_id": "0d9588c6-0a78-4b24-bfdf-fff50e46476c",
+          "attribution": {
+            "url": "https://www.wikidata.org/wiki/Q1013528",
+            "title": "Brentford",
+            "credit": "Wikidata contributors",
+            "modified": false
+          },
+          "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+        },
+        {
+          "url": "https://en.wikipedia.org/w/index.php?title=Brentford&oldid=1381048347",
+          "licence": "CC-BY-SA-4.0",
+          "provider": "wikipedia",
+          "revision": "1381048347",
+          "source_id": "c6bbf96b-eb12-4fe1-a3ee-9296d144082f",
+          "attribution": {
+            "title": "Brentford",
+            "credit": "Wikipedia contributors",
+            "modified": true,
+            "history_url": "https://en.wikipedia.org/w/index.php?curid=93899&action=history",
+            "modification": "Plain-text lead excerpt, shortened and chunked",
+            "revision_url": "https://en.wikipedia.org/w/index.php?title=Brentford&oldid=1381048347"
+          },
+          "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+        }
+      ]
+    },
+    {
+      "qid": "Q1016629",
+      "text": "It is now the home to the Royal Academy, the Geological Society of London, the Linnean Society of London, the Royal Astronomical Society, the Society of Antiquaries of London and the Royal Society of Chemistry. Streets developed in the estate include Cork Street, now a centre for art galleries, and Savile Row, renowned for traditional (especially bespoke) gentleman's tailoring. The area has been known for its tailors since it was developed. Beau Brummell (1778–1840), who introduced the flamboyant form of gentleman's fashion in Regency London that became known as dandyism, patronised tailors in the area.\nBurlington Estate area in Mayfair, in the West End of London, England The Burlington Estate is an area in Mayfair to the north of Piccadilly in the West End of London, England. It was developed in the 18th century and owned by the Anglo-Irish Boyle dynasty, Earls of Burlington, in particular Richard, 3rd Earl of Burlington and 4th Earl of Cork (1694–1753). Burlington House, which is on Piccadilly, was the estate's main house.",
+      "sources": [
+        {
+          "url": "https://www.wikidata.org/wiki/Special:EntityData/Q1016629.json?revision=2245685753",
+          "licence": "CC0-1.0",
+          "provider": "wikidata",
+          "revision": "2245685753",
+          "source_id": "1a37f38d-f6e7-4cca-afa0-b9d6a2c5ca5b",
+          "attribution": {
+            "url": "https://www.wikidata.org/wiki/Q1016629",
+            "title": "Burlington Estate",
+            "credit": "Wikidata contributors",
+            "modified": false
+          },
+          "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+        },
+        {
+          "url": "https://en.wikipedia.org/w/index.php?title=Burlington%20Estate&oldid=1273789196",
+          "licence": "CC-BY-SA-4.0",
+          "provider": "wikipedia",
+          "revision": "1273789196",
+          "source_id": "ebf89b65-8003-4013-82e1-421756db00d0",
+          "attribution": {
+            "title": "Burlington Estate",
+            "credit": "Wikipedia contributors",
+            "modified": true,
+            "history_url": "https://en.wikipedia.org/w/index.php?curid=13328574&action=history",
+            "modification": "Plain-text lead excerpt, shortened and chunked",
+            "revision_url": "https://en.wikipedia.org/w/index.php?title=Burlington%20Estate&oldid=1273789196"
+          },
+          "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+        }
+      ]
+    },
+    {
+      "qid": "Q1017532",
+      "text": "It is surrounded by Teddington, Hampton, Hampton Hill and Hampton Wick and is mainly within the post towns of Hampton and Teddington, those of East Molesey and Kingston upon Thames taking the remainder. In September 2014, most of it was designated a biological Site of Special Scientific Interest together with Hampton Court Park and Hampton Court Golf Course as Bushy Park and Home Park SSSI. The park is listed at Grade I on the Register of Historic Parks and Gardens.\nBushy Park Royal Park of London Bushy Park in the London Borough of Richmond upon Thames is the second largest of London's Royal Parks, at 445 hectares (1,100 acres) in area, after Richmond Park. The park, most of which is open to the public, is immediately north of Hampton Court Palace and Hampton Court Park and is a few minutes' walk from the west side of Kingston Bridge.",
+      "sources": [
+        {
+          "url": "https://www.wikidata.org/wiki/Special:EntityData/Q1017532.json?revision=2522509899",
+          "licence": "CC0-1.0",
+          "provider": "wikidata",
+          "revision": "2522509899",
+          "source_id": "5f137f29-66d5-4073-97bd-99d4ea644435",
+          "attribution": {
+            "url": "https://www.wikidata.org/wiki/Q1017532",
+            "title": "Bushy Park",
+            "credit": "Wikidata contributors",
+            "modified": false
+          },
+          "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+        },
+        {
+          "url": "https://en.wikipedia.org/w/index.php?title=Bushy%20Park&oldid=1375983470",
+          "licence": "CC-BY-SA-4.0",
+          "provider": "wikipedia",
+          "revision": "1375983470",
+          "source_id": "0cda1b8c-b766-4160-90dd-bfddd12e1333",
+          "attribution": {
+            "title": "Bushy Park",
+            "credit": "Wikipedia contributors",
+            "modified": true,
+            "history_url": "https://en.wikipedia.org/w/index.php?curid=391850&action=history",
+            "modification": "Plain-text lead excerpt, shortened and chunked",
+            "revision_url": "https://en.wikipedia.org/w/index.php?title=Bushy%20Park&oldid=1375983470"
+          },
+          "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+        }
+      ]
+    },
+    {
+      "qid": "Q1024854",
+      "text": "They became fully operational on 27 August 1939, one week before Britain declared war on Germany. The War Rooms remained in operation throughout the Second World War, before being abandoned in August 1945 after the surrender of Japan. After the war, the historic value of the Cabinet War Rooms was recognised. Their preservation became the responsibility of the Ministry of Works and later the Department for the Environment, during which time very limited numbers of the public were able to visit by appointment.\nIn the early 1980s, the Imperial War Museum was asked to take over the administration of the site, and the Cabinet War Rooms were opened to the public in April 1984.\nChurchill War Rooms museum in London Subject: Winston Churchill Inception: 1984 The Churchill War Rooms is a museum in London and one of the five branches of the Imperial War Museum. The museum comprises the Cabinet War Rooms, a historic underground complex that housed a British government command centre throughout the Second World War, and the Churchill Museum, a biographical museum exploring the life of British statesman Winston Churchill. Construction of the Cabinet War Rooms, located beneath the Treasury building in the Whitehall area of Westminster, began in 1938.",
+      "sources": [
+        {
+          "url": "https://www.wikidata.org/wiki/Special:EntityData/Q1024854.json?revision=2549918298",
+          "licence": "CC0-1.0",
+          "provider": "wikidata",
+          "revision": "2549918298",
+          "source_id": "562e9fe1-cae0-448d-b9dc-3004dd6922a9",
+          "attribution": {
+            "url": "https://www.wikidata.org/wiki/Q1024854",
+            "title": "Churchill War Rooms",
+            "credit": "Wikidata contributors",
+            "modified": false
+          },
+          "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+        },
+        {
+          "url": "https://en.wikipedia.org/w/index.php?title=Churchill%20War%20Rooms&oldid=1379393201",
+          "licence": "CC-BY-SA-4.0",
+          "provider": "wikipedia",
+          "revision": "1379393201",
+          "source_id": "871b7603-b66d-4c76-bb6f-650b47611364",
+          "attribution": {
+            "title": "Churchill War Rooms",
+            "credit": "Wikipedia contributors",
+            "modified": true,
+            "history_url": "https://en.wikipedia.org/w/index.php?curid=1722436&action=history",
+            "modification": "Plain-text lead excerpt, shortened and chunked",
+            "revision_url": "https://en.wikipedia.org/w/index.php?title=Churchill%20War%20Rooms&oldid=1379393201"
+          },
+          "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+        }
+      ]
+    },
+    {
+      "qid": "Q1026917",
+      "text": "St George's Cathedral church in Albany Street, St Pancras, in the London Borough of Camden Architecture: Neoclassical architecture Christ Church Albany Street is a former church building in Albany Street, St Pancras, in the London Borough of Camden. Built to the designs of James Pennethorne, it was consecrated as an Anglican place of worship called Christ Church in 1837. It was an Antiochian Orthodox cathedral from 1989 to 2023 as St George's Cathedral.",
+      "sources": [
+        {
+          "url": "https://www.wikidata.org/wiki/Special:EntityData/Q1026917.json?revision=2550668791",
+          "licence": "CC0-1.0",
+          "provider": "wikidata",
+          "revision": "2550668791",
+          "source_id": "c45b3ec5-1c5b-434f-babe-c673ed3c5a87",
+          "attribution": {
+            "url": "https://www.wikidata.org/wiki/Q1026917",
+            "title": "St George's Cathedral",
+            "credit": "Wikidata contributors",
+            "modified": false
+          },
+          "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+        },
+        {
+          "url": "https://en.wikipedia.org/w/index.php?title=Christ%20Church%2C%20Albany%20Street&oldid=1361373574",
+          "licence": "CC-BY-SA-4.0",
+          "provider": "wikipedia",
+          "revision": "1361373574",
+          "source_id": "0b36caf8-685a-4247-be3f-5203c6c38d29",
+          "attribution": {
+            "title": "Christ Church, Albany Street",
+            "credit": "Wikipedia contributors",
+            "modified": true,
+            "history_url": "https://en.wikipedia.org/w/index.php?curid=7196189&action=history",
+            "modification": "Plain-text lead excerpt, shortened and chunked",
+            "revision_url": "https://en.wikipedia.org/w/index.php?title=Christ%20Church%2C%20Albany%20Street&oldid=1361373574"
+          },
+          "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+        }
+      ]
+    },
+    {
+      "qid": "Q1031925",
+      "text": "Dover House building Architecture: Georgian architecture Dover House is a Grade I-listed mansion in Whitehall, and the London headquarters of the Scotland Office. The building also houses the Office of the Advocate General for Scotland and the Independent Commission for Aid Impact.",
+      "sources": [
+        {
+          "url": "https://www.wikidata.org/wiki/Special:EntityData/Q1031925.json?revision=2472523422",
+          "licence": "CC0-1.0",
+          "provider": "wikidata",
+          "revision": "2472523422",
+          "source_id": "d240cd8a-aa5f-4b2e-84e6-fd3beab6baf8",
+          "attribution": {
+            "url": "https://www.wikidata.org/wiki/Q1031925",
+            "title": "Dover House",
+            "credit": "Wikidata contributors",
+            "modified": false
+          },
+          "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+        },
+        {
+          "url": "https://en.wikipedia.org/w/index.php?title=Dover%20House&oldid=1359972608",
+          "licence": "CC-BY-SA-4.0",
+          "provider": "wikipedia",
+          "revision": "1359972608",
+          "source_id": "d8cb3798-0246-42bc-883a-e4bdc627f312",
+          "attribution": {
+            "title": "Dover House",
+            "credit": "Wikipedia contributors",
+            "modified": true,
+            "history_url": "https://en.wikipedia.org/w/index.php?curid=2734485&action=history",
+            "modification": "Plain-text lead excerpt, shortened and chunked",
+            "revision_url": "https://en.wikipedia.org/w/index.php?title=Dover%20House&oldid=1359972608"
+          },
+          "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+        }
+      ]
+    },
+    {
+      "qid": "Q104627885",
+      "text": "Hanover Chapel building in Regent Street, London, UK Inception: 1825 Hanover Chapel was a church in Regent Street, London. It was built in 1825, and was demolished in 1896.",
+      "sources": [
+        {
+          "url": "https://www.wikidata.org/wiki/Special:EntityData/Q104627885.json?revision=2201260918",
+          "licence": "CC0-1.0",
+          "provider": "wikidata",
+          "revision": "2201260918",
+          "source_id": "ef657417-1250-4ed8-b5dc-ffbe112a593d",
+          "attribution": {
+            "url": "https://www.wikidata.org/wiki/Q104627885",
+            "title": "Hanover Chapel",
+            "credit": "Wikidata contributors",
+            "modified": false
+          },
+          "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+        },
+        {
+          "url": "https://en.wikipedia.org/w/index.php?title=Hanover%20Chapel%2C%20Regent%20Street&oldid=1353351344",
+          "licence": "CC-BY-SA-4.0",
+          "provider": "wikipedia",
+          "revision": "1353351344",
+          "source_id": "903cd526-224d-4d8d-9a52-b56d4fd942f8",
+          "attribution": {
+            "title": "Hanover Chapel, Regent Street",
+            "credit": "Wikipedia contributors",
+            "modified": true,
+            "history_url": "https://en.wikipedia.org/w/index.php?curid=66265150&action=history",
+            "modification": "Plain-text lead excerpt, shortened and chunked",
+            "revision_url": "https://en.wikipedia.org/w/index.php?title=Hanover%20Chapel%2C%20Regent%20Street&oldid=1353351344"
+          },
+          "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+        }
+      ]
+    },
+    {
+      "qid": "Q104835340",
+      "text": "The house's grounds were leased for a London County Council Open Air School from 1908 and in 1928 the LCC purchased part of the grounds for public open space, which became Shrewsbury Park. Just outside the park is the Shrewsbury Barrow or tumulus, the remains of a Bronze Age burial mound. During World War II the park was the site of a barrage balloon, part of the Air Ministry's Field Scheme Nosecap for the defence of London; during the Battle of Britain it was manned by 901 County of London Barrage Balloon Squadron, based at nearby RAF Kidbrooke.\nParts of the park are designated as conservation areas. The Green Chain Walk passes through the park. Shrewsbury Park includes meadows and areas of woodland, and is popular with dog walkers and joggers.\nShrewsbury Park public park in London, England Shrewsbury Park is a public park situated on Shooter's Hill, south of Woolwich, in the Royal Borough of Greenwich in south east London. The park is east of Plum Lane, and north of the Shooter's Hill golf course. It takes its name from the earls of Shrewsbury; the land was formerly part of the Shrewsbury estates, and Shrewsbury House (a library and community centre built in 1923 - replacing an earlier mansion built by the 15th Earl) is nearby.",
+      "sources": [
+        {
+          "url": "https://www.wikidata.org/wiki/Special:EntityData/Q104835340.json?revision=2492299910",
+          "licence": "CC0-1.0",
+          "provider": "wikidata",
+          "revision": "2492299910",
+          "source_id": "58cd288f-5d3a-4eae-8a61-9073acc9c778",
+          "attribution": {
+            "url": "https://www.wikidata.org/wiki/Q104835340",
+            "title": "Shrewsbury Park",
+            "credit": "Wikidata contributors",
+            "modified": false
+          },
+          "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+        },
+        {
+          "url": "https://en.wikipedia.org/w/index.php?title=Shrewsbury%20Park&oldid=1362623729",
+          "licence": "CC-BY-SA-4.0",
+          "provider": "wikipedia",
+          "revision": "1362623729",
+          "source_id": "200b3aad-ce43-48d9-851a-fee0f7bea158",
+          "attribution": {
+            "title": "Shrewsbury Park",
+            "credit": "Wikipedia contributors",
+            "modified": true,
+            "history_url": "https://en.wikipedia.org/w/index.php?curid=66164723&action=history",
+            "modification": "Plain-text lead excerpt, shortened and chunked",
+            "revision_url": "https://en.wikipedia.org/w/index.php?title=Shrewsbury%20Park&oldid=1362623729"
+          },
+          "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+        }
+      ]
+    },
+    {
+      "qid": "Q104841834",
+      "text": "In February 1918 the Common was the site of the murder of Nellie Grace ('Peggy') Trew, a clerk at Woolwich Arsenal returning from changing a book at Plumstead Library - it became known as the \"Badge and Button Murder\" after an overcoat button and an imitation Gordon Highlanders or Leicestershire Regiment cap or collar badge which were key pieces of prosecution evidence and remain in the Crime Museum at Scotland Yard.\nEltham Common Place in south east London Eltham Common is a park and area of common land in the Royal Borough of Greenwich in south-east London. Forming an approximate triangle between Well Hall Road and Shooter's Hill, it is part of a larger continuous area of woodland and parkland on the south side of Shooter's Hill: other parts are Jack Wood, Castle Wood, Oxleas Meadows, Falconwood Field, Oxleas Wood and Eltham Park North.\nRAMC-veteran David Greenwood was found guilty and sentenced to death, but this was commuted to penal servitude for life on 31 May 1918, the eve of his execution - he was released in 1933.\nTogether with the nearby woodlands in Shooter's Hill, it was once infamous for robbers and highwaymen - they would charge 'protection money' for safe passage even though a gibbet was once sited on the Common's north-west corner as a deterrent.",
+      "sources": [
+        {
+          "url": "https://www.wikidata.org/wiki/Special:EntityData/Q104841834.json?revision=2282888393",
+          "licence": "CC0-1.0",
+          "provider": "wikidata",
+          "revision": "2282888393",
+          "source_id": "b3709f83-8e8f-4d6d-9fae-c3d0f24b1995",
+          "attribution": {
+            "url": "https://www.wikidata.org/wiki/Q104841834",
+            "title": "Eltham Common",
+            "credit": "Wikidata contributors",
+            "modified": false
+          },
+          "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+        },
+        {
+          "url": "https://en.wikipedia.org/w/index.php?title=Eltham%20Common&oldid=1355279524",
+          "licence": "CC-BY-SA-4.0",
+          "provider": "wikipedia",
+          "revision": "1355279524",
+          "source_id": "d52f1d81-49a0-492e-89f7-15ad654411f2",
+          "attribution": {
+            "title": "Eltham Common",
+            "credit": "Wikipedia contributors",
+            "modified": true,
+            "history_url": "https://en.wikipedia.org/w/index.php?curid=38408899&action=history",
+            "modification": "Plain-text lead excerpt, shortened and chunked",
+            "revision_url": "https://en.wikipedia.org/w/index.php?title=Eltham%20Common&oldid=1355279524"
+          },
+          "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+        }
+      ]
+    },
+    {
+      "qid": "Q104854327",
+      "text": "East End Women's Museum women's Museum in London Barking, United Kingdom East End Women's Museum (EEWM) is a virtual, pop-up museum and the only dedicated women's museum in England. It was established in 2015 as a positive protest to a \"Jack the Ripper Museum\" in Cable Street. While the EEWM sought to open a permanent location in Barking town centre in 2023, the museum faced difficulties finalising the lease. The museum continues to have a pop-up museum that hosts temporary exhibitions—both online and in-person—as well as community workshops and educational events.",
+      "sources": [
+        {
+          "url": "https://www.wikidata.org/wiki/Special:EntityData/Q104854327.json?revision=2484643876",
+          "licence": "CC0-1.0",
+          "provider": "wikidata",
+          "revision": "2484643876",
+          "source_id": "28399019-b759-40d9-8999-c47950184f59",
+          "attribution": {
+            "url": "https://www.wikidata.org/wiki/Q104854327",
+            "title": "East End Women's Museum",
+            "credit": "Wikidata contributors",
+            "modified": false
+          },
+          "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+        },
+        {
+          "url": "https://en.wikipedia.org/w/index.php?title=East%20End%20Women%27s%20Museum&oldid=1363486126",
+          "licence": "CC-BY-SA-4.0",
+          "provider": "wikipedia",
+          "revision": "1363486126",
+          "source_id": "da3b01e4-2563-4dbe-859b-80365157f70d",
+          "attribution": {
+            "title": "East End Women's Museum",
+            "credit": "Wikipedia contributors",
+            "modified": true,
+            "history_url": "https://en.wikipedia.org/w/index.php?curid=65198785&action=history",
+            "modification": "Plain-text lead excerpt, shortened and chunked",
+            "revision_url": "https://en.wikipedia.org/w/index.php?title=East%20End%20Women%27s%20Museum&oldid=1363486126"
+          },
+          "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+        }
+      ]
+    },
+    {
+      "qid": "Q104856300",
+      "text": "It has been interpreted as: a defensive fortification in the English Civil War; a burial place for victims of the Great Plague; rubble from the Great Fire of London; and as a laystall (hence it was sometimes called Whitechapel Dunghill). Possibly all of these theories are true to some extent. Whitechapel Mount was physically removed around 1807. Because Londoners widely believed in the \"Great Fire rubble\" theory, the remains were sifted by antique hunters, and some sensational finds were claimed. It survives in its present-day placename Mount Terrace, E1.\nWhitechapel Mount former artificial mound in London Whitechapel Mount was a large artificial mound of disputed origin. A prominent landmark in 18th century London, it stood in the Whitechapel Road beside the newly constructed London Hospital, being not only older, but significantly taller. It was crossed by tracks, served as a scenic viewing-point (and a hiding place for stolen goods), could be ascended by horses and carts, and supported some trees and formal dwelling-houses.",
+      "sources": [
+        {
+          "url": "https://www.wikidata.org/wiki/Special:EntityData/Q104856300.json?revision=2330908618",
+          "licence": "CC0-1.0",
+          "provider": "wikidata",
+          "revision": "2330908618",
+          "source_id": "5a6bc86b-b277-40fa-9dbd-25b93881ae00",
+          "attribution": {
+            "url": "https://www.wikidata.org/wiki/Q104856300",
+            "title": "Whitechapel Mount",
+            "credit": "Wikidata contributors",
+            "modified": false
+          },
+          "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+        },
+        {
+          "url": "https://en.wikipedia.org/w/index.php?title=Whitechapel%20Mount&oldid=1339256053",
+          "licence": "CC-BY-SA-4.0",
+          "provider": "wikipedia",
+          "revision": "1339256053",
+          "source_id": "53fac14d-2ee2-47b7-a336-f99d804fd560",
+          "attribution": {
+            "title": "Whitechapel Mount",
+            "credit": "Wikipedia contributors",
+            "modified": true,
+            "history_url": "https://en.wikipedia.org/w/index.php?curid=65288458&action=history",
+            "modification": "Plain-text lead excerpt, shortened and chunked",
+            "revision_url": "https://en.wikipedia.org/w/index.php?title=Whitechapel%20Mount&oldid=1339256053"
+          },
+          "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+        }
+      ]
+    },
+    {
+      "qid": "Q104867590",
+      "text": "Rush Common open space in Brixton, London, England, UK Rush Common is a linear protected open space and former common land in Brixton, London, England. It was enclosed in 1806 with the sections fronting public highways protected from development as proscribed land. Most of this now forms private gardens and forecourts. In 1821, some of the land was released to build St Matthew's Church. Unauthorised development in the late 18th and early 19th centuries caused the London County Council to seek powers of enforcement which were granted in 1947.\nWith a presumption against building, Lambeth Council now has the power to authorise or prohibit the construction of permanent structures on the proscribed land. Since 1905, sections of the proscribed land have been purchased to provide public open spaces. The first of these was the Tate Library Garden that is now part of Windrush Square. Portions of land adjacent to Brixton Hill are a public park managed by Lambeth Council, including a community orchard and woodland walk.",
+      "sources": [
+        {
+          "url": "https://www.wikidata.org/wiki/Special:EntityData/Q104867590.json?revision=2557605279",
+          "licence": "CC0-1.0",
+          "provider": "wikidata",
+          "revision": "2557605279",
+          "source_id": "cf1db11e-9818-41bd-b902-d37c497c853e",
+          "attribution": {
+            "url": "https://www.wikidata.org/wiki/Q104867590",
+            "title": "Rush Common",
+            "credit": "Wikidata contributors",
+            "modified": false
+          },
+          "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+        },
+        {
+          "url": "https://en.wikipedia.org/w/index.php?title=Rush%20Common&oldid=1380862457",
+          "licence": "CC-BY-SA-4.0",
+          "provider": "wikipedia",
+          "revision": "1380862457",
+          "source_id": "9a15f672-0750-407e-8d2b-eca998f20ac4",
+          "attribution": {
+            "title": "Rush Common",
+            "credit": "Wikipedia contributors",
+            "modified": true,
+            "history_url": "https://en.wikipedia.org/w/index.php?curid=65736250&action=history",
+            "modification": "Plain-text lead excerpt, shortened and chunked",
+            "revision_url": "https://en.wikipedia.org/w/index.php?title=Rush%20Common&oldid=1380862457"
+          },
+          "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+        }
+      ]
+    },
+    {
+      "qid": "Q104876316",
+      "text": "London Blossom Garden memorial garden commemorating the COVID-19 pandemic in London Inception: 2021-05-24 The London Blossom Garden is a memorial garden to honour the victims of the COVID-19 pandemic in London, England, planted near the London Stadium in the London Borough of Newham. The memorial represents the 32 boroughs of London and the City of London by three circles formed of 33 blossom trees. The blossom trees were chosen as the pandemic began in London in March 2020, in the springtime. It was planted by the National Trust and funded by Bloomberg L.P.\nThe Mayor of London, Sadiq Khan, said \"While we continue to battle the virus we are creating a lasting, living memorial to commemorate those who have lost their lives, pay tribute to the amazing work of our key workers and create a space for all Londoners to reflect on the experience of the pandemic\". The memorial is intended to stand as \"a symbol of how Londoners have stood together to help one another\".",
+      "sources": [
+        {
+          "url": "https://www.wikidata.org/wiki/Special:EntityData/Q104876316.json?revision=2538479279",
+          "licence": "CC0-1.0",
+          "provider": "wikidata",
+          "revision": "2538479279",
+          "source_id": "74a7b161-4033-4261-a782-26bab98c796d",
+          "attribution": {
+            "url": "https://www.wikidata.org/wiki/Q104876316",
+            "title": "London Blossom Garden",
+            "credit": "Wikidata contributors",
+            "modified": false
+          },
+          "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+        },
+        {
+          "url": "https://en.wikipedia.org/w/index.php?title=London%20Blossom%20Garden&oldid=1246843494",
+          "licence": "CC-BY-SA-4.0",
+          "provider": "wikipedia",
+          "revision": "1246843494",
+          "source_id": "cc054bf6-0fe2-4126-b63e-bb231059019e",
+          "attribution": {
+            "title": "London Blossom Garden",
+            "credit": "Wikipedia contributors",
+            "modified": true,
+            "history_url": "https://en.wikipedia.org/w/index.php?curid=65962176&action=history",
+            "modification": "Plain-text lead excerpt, shortened and chunked",
+            "revision_url": "https://en.wikipedia.org/w/index.php?title=London%20Blossom%20Garden&oldid=1246843494"
+          },
+          "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+        }
+      ]
+    },
+    {
+      "qid": "Q1050082",
+      "text": "Kew Palace Grade I listed historic house museum in London Borough of Richmond upon Thames, United Kingdom Architecture: Mannerism Inception: 1631 Kew Palace is a British royal palace within the grounds of Kew Gardens on the banks of the River Thames. Originally a large complex, few elements of it survive. Dating to 1631 but built atop the undercroft of an earlier building, the main survivor is known as the Dutch House. Its royal occupation lasted from around 1728 until 1818, with a final short-lived occupation in 1844. The Dutch House is Grade I listed, and open to visitors.\nIt is cared for by an independent charity, Historic Royal Palaces, which receives no funding from the government or the Crown. Alongside the Dutch House is a part of its 18th-century service wing, whilst nearby are a former housekeeper's cottage, brewhouse and kitchen block – most of these buildings are private, though the kitchens are open to the public. These kitchens, the Great Pagoda and Queen Charlotte's Cottage are also run by Historic Royal Palaces.",
+      "sources": [
+        {
+          "url": "https://www.wikidata.org/wiki/Special:EntityData/Q1050082.json?revision=2548758949",
+          "licence": "CC0-1.0",
+          "provider": "wikidata",
+          "revision": "2548758949",
+          "source_id": "6903f4e2-1925-45ef-b670-7ed5d29e4d5b",
+          "attribution": {
+            "url": "https://www.wikidata.org/wiki/Q1050082",
+            "title": "Kew Palace",
+            "credit": "Wikidata contributors",
+            "modified": false
+          },
+          "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+        },
+        {
+          "url": "https://en.wikipedia.org/w/index.php?title=Kew%20Palace&oldid=1365247313",
+          "licence": "CC-BY-SA-4.0",
+          "provider": "wikipedia",
+          "revision": "1365247313",
+          "source_id": "46dc50ab-39d1-4551-a3c6-dd8941925598",
+          "attribution": {
+            "title": "Kew Palace",
+            "credit": "Wikipedia contributors",
+            "modified": true,
+            "history_url": "https://en.wikipedia.org/w/index.php?curid=1328596&action=history",
+            "modification": "Plain-text lead excerpt, shortened and chunked",
+            "revision_url": "https://en.wikipedia.org/w/index.php?title=Kew%20Palace&oldid=1365247313"
+          },
+          "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+        }
+      ]
+    },
+    {
+      "qid": "Q1059945",
+      "text": "Richmond Palace former royal residence in London, England, UK Richmond Palace was a Tudor royal residence on the River Thames in England which stood in the sixteenth and seventeenth centuries. Situated in what was then rural Surrey, it lay upstream and on the opposite bank from the Palace of Westminster, which was located nine miles (14 km) to the north-east. It was erected in about 1501 by Henry VII of England, formerly known as the Earl of Richmond, in honour of which the manor of Sheen had recently been renamed \"Richmond\".\nRichmond Palace therefore replaced Sheen Palace, the latter palace being itself built on the site of an earlier manor house which had been appropriated by Edward I in 1299 and which was subsequently used by his next three direct descendants before it fell into disrepair. In 1500, a year before the construction of the new Richmond Palace began, the name of the town of Sheen, which had grown up around the royal manor, was changed to \"Richmond\" by command of Henry VII. However, both names, Sheen and Richmond, continue to be used.",
+      "sources": [
+        {
+          "url": "https://www.wikidata.org/wiki/Special:EntityData/Q1059945.json?revision=2555533749",
+          "licence": "CC0-1.0",
+          "provider": "wikidata",
+          "revision": "2555533749",
+          "source_id": "f221bce2-0832-4265-b58f-89488cc2b189",
+          "attribution": {
+            "url": "https://www.wikidata.org/wiki/Q1059945",
+            "title": "Richmond Palace",
+            "credit": "Wikidata contributors",
+            "modified": false
+          },
+          "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+        },
+        {
+          "url": "https://en.wikipedia.org/w/index.php?title=Richmond%20Palace&oldid=1374699984",
+          "licence": "CC-BY-SA-4.0",
+          "provider": "wikipedia",
+          "revision": "1374699984",
+          "source_id": "5893699e-6be8-422f-a382-40c16ce1a395",
+          "attribution": {
+            "title": "Richmond Palace",
+            "credit": "Wikipedia contributors",
+            "modified": true,
+            "history_url": "https://en.wikipedia.org/w/index.php?curid=2496276&action=history",
+            "modification": "Plain-text lead excerpt, shortened and chunked",
+            "revision_url": "https://en.wikipedia.org/w/index.php?title=Richmond%20Palace&oldid=1374699984"
+          },
+          "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+        }
+      ]
+    },
+    {
+      "qid": "Q106128633",
+      "text": "O. R. Tambo Recreation Ground park in the London Borough of Haringey O. R. Tambo Recreation Ground, previously known as Albert Road Recreation Ground, is a public park in the London Borough of Haringey. The park is 6.39 hectares (15.8 acres) in size and has many facilities for sports such as tennis, cricket and football. The site is protected by Fields in Trust through a legal \"Deed of Dedication\" safeguarding the future of the space as public recreation land for future generations to enjoy.\nIn February 2021, Haringey council renamed the park in honour of the South African anti-Apartheid activist Oliver Tambo. A memorial to Tambo was first installed in 2009, which included a bust and commemorative garden. This was further extended in 2019 with the installation of a more lifelike statue, and the renaming in 2021.",
+      "sources": [
+        {
+          "url": "https://www.wikidata.org/wiki/Special:EntityData/Q106128633.json?revision=2318737518",
+          "licence": "CC0-1.0",
+          "provider": "wikidata",
+          "revision": "2318737518",
+          "source_id": "f41da15f-4fe2-4cb6-ba30-1c5bc659f41c",
+          "attribution": {
+            "url": "https://www.wikidata.org/wiki/Q106128633",
+            "title": "O. R. Tambo Recreation Ground",
+            "credit": "Wikidata contributors",
+            "modified": false
+          },
+          "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+        },
+        {
+          "url": "https://en.wikipedia.org/w/index.php?title=O.%20R.%20Tambo%20Recreation%20Ground&oldid=1278358905",
+          "licence": "CC-BY-SA-4.0",
+          "provider": "wikipedia",
+          "revision": "1278358905",
+          "source_id": "458f43c6-ac63-4e4a-b351-1f72f2c76c96",
+          "attribution": {
+            "title": "O. R. Tambo Recreation Ground",
+            "credit": "Wikipedia contributors",
+            "modified": true,
+            "history_url": "https://en.wikipedia.org/w/index.php?curid=50231782&action=history",
+            "modification": "Plain-text lead excerpt, shortened and chunked",
+            "revision_url": "https://en.wikipedia.org/w/index.php?title=O.%20R.%20Tambo%20Recreation%20Ground&oldid=1278358905"
+          },
+          "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+        }
+      ]
+    },
+    {
+      "qid": "Q106509908",
+      "text": "In June 2025, The National Covid Memorial Wall became a registered charity with the Charity Commission for England and Wales.\nNational Covid Memorial Wall mural in London, Greater London, England Inception: 2021-03 The National Covid Memorial Wall in London is a public memorial painted by volunteers to commemorate victims of the COVID-19 pandemic in the United Kingdom. Started in March 2021 and stretching more than one-third of a mile (540 metres) along the South Bank of the River Thames, opposite the Palace of Westminster, the memorial consists of over 250,000 red hearts, one for each person in the United Kingdom who died with COVID-19 on their death certificate.",
+      "sources": [
+        {
+          "url": "https://www.wikidata.org/wiki/Special:EntityData/Q106509908.json?revision=2552953865",
+          "licence": "CC0-1.0",
+          "provider": "wikidata",
+          "revision": "2552953865",
+          "source_id": "9796212d-4eed-474f-96d5-ec6099da5732",
+          "attribution": {
+            "url": "https://www.wikidata.org/wiki/Q106509908",
+            "title": "National Covid Memorial Wall",
+            "credit": "Wikidata contributors",
+            "modified": false
+          },
+          "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+        },
+        {
+          "url": "https://en.wikipedia.org/w/index.php?title=National%20Covid%20Memorial%20Wall&oldid=1361315044",
+          "licence": "CC-BY-SA-4.0",
+          "provider": "wikipedia",
+          "revision": "1361315044",
+          "source_id": "a29ec82f-618e-4ea5-b1f3-4e42de6c7676",
+          "attribution": {
+            "title": "National Covid Memorial Wall",
+            "credit": "Wikipedia contributors",
+            "modified": true,
+            "history_url": "https://en.wikipedia.org/w/index.php?curid=67380531&action=history",
+            "modification": "Plain-text lead excerpt, shortened and chunked",
+            "revision_url": "https://en.wikipedia.org/w/index.php?title=National%20Covid%20Memorial%20Wall&oldid=1361315044"
+          },
+          "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+        }
+      ]
+    },
+    {
+      "qid": "Q1065157",
+      "text": "Turnham Green park in the United Kingdom Turnham Green is a public park on Chiswick High Road, Chiswick, London, and the neighbourhood and conservation area around it; historically, it was one of the four medieval villages in the Chiswick area, the others being Old Chiswick, Little Sutton, and Strand-on-the-Green. Christ Church, a neo-Gothic building designed by George Gilbert Scott and built in 1843, stands on the eastern half of the green. A war memorial stands on the eastern corner. On the south side is the old Chiswick Town Hall.\nThe green is the site of local community events, including a travelling funfair, church events and charity table-top sales. The nearest London Underground station is Chiswick Park on the District line. Turnham Green tube station is on Chiswick Common, the site in 1642 of The Battle of Turnham Green.",
+      "sources": [
+        {
+          "url": "https://www.wikidata.org/wiki/Special:EntityData/Q1065157.json?revision=2420127845",
+          "licence": "CC0-1.0",
+          "provider": "wikidata",
+          "revision": "2420127845",
+          "source_id": "8cea0350-c526-4caf-8e2f-51adde08f734",
+          "attribution": {
+            "url": "https://www.wikidata.org/wiki/Q1065157",
+            "title": "Turnham Green",
+            "credit": "Wikidata contributors",
+            "modified": false
+          },
+          "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+        },
+        {
+          "url": "https://en.wikipedia.org/w/index.php?title=Turnham%20Green&oldid=1357811583",
+          "licence": "CC-BY-SA-4.0",
+          "provider": "wikipedia",
+          "revision": "1357811583",
+          "source_id": "c2dd7156-dc12-4f16-810a-936b50fb1486",
+          "attribution": {
+            "title": "Turnham Green",
+            "credit": "Wikipedia contributors",
+            "modified": true,
+            "history_url": "https://en.wikipedia.org/w/index.php?curid=5869375&action=history",
+            "modification": "Plain-text lead excerpt, shortened and chunked",
+            "revision_url": "https://en.wikipedia.org/w/index.php?title=Turnham%20Green&oldid=1357811583"
+          },
+          "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+        }
+      ]
+    },
+    {
+      "qid": "Q106578123",
+      "text": "Antique Breadboard Museum small museum in Putney, London, England, UK Subject: breadboard Inception: 2010s The Antique Breadboard Museum is a small museum in Putney, London dedicated to breadboards (bread cutting boards).",
+      "sources": [
+        {
+          "url": "https://www.wikidata.org/wiki/Special:EntityData/Q106578123.json?revision=2491626443",
+          "licence": "CC0-1.0",
+          "provider": "wikidata",
+          "revision": "2491626443",
+          "source_id": "03a591cf-0d06-4d71-8a32-3cacfcd7806f",
+          "attribution": {
+            "url": "https://www.wikidata.org/wiki/Q106578123",
+            "title": "Antique Breadboard Museum",
+            "credit": "Wikidata contributors",
+            "modified": false
+          },
+          "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+        },
+        {
+          "url": "https://en.wikipedia.org/w/index.php?title=Antique%20Breadboard%20Museum&oldid=1222320601",
+          "licence": "CC-BY-SA-4.0",
+          "provider": "wikipedia",
+          "revision": "1222320601",
+          "source_id": "e75df999-ae57-43cc-bb2d-beea92aae82b",
+          "attribution": {
+            "title": "Antique Breadboard Museum",
+            "credit": "Wikipedia contributors",
+            "modified": true,
+            "history_url": "https://en.wikipedia.org/w/index.php?curid=67317324&action=history",
+            "modification": "Plain-text lead excerpt, shortened and chunked",
+            "revision_url": "https://en.wikipedia.org/w/index.php?title=Antique%20Breadboard%20Museum&oldid=1222320601"
+          },
+          "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+        }
+      ]
+    },
+    {
+      "qid": "Q106880876",
+      "text": "Red Cross Garden, Southwark park in Southwark, London Red Cross Garden is a small park in Southwark, London. It is located on Redcross Way, and named after the street, although the name of the garden is spelt with two words while the street is spelt with one. It is in the London Borough of Southwark. The garden and the associated cottages designed by Elijah Hoole form an early example of one of Octavia Hill’s social housing schemes.",
+      "sources": [
+        {
+          "url": "https://www.wikidata.org/wiki/Special:EntityData/Q106880876.json?revision=2394818763",
+          "licence": "CC0-1.0",
+          "provider": "wikidata",
+          "revision": "2394818763",
+          "source_id": "c3dfeac3-b100-488c-ba25-f33ac90d2423",
+          "attribution": {
+            "url": "https://www.wikidata.org/wiki/Q106880876",
+            "title": "Red Cross Garden, Southwark",
+            "credit": "Wikidata contributors",
+            "modified": false
+          },
+          "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+        },
+        {
+          "url": "https://en.wikipedia.org/w/index.php?title=Red%20Cross%20Garden%2C%20Southwark&oldid=1334024337",
+          "licence": "CC-BY-SA-4.0",
+          "provider": "wikipedia",
+          "revision": "1334024337",
+          "source_id": "368247e9-4d88-499f-a68b-b3345c954c2a",
+          "attribution": {
+            "title": "Red Cross Garden, Southwark",
+            "credit": "Wikipedia contributors",
+            "modified": true,
+            "history_url": "https://en.wikipedia.org/w/index.php?curid=67563740&action=history",
+            "modification": "Plain-text lead excerpt, shortened and chunked",
+            "revision_url": "https://en.wikipedia.org/w/index.php?title=Red%20Cross%20Garden%2C%20Southwark&oldid=1334024337"
+          },
+          "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+        }
+      ]
+    },
+    {
+      "qid": "Q1069148",
+      "text": "Chelsea Physic Garden botanical garden in London Inception: 1673 The Chelsea Physic Garden was established as the Apothecaries' Garden in London, England, in 1673 by the Worshipful Society of Apothecaries to grow plants to be used as medicines. This four-acre physic garden, the term here referring to the science of healing, is among the oldest botanical gardens in Britain, after the University of Oxford Botanic Garden. Its rock garden is the oldest in Europe devoted to alpine plants and Mediterranean plants.\nThe garden has high brick walls which trap heat, giving it a warm micro-climate, and it claims the largest fruiting olive tree in Britain and the world's northernmost grapefruit growing outdoors. Jealously guarded during the tenure of the Worshipful Society of Apothecaries, the garden became a registered charity in 1983 and was opened to the general public for the first time. The garden is a member of the London Museums of Health & Medicine. It is also Grade I listed in the Register of Historic Parks and Gardens of Special Historic Interest in England by English Heritage.",
+      "sources": [
+        {
+          "url": "https://www.wikidata.org/wiki/Special:EntityData/Q1069148.json?revision=2485195081",
+          "licence": "CC0-1.0",
+          "provider": "wikidata",
+          "revision": "2485195081",
+          "source_id": "c7391e6f-75fd-4912-afce-75ded07a9330",
+          "attribution": {
+            "url": "https://www.wikidata.org/wiki/Q1069148",
+            "title": "Chelsea Physic Garden",
+            "credit": "Wikidata contributors",
+            "modified": false
+          },
+          "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+        },
+        {
+          "url": "https://en.wikipedia.org/w/index.php?title=Chelsea%20Physic%20Garden&oldid=1363145789",
+          "licence": "CC-BY-SA-4.0",
+          "provider": "wikipedia",
+          "revision": "1363145789",
+          "source_id": "22c9376d-02da-4d24-88ce-b7dd918ff4ee",
+          "attribution": {
+            "title": "Chelsea Physic Garden",
+            "credit": "Wikipedia contributors",
+            "modified": true,
+            "history_url": "https://en.wikipedia.org/w/index.php?curid=369573&action=history",
+            "modification": "Plain-text lead excerpt, shortened and chunked",
+            "revision_url": "https://en.wikipedia.org/w/index.php?title=Chelsea%20Physic%20Garden&oldid=1363145789"
+          },
+          "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+        }
+      ]
+    },
+    {
+      "qid": "Q107299138",
+      "text": "Tabard Gardens park in Southwark, London Tabard Gardens is a small park in Southwark, London. It is located on Tabard Street (itself named after the former Tabard public house) and gives its name to the surrounding Tabard Gardens Estate. The park was created as part of a slum clearance programme by the London County Council and opened in 1929. It is owned and managed by Southwark Council.",
+      "sources": [
+        {
+          "url": "https://www.wikidata.org/wiki/Special:EntityData/Q107299138.json?revision=2394818594",
+          "licence": "CC0-1.0",
+          "provider": "wikidata",
+          "revision": "2394818594",
+          "source_id": "3d5accb1-f2c4-4919-ac89-667dac5ffa05",
+          "attribution": {
+            "url": "https://www.wikidata.org/wiki/Q107299138",
+            "title": "Tabard Gardens",
+            "credit": "Wikidata contributors",
+            "modified": false
+          },
+          "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+        },
+        {
+          "url": "https://en.wikipedia.org/w/index.php?title=Tabard%20Gardens&oldid=1364993701",
+          "licence": "CC-BY-SA-4.0",
+          "provider": "wikipedia",
+          "revision": "1364993701",
+          "source_id": "3eecc618-7236-41cf-9ef9-088405cfddb6",
+          "attribution": {
+            "title": "Tabard Gardens",
+            "credit": "Wikipedia contributors",
+            "modified": true,
+            "history_url": "https://en.wikipedia.org/w/index.php?curid=67864383&action=history",
+            "modification": "Plain-text lead excerpt, shortened and chunked",
+            "revision_url": "https://en.wikipedia.org/w/index.php?title=Tabard%20Gardens&oldid=1364993701"
+          },
+          "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+        }
+      ]
+    },
+    {
+      "qid": "Q107377496",
+      "text": "Bow Street Police Museum museum in central London The Bow Street Museum of Crime and Justice is a museum of policing and criminal justice housed on the ground floor of the former police station on Bow Street in Covent Garden, London. It presents Bow Street's unique place in London's police history, alongside the story of policing and criminal justice in the area from the eighteenth century until the station's closure in 1992. From its opening in 2021 until 2025 it was known as the Bow Street Police Museum.\nThe name change removes any potential confusion with the Metropolitan Police's own public display of historic artefacts which occupied four galleries and five other rooms on the third floor of Bow Street Police Station from 1949 until the 1980s, before moving to West Brompton and then Sidcup – a cutlass, rattle and other objects from that collection are on loan to the current Bow Street Museum.",
+      "sources": [
+        {
+          "url": "https://www.wikidata.org/wiki/Special:EntityData/Q107377496.json?revision=2491614505",
+          "licence": "CC0-1.0",
+          "provider": "wikidata",
+          "revision": "2491614505",
+          "source_id": "c086bbd8-35cf-4525-bde1-539998fe022b",
+          "attribution": {
+            "url": "https://www.wikidata.org/wiki/Q107377496",
+            "title": "Bow Street Police Museum",
+            "credit": "Wikidata contributors",
+            "modified": false
+          },
+          "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+        },
+        {
+          "url": "https://en.wikipedia.org/w/index.php?title=Bow%20Street%20Museum%20of%20Crime%20and%20Justice&oldid=1381164939",
+          "licence": "CC-BY-SA-4.0",
+          "provider": "wikipedia",
+          "revision": "1381164939",
+          "source_id": "436c502e-1036-44ef-a9cb-0dde49b0b57a",
+          "attribution": {
+            "title": "Bow Street Museum of Crime and Justice",
+            "credit": "Wikipedia contributors",
+            "modified": true,
+            "history_url": "https://en.wikipedia.org/w/index.php?curid=67954959&action=history",
+            "modification": "Plain-text lead excerpt, shortened and chunked",
+            "revision_url": "https://en.wikipedia.org/w/index.php?title=Bow%20Street%20Museum%20of%20Crime%20and%20Justice&oldid=1381164939"
+          },
+          "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+        }
+      ]
+    },
+    {
+      "qid": "Q1074877",
+      "text": "His wife, Georgiana Spencer, a prominent and controversial figure in fashion and politics whom he married in 1774, used the house as a retreat and as a Whig stronghold for many years; it was where Charles James Fox died in 1806. Prime Minister George Canning also died there in 1827, in a bedroom in the John White wing buildings. During the 19th century, the house fell into decline and was rented out by the Cavendish family.\nChiswick House Neo-Palladian villa in the Chiswick district of London, England, UK Architecture: Palladian architecture Inception: 1729, 1725 Chiswick House is a Neo-Palladian style villa in the Chiswick district of London, England. A \"glorious\" example of Neo-Palladian architecture in west London, the house was designed and built by Richard Boyle, 3rd Earl of Burlington (1694–1753), and completed in 1729. The house and garden occupy 26.33 hectares (65.1 acres). The garden was created mainly by the architect and landscape designer William Kent, and it is one of the earliest examples of the English landscape garden.\nAfter the death of the 3rd Earl of Burlington in 1753, and the subsequent deaths of his last surviving daughter (Charlotte Boyle) in 1754 and his widow in 1758, the property was ceded to William Cavendish, 4th Duke of Devonshire, Charlotte's husband. After William's death in 1764, the villa passed to his and Charlotte's orphaned young son, William Cavendish, 5th Duke of Devonshire.",
+      "sources": [
+        {
+          "url": "https://www.wikidata.org/wiki/Special:EntityData/Q1074877.json?revision=2491631388",
+          "licence": "CC0-1.0",
+          "provider": "wikidata",
+          "revision": "2491631388",
+          "source_id": "f0f310d5-740e-4f15-8550-37a05572c4ed",
+          "attribution": {
+            "url": "https://www.wikidata.org/wiki/Q1074877",
+            "title": "Chiswick House",
+            "credit": "Wikidata contributors",
+            "modified": false
+          },
+          "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+        },
+        {
+          "url": "https://en.wikipedia.org/w/index.php?title=Chiswick%20House&oldid=1363004230",
+          "licence": "CC-BY-SA-4.0",
+          "provider": "wikipedia",
+          "revision": "1363004230",
+          "source_id": "4e6d36f7-ab1a-46b1-867a-7222ab032c40",
+          "attribution": {
+            "title": "Chiswick House",
+            "credit": "Wikipedia contributors",
+            "modified": true,
+            "history_url": "https://en.wikipedia.org/w/index.php?curid=129228&action=history",
+            "modification": "Plain-text lead excerpt, shortened and chunked",
+            "revision_url": "https://en.wikipedia.org/w/index.php?title=Chiswick%20House&oldid=1363004230"
+          },
+          "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+        }
+      ]
+    },
+    {
+      "qid": "Q107570819",
+      "text": "Old Paradise Gardens park in London Old Paradise Gardens (formerly known as Lambeth High Street Recreation Ground, and informally as the Rec) is a 0.76 hectares (1.9 acres) park in Lambeth in the London Borough of Lambeth in London, England, and opened to the public in 1884. Before it became a park, it was a burial ground of St. Mary's Church, Lambeth from 1703 to 1853.",
+      "sources": [
+        {
+          "url": "https://www.wikidata.org/wiki/Special:EntityData/Q107570819.json?revision=2394818282",
+          "licence": "CC0-1.0",
+          "provider": "wikidata",
+          "revision": "2394818282",
+          "source_id": "dcd2fef0-6f3d-4046-a087-1b3e1e201667",
+          "attribution": {
+            "url": "https://www.wikidata.org/wiki/Q107570819",
+            "title": "Old Paradise Gardens",
+            "credit": "Wikidata contributors",
+            "modified": false
+          },
+          "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+        },
+        {
+          "url": "https://en.wikipedia.org/w/index.php?title=Old%20Paradise%20Gardens&oldid=1334392967",
+          "licence": "CC-BY-SA-4.0",
+          "provider": "wikipedia",
+          "revision": "1334392967",
+          "source_id": "5152072b-b934-44ee-8465-274883b98954",
+          "attribution": {
+            "title": "Old Paradise Gardens",
+            "credit": "Wikipedia contributors",
+            "modified": true,
+            "history_url": "https://en.wikipedia.org/w/index.php?curid=68260023&action=history",
+            "modification": "Plain-text lead excerpt, shortened and chunked",
+            "revision_url": "https://en.wikipedia.org/w/index.php?title=Old%20Paradise%20Gardens&oldid=1334392967"
+          },
+          "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+        }
+      ]
+    },
+    {
+      "qid": "Q1077970",
+      "text": "Christ Church Greyfriars church ruins in London Architecture: English Baroque Inception: 1704 Christ Church Greyfriars, also known as Christ Church Newgate Street, was a church in Newgate Street, opposite St Paul's Cathedral in the City of London. Established as a monastic church in the thirteenth century, it became a parish church after the Dissolution of the Monasteries. Following its destruction in the Great Fire of London of 1666, it was rebuilt to the designs of Sir Christopher Wren. Except for the tower, the church was largely destroyed by bombing during the Second World War.\nThe decision was made not to rebuild the church; the ruins are now a public garden.",
+      "sources": [
+        {
+          "url": "https://www.wikidata.org/wiki/Special:EntityData/Q1077970.json?revision=2429891907",
+          "licence": "CC0-1.0",
+          "provider": "wikidata",
+          "revision": "2429891907",
+          "source_id": "b1cd90e2-b3c6-4634-b8de-cf9a252081cd",
+          "attribution": {
+            "url": "https://www.wikidata.org/wiki/Q1077970",
+            "title": "Christ Church Greyfriars",
+            "credit": "Wikidata contributors",
+            "modified": false
+          },
+          "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+        },
+        {
+          "url": "https://en.wikipedia.org/w/index.php?title=Christ%20Church%20Greyfriars&oldid=1367540769",
+          "licence": "CC-BY-SA-4.0",
+          "provider": "wikipedia",
+          "revision": "1367540769",
+          "source_id": "92b7ed5a-3fdf-4657-bdf1-fd1248bee666",
+          "attribution": {
+            "title": "Christ Church Greyfriars",
+            "credit": "Wikipedia contributors",
+            "modified": true,
+            "history_url": "https://en.wikipedia.org/w/index.php?curid=1256704&action=history",
+            "modification": "Plain-text lead excerpt, shortened and chunked",
+            "revision_url": "https://en.wikipedia.org/w/index.php?title=Christ%20Church%20Greyfriars&oldid=1367540769"
+          },
+          "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+        }
+      ]
+    },
+    {
+      "qid": "Q1093271",
+      "text": "The two parish churches were reunited in 2012 under the benefice of Great St Bartholomew. Today the buildings houses a parish with services taking place in both buildings.\nSt Bartholomew-the-Great church in the City of London Architecture: Romanesque architecture, Norman architecture Inception: 12th century The Priory Church of St Bartholomew the Great, sometimes abbreviated to St-Barts-the-Great, is a medieval church in the Church of England's Diocese of London located in Smithfield within the City of London. The building was founded as an Augustinian priory in 1123. It adjoins St Bartholomew's Hospital of the same foundation. St Bartholomew the Great is named to distinguish it from its neighbouring smaller church of St Bartholomew the Less, founded at the same time and now a chapel of ease.",
+      "sources": [
+        {
+          "url": "https://www.wikidata.org/wiki/Special:EntityData/Q1093271.json?revision=2442541476",
+          "licence": "CC0-1.0",
+          "provider": "wikidata",
+          "revision": "2442541476",
+          "source_id": "d85ce29c-7864-41d6-8e1f-cdd5feb67f6e",
+          "attribution": {
+            "url": "https://www.wikidata.org/wiki/Q1093271",
+            "title": "St Bartholomew-the-Great",
+            "credit": "Wikidata contributors",
+            "modified": false
+          },
+          "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+        },
+        {
+          "url": "https://en.wikipedia.org/w/index.php?title=St%20Bartholomew-the-Great&oldid=1381571027",
+          "licence": "CC-BY-SA-4.0",
+          "provider": "wikipedia",
+          "revision": "1381571027",
+          "source_id": "fb89867d-a6d5-4e8b-be09-985f2d8b78ce",
+          "attribution": {
+            "title": "St Bartholomew-the-Great",
+            "credit": "Wikipedia contributors",
+            "modified": true,
+            "history_url": "https://en.wikipedia.org/w/index.php?curid=650656&action=history",
+            "modification": "Plain-text lead excerpt, shortened and chunked",
+            "revision_url": "https://en.wikipedia.org/w/index.php?title=St%20Bartholomew-the-Great&oldid=1381571027"
+          },
+          "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+        }
+      ]
+    },
+    {
+      "qid": "Q109370870",
+      "text": "Margaret Walker (1922-2013) founder of the East 15 Acting School and theatre workshop director Joan Littlewood (1914-2002) remembered here blue plaque in Loughton, Essex Subject: Margaret Walker, Joan Littlewood Inception: 2014",
+      "sources": [
+        {
+          "url": "https://www.wikidata.org/wiki/Special:EntityData/Q109370870.json?revision=1524844036",
+          "licence": "CC0-1.0",
+          "provider": "wikidata",
+          "revision": "1524844036",
+          "source_id": "01ba5d61-3c81-4191-80ee-993c2feb7e65",
+          "attribution": {
+            "url": "https://www.wikidata.org/wiki/Q109370870",
+            "title": "Margaret Walker (1922-2013) founder of the East 15 Acting School and theatre workshop director Joan Littlewood (1914-2002) remembered here",
+            "credit": "Wikidata contributors",
+            "modified": false
+          },
+          "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+        }
+      ]
+    },
+    {
+      "qid": "Q109498218",
+      "text": "Museum of Transology collection of artefacts and photographic portraiture from the trans community Field: transgender The Museum of Transology (MoT) is a collection of objects and community archive representing the lives of transgender, non-binary and intersex people, curated by its founder E-J Scott. It is one of the first known collections of transgender artifacts, and as of 2019, it was the world's largest collection of material culture relating to transgender lives. It has appeared in exhibitions and holdings at the London College of Fashion, Brighton Museum & Art Gallery, the Bishopsgate Institute, the Whitechapel Gallery, and the Barbican Centre.",
+      "sources": [
+        {
+          "url": "https://www.wikidata.org/wiki/Special:EntityData/Q109498218.json?revision=2379348613",
+          "licence": "CC0-1.0",
+          "provider": "wikidata",
+          "revision": "2379348613",
+          "source_id": "91e7f9e5-b155-4300-8826-d55c3288c2f0",
+          "attribution": {
+            "url": "https://www.wikidata.org/wiki/Q109498218",
+            "title": "Museum of Transology",
+            "credit": "Wikidata contributors",
+            "modified": false
+          },
+          "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+        },
+        {
+          "url": "https://en.wikipedia.org/w/index.php?title=Museum%20of%20Transology&oldid=1373409437",
+          "licence": "CC-BY-SA-4.0",
+          "provider": "wikipedia",
+          "revision": "1373409437",
+          "source_id": "aebddb2b-9ddf-464a-b51e-dfdd30a07f3c",
+          "attribution": {
+            "title": "Museum of Transology",
+            "credit": "Wikipedia contributors",
+            "modified": true,
+            "history_url": "https://en.wikipedia.org/w/index.php?curid=74042793&action=history",
+            "modification": "Plain-text lead excerpt, shortened and chunked",
+            "revision_url": "https://en.wikipedia.org/w/index.php?title=Museum%20of%20Transology&oldid=1373409437"
+          },
+          "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+        }
+      ]
+    },
+    {
+      "qid": "Q109918085",
+      "text": "Cator Park park in Greenwich, England Cator Park is a park in Kidbrooke, in the Royal Borough of Greenwich. It has won awards for placemaking, biodiversity, and landscape. It was resigned by HTA Design in collaboration with the London Wildlife Trust and opened to the public in 2019. The park is made up of multiple biophilic spaces including lakes, wetlands and ponds. It is a protected space for wetland birds. The park also includes sports facilities and a 3000m³ play space at the park most elevated point.",
+      "sources": [
+        {
+          "url": "https://www.wikidata.org/wiki/Special:EntityData/Q109918085.json?revision=1687364386",
+          "licence": "CC0-1.0",
+          "provider": "wikidata",
+          "revision": "1687364386",
+          "source_id": "bfcb1fc8-2c03-44f7-a0be-51e8a7034581",
+          "attribution": {
+            "url": "https://www.wikidata.org/wiki/Q109918085",
+            "title": "Cator Park",
+            "credit": "Wikidata contributors",
+            "modified": false
+          },
+          "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+        },
+        {
+          "url": "https://en.wikipedia.org/w/index.php?title=Cator%20Park&oldid=1344392595",
+          "licence": "CC-BY-SA-4.0",
+          "provider": "wikipedia",
+          "revision": "1344392595",
+          "source_id": "18406f53-6a3d-4575-800f-f4651ab79cfe",
+          "attribution": {
+            "title": "Cator Park",
+            "credit": "Wikipedia contributors",
+            "modified": true,
+            "history_url": "https://en.wikipedia.org/w/index.php?curid=69308946&action=history",
+            "modification": "Plain-text lead excerpt, shortened and chunked",
+            "revision_url": "https://en.wikipedia.org/w/index.php?title=Cator%20Park&oldid=1344392595"
+          },
+          "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+        }
+      ]
+    }
+  ]
+}

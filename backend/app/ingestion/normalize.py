@@ -1,0 +1,245 @@
+import re
+from datetime import datetime
+from typing import Any
+
+from app.ingestion.contracts import Candidate, SourceData
+from app.ingestion.sources import (
+    CC0,
+    CCBYSA,
+    entity_ids,
+    page_revision_url,
+    safe_official_url,
+    statement_values,
+)
+
+PROPERTIES = {"P149": "style", "P135": "style", "P2348": "period", "P101": "theme", "P921": "theme"}
+
+
+def format_source_date(value: Any) -> str:
+    if not isinstance(value, dict) or not isinstance(value.get("time"), str):
+        return ""
+    match = re.match(r"([+-])(\d+)-(\d{2})-(\d{2})", value["time"])
+    if not match:
+        return ""
+    sign, raw_year, month, day = match.groups()
+    year = int(raw_year)
+    era = " BCE" if sign == "-" else ""
+    precision = value.get("precision", 9)
+    if precision < 7:
+        return "broad historical period; see source precision"
+    if precision == 7:
+        century = (year - 1) // 100 + 1
+        suffix = (
+            "th"
+            if century % 100 in {11, 12, 13}
+            else {1: "st", 2: "nd", 3: "rd"}.get(century % 10, "th")
+        )
+        return f"{century}{suffix} century{era}"
+    if precision == 8:
+        return f"{year // 10 * 10}s{era}"
+    if precision == 9 or month == "00":
+        return f"{year}{era}"
+    result = f"{year:04}-{month}"
+    if precision >= 11 and day != "00":
+        result += f"-{day}"
+    if value.get("calendarmodel", "").endswith("/Q1985786"):
+        result += " (Julian calendar)"
+    return result + era
+
+
+def cultural_support(claims: dict[str, Any], excerpt: str) -> bool:
+    """Publication floor, not a substitute for the independent 30-record quality review."""
+    stable_attributes = sum(
+        bool(claims.get(key))
+        for key in ("P149", "P135", "P2348", "P101", "P921", "P571", "P1619", "P84")
+    )
+    if stable_attributes >= 2:
+        return True
+    if len(excerpt.split()) < 50:
+        return False
+    families = (
+        r"\b\d{3,4}\b|\bcentur(?:y|ies)\b",
+        r"\b(?:architect\w*|built|designed|gothic|baroque|neoclassical|listed|restor\w*)\b",
+        r"\b(?:collections?|exhibit\w*|paintings?|artefacts?|artifacts?|archives?)\b",
+        r"\b(?:royal|palace|estate|monastery|military|battle|war|medieval|roman)\b",
+        r"\b(?:woodland|gardens?|lake|deer|wetland|river|landscap\w*|habitat|wildlife)\b",
+    )
+    return sum(bool(re.search(pattern, excerpt, re.I)) for pattern in families) >= 2
+
+
+def normalize(
+    entity: dict[str, Any],
+    kind: str,
+    category: str,
+    labels: dict[str, str],
+    page: dict[str, Any] | None,
+    *,
+    country_codes: dict[str, str] | None = None,
+) -> Candidate:
+    qid = entity["id"]
+    if kind == "destination" and qid != "Q84" and "Q46" not in entity_ids(entity, "P30"):
+        raise ValueError("Destination lacks an explicit European-continent assertion")
+    name = entity.get("labels", {}).get("en", {}).get("value", "")
+    coordinates = statement_values(entity, "P625")
+    coordinates = [value for value in coordinates if value.get("globe", "").endswith("/Q2")]
+    if not coordinates:
+        raise ValueError("Missing terrestrial coordinates")
+    coord = coordinates[0]
+    description = entity.get("descriptions", {}).get("en", {}).get("value", "")
+    claims: dict[str, Any] = {"name": name, "coordinates": coord, "category": category}
+    pointers = {
+        "name": "labels/en",
+        "coordinates": "claims/P625",
+        "category": "discovery/type-path",
+    }
+    if description:
+        claims["description"] = description
+        pointers["description"] = "descriptions/en"
+    aliases = [a["value"] for a in entity.get("aliases", {}).get("en", [])][:20]
+    if aliases:
+        claims["aliases"] = aliases
+        pointers["aliases"] = "aliases/en"
+    tags = []
+    for prop, tag_kind in {"P31": "type", **PROPERTIES}.items():
+        for ref in entity_ids(entity, prop):
+            if ref in labels:
+                tags.append(
+                    {"kind": tag_kind, "external_id": ref, "label": labels[ref], "key": prop}
+                )
+        values = [
+            {"id": ref, "label": labels[ref]} for ref in entity_ids(entity, prop) if ref in labels
+        ]
+        if values:
+            claims[prop] = values
+            pointers[prop] = f"claims/{prop}"
+    for prop in ("P571", "P1619", "P84"):
+        values = statement_values(entity, prop)
+        if values:
+            claims[prop] = values
+            pointers[prop] = f"claims/{prop}"
+    official = [
+        url for value in statement_values(entity, "P856") if (url := safe_official_url(value))
+    ]
+    if official:
+        claims["official_websites"] = official[:3]
+        pointers["official_websites"] = "claims/P856"
+    countries = entity_ids(entity, "P17")
+    if countries:
+        claims["countries"] = countries
+        pointers["countries"] = "claims/P17"
+    if entity_ids(entity, "P30"):
+        claims["continents"] = entity_ids(entity, "P30")
+        pointers["continents"] = "claims/P30"
+    revision = str(entity["lastrevid"])
+    source = SourceData(
+        provider="wikidata",
+        external_id=qid,
+        revision=revision,
+        url=f"https://www.wikidata.org/wiki/Special:EntityData/{qid}.json?revision={revision}",
+        modified_at=datetime.fromisoformat(entity["modified"].replace("Z", "+00:00")),
+        licence="CC0-1.0",
+        licence_url=CC0,
+        attribution={
+            "title": name,
+            "url": f"https://www.wikidata.org/wiki/{qid}",
+            "credit": "Wikidata contributors",
+            "modified": False,
+        },
+        permissions={"display": True, "cache": True, "embed": True, "redistribute": True},
+        claims=claims,
+        pointers=pointers,
+    )
+    sources = [source]
+    if page and "missing" not in page and "disambiguation" not in page.get("pageprops", {}):
+        revisions = page.get("revisions", [])
+        extract = page.get("extract", "").strip()
+        if revisions and extract and page.get("lastrevid") == revisions[0]["revid"]:
+            # Keep complete leading sentences under a bounded word budget. No generated facts.
+            sentences = re.split(r"(?<=[.!?])\s+", extract.replace("\n", " "))
+            kept: list[str] = []
+            for sentence in sentences:
+                if len((" ".join(kept + [sentence])).split()) > 220:
+                    break
+                kept.append(sentence)
+            text = " ".join(kept)
+            if text:
+                rev = str(revisions[0]["revid"])
+                title = page["title"]
+                sources.append(
+                    SourceData(
+                        provider="wikipedia",
+                        external_id=f"en:{page['pageid']}",
+                        revision=rev,
+                        url=page_revision_url(title, rev),
+                        modified_at=datetime.fromisoformat(
+                            revisions[0]["timestamp"].replace("Z", "+00:00")
+                        ),
+                        licence="CC-BY-SA-4.0",
+                        licence_url=CCBYSA,
+                        attribution={
+                            "title": title,
+                            "credit": "Wikipedia contributors",
+                            "history_url": (
+                                "https://en.wikipedia.org/w/index.php?"
+                                f"curid={page['pageid']}&action=history"
+                            ),
+                            "revision_url": page_revision_url(title, rev),
+                            "modified": True,
+                            "modification": "Plain-text lead excerpt, shortened and chunked",
+                        },
+                        permissions={
+                            "display": True,
+                            "cache": True,
+                            "embed": True,
+                            "redistribute": True,
+                        },
+                        claims={"excerpt": text},
+                        pointers={"excerpt": f"page/{page['pageid']}/lead"},
+                    )
+                )
+    country_code = (
+        "GB"
+        if qid == "Q84" or kind == "place"
+        else (country_codes or {}).get(
+            countries[0] if countries else "",
+            "ZZ",
+        )
+    )
+    return Candidate(
+        qid=qid,
+        kind=kind,
+        category=category,
+        name=name,
+        latitude=coord["latitude"],
+        longitude=coord["longitude"],
+        country_code=country_code,
+        timezone="Europe/London" if qid == "Q84" or kind == "place" else "Etc/UTC",
+        sources=sources,
+        tags=tags,
+    )
+
+
+def document_text(candidate: Candidate) -> str:
+    """Only selected stable descriptive assertions; never hours, prices or inventory."""
+    wd = candidate.sources[0].claims
+    lines = [candidate.name]
+    if wd.get("description"):
+        lines.append(str(wd["description"]))
+    for prop, label in {
+        "P149": "Architecture",
+        "P135": "Movement",
+        "P2348": "Period",
+        "P101": "Field",
+        "P921": "Subject",
+    }.items():
+        if wd.get(prop):
+            lines.append(label + ": " + ", ".join(v["label"] for v in wd[prop]))
+    if wd.get("P571"):
+        dates = [date for value in wd["P571"] if (date := format_source_date(value))]
+        # Preserve source date precision; do not invent month/day for year-only values.
+        if dates:
+            lines.append("Inception: " + ", ".join(dates))
+    for source in candidate.sources:
+        if source.provider == "wikipedia":
+            lines.append(source.claims["excerpt"])
+    return "\n".join(lines)

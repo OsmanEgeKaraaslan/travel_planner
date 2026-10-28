@@ -1,0 +1,2786 @@
+{
+  "version": "phase6-demo-v1",
+  "mode": "demo",
+  "generated_at": "2026-10-25T22:24:03.307497+00:00",
+  "live_execution": false,
+  "warnings": [
+    "Saved cultural examples, not current visiting advice."
+  ],
+  "scenarios": [
+    {
+      "slug": "destination-discovery",
+      "title": "Destination discovery",
+      "result": {
+        "status": "ok",
+        "data": {
+          "kind": "destination",
+          "mode": "lexical_only",
+          "profile": null,
+          "results": [
+            {
+              "id": "3bc4743e-3e8e-4ffb-8103-eaa4d9bc066b",
+              "wikidata_id": "Q220",
+              "name": "Rome",
+              "category": null,
+              "latitude": 41.893055555556,
+              "longitude": 12.482777777778,
+              "country_code": "IT",
+              "coverage": "discovery_only",
+              "score": 0.01639344262295082,
+              "distance_km": null,
+              "evidence": [
+                {
+                  "document_id": "d35b4808-53f4-4940-a833-858168904555",
+                  "text": "Rome capital and largest city of Italy Inception: 0753-04-21 (Julian calendar) BCE Rome is the capital and largest city of Italy. It is also the administrative centre of the Lazio region and of the Metropolitan City of Rome. A special municipality named Roma Capitale with a population of 2.7 million in an area of 1,287.36 km2 (497.1 mi2), Rome is the third most populous city in the European Union by population within city limits. The Metropolitan City of Rome Capital, with a population of 4.2 million, is the most populous metropolitan city in Italy.",
+                  "citations": [
+                    {
+                      "source_id": "947dda67-8a23-4cde-92bd-3901242f318b",
+                      "provider": "wikidata",
+                      "revision": "2559649321",
+                      "url": "https://www.wikidata.org/wiki/Special:EntityData/Q220.json?revision=2559649321",
+                      "licence": "CC0-1.0",
+                      "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+                      "attribution": {
+                        "url": "https://www.wikidata.org/wiki/Q220",
+                        "title": "Rome",
+                        "credit": "Wikidata contributors",
+                        "modified": false
+                      }
+                    },
+                    {
+                      "source_id": "470bfe12-246b-4f6b-8c43-9b45d2ca9cad",
+                      "provider": "wikipedia",
+                      "revision": "1379704983",
+                      "url": "https://en.wikipedia.org/w/index.php?title=Rome&oldid=1379704983",
+                      "licence": "CC-BY-SA-4.0",
+                      "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+                      "attribution": {
+                        "title": "Rome",
+                        "credit": "Wikipedia contributors",
+                        "modified": true,
+                        "history_url": "https://en.wikipedia.org/w/index.php?curid=25458&action=history",
+                        "modification": "Plain-text lead excerpt, shortened and chunked",
+                        "revision_url": "https://en.wikipedia.org/w/index.php?title=Rome&oldid=1379704983"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "cef627ba-90e4-4e7d-95cb-5bf572ed95fe",
+              "wikidata_id": "Q490",
+              "name": "Milan",
+              "category": null,
+              "latitude": 45.466944444444,
+              "longitude": 9.19,
+              "country_code": "IT",
+              "coverage": "discovery_only",
+              "score": 0.016129032258064516,
+              "distance_km": null,
+              "evidence": [
+                {
+                  "document_id": "34355977-5979-4d73-bca6-5c3bd4d5e599",
+                  "text": "Milan Italian commune and capital city of Lombardy Inception: 600 BCE Milan is the capital and largest city of the region of Lombardy, in northern Italy, and the seat of the Metropolitan City of Milan. It is the second-largest city in Italy after the country’s capital, Rome, with a population of 1,362,863 in 2026. The city's wider metropolitan area is the largest in Italy, and the fourth-largest in the European Union, with an estimated population of 6.55 million. Milan is considered Italy's economic capital, and its metropolitan area accounts for about 20% of the country's GDP.",
+                  "citations": [
+                    {
+                      "source_id": "0018e586-5c85-4f65-90fd-2a15b4885a58",
+                      "provider": "wikidata",
+                      "revision": "2555087999",
+                      "url": "https://www.wikidata.org/wiki/Special:EntityData/Q490.json?revision=2555087999",
+                      "licence": "CC0-1.0",
+                      "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+                      "attribution": {
+                        "url": "https://www.wikidata.org/wiki/Q490",
+                        "title": "Milan",
+                        "credit": "Wikidata contributors",
+                        "modified": false
+                      }
+                    },
+                    {
+                      "source_id": "64b3d837-7b9c-499d-a669-ec75f9eda247",
+                      "provider": "wikipedia",
+                      "revision": "1381141252",
+                      "url": "https://en.wikipedia.org/w/index.php?title=Milan&oldid=1381141252",
+                      "licence": "CC-BY-SA-4.0",
+                      "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+                      "attribution": {
+                        "title": "Milan",
+                        "credit": "Wikipedia contributors",
+                        "modified": true,
+                        "history_url": "https://en.wikipedia.org/w/index.php?curid=36511&action=history",
+                        "modification": "Plain-text lead excerpt, shortened and chunked",
+                        "revision_url": "https://en.wikipedia.org/w/index.php?title=Milan&oldid=1381141252"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "warnings": [
+            "Bounded source catalogue; visiting conditions and venue availability are unverified.",
+            "Compatible local embeddings unavailable; using lexical_only mode."
+          ],
+          "evidence_tokens": 3169
+        },
+        "code": null,
+        "warnings": [],
+        "mode": "local",
+        "provider": null,
+        "checked_at": null
+      }
+    },
+    {
+      "slug": "london-interests",
+      "title": "London cultural interests",
+      "result": {
+        "status": "ok",
+        "data": {
+          "kind": "place",
+          "mode": "lexical_only",
+          "profile": null,
+          "results": [
+            {
+              "id": "626be9cf-0728-4426-912f-1e2f36aa41d0",
+              "wikidata_id": "Q731616",
+              "name": "National Army Museum",
+              "category": "museum",
+              "latitude": 51.4861,
+              "longitude": -0.16,
+              "country_code": "GB",
+              "coverage": "cultural_knowledge_only",
+              "score": 0.01639344262295082,
+              "distance_km": null,
+              "evidence": [
+                {
+                  "document_id": "bfd066f7-f0bf-4a56-809e-044278dcce5c",
+                  "text": "Its remit contrasts with that of other military museums in the United Kingdom which concentrate on the history of individual corps and regiments of the Army. It also covers the pre-independence history of the East India Company Army, the British Indian Army and other colonial units as well as housing the regimental or corps collections of the East Kent Regiment, the Middlesex Regiment the Women's Royal Army Corps, and the Irish regiments disbanded in 1922, part of the collection of the former Museum of Army Transport, and the archives of the Coldstream Guards and Grenadier Guards.",
+                  "citations": [
+                    {
+                      "source_id": "c7346211-1020-428e-b889-70601ede77f0",
+                      "provider": "wikidata",
+                      "revision": "2491631529",
+                      "url": "https://www.wikidata.org/wiki/Special:EntityData/Q731616.json?revision=2491631529",
+                      "licence": "CC0-1.0",
+                      "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+                      "attribution": {
+                        "url": "https://www.wikidata.org/wiki/Q731616",
+                        "title": "National Army Museum",
+                        "credit": "Wikidata contributors",
+                        "modified": false
+                      }
+                    },
+                    {
+                      "source_id": "fa6a75e0-349f-40e8-a214-6ef3a4af9d46",
+                      "provider": "wikipedia",
+                      "revision": "1380884669",
+                      "url": "https://en.wikipedia.org/w/index.php?title=National%20Army%20Museum&oldid=1380884669",
+                      "licence": "CC-BY-SA-4.0",
+                      "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+                      "attribution": {
+                        "title": "National Army Museum",
+                        "credit": "Wikipedia contributors",
+                        "modified": true,
+                        "history_url": "https://en.wikipedia.org/w/index.php?curid=1507867&action=history",
+                        "modification": "Plain-text lead excerpt, shortened and chunked",
+                        "revision_url": "https://en.wikipedia.org/w/index.php?title=National%20Army%20Museum&oldid=1380884669"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "warnings": [
+            "Bounded source catalogue; visiting conditions and venue availability are unverified.",
+            "Compatible local embeddings unavailable; using lexical_only mode."
+          ],
+          "evidence_tokens": 1679
+        },
+        "code": null,
+        "warnings": [],
+        "mode": "local",
+        "provider": null,
+        "checked_at": null
+      }
+    },
+    {
+      "slug": "ticket-uncertainty",
+      "title": "Official links with unknown inventory",
+      "result": {
+        "status": "partial",
+        "data": {
+          "options": [
+            {
+              "place_id": "626be9cf-0728-4426-912f-1e2f36aa41d0",
+              "official_url": {
+                "value": "https://www.nam.ac.uk",
+                "evidence": "provider_reported",
+                "citations": [
+                  {
+                    "url": "https://www.wikidata.org/wiki/Special:EntityData/Q731616.json?revision=2491631529",
+                    "licence": "CC0-1.0",
+                    "provider": "wikidata",
+                    "revision": "2491631529",
+                    "source_id": "c7346211-1020-428e-b889-70601ede77f0",
+                    "attribution": {
+                      "url": "https://www.wikidata.org/wiki/Q731616",
+                      "title": "National Army Museum",
+                      "credit": "Wikidata contributors",
+                      "modified": false
+                    },
+                    "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+                  }
+                ],
+                "checked_at": null
+              },
+              "price": {
+                "value": null,
+                "evidence": "unknown",
+                "citations": [],
+                "checked_at": null
+              },
+              "availability": {
+                "value": null,
+                "evidence": "unknown",
+                "citations": [],
+                "checked_at": null
+              },
+              "inventory_status": "unknown"
+            }
+          ]
+        },
+        "code": null,
+        "warnings": [
+          "Source-listed official links only. No inventory, price, booking or opening verification."
+        ],
+        "mode": "local",
+        "provider": null,
+        "checked_at": null
+      }
+    },
+    {
+      "slug": "london-provisional-plan",
+      "title": "Two-day London provisional plan",
+      "result": {
+        "mode": "demo",
+        "snapshot": {
+          "schema_version": "phase5-v1",
+          "trip_id": "619f23d6-90bd-4811-9f61-239f28dae8eb",
+          "constraints": {
+            "destination_id": "515b52e7-b5f5-4b35-a804-848f2514a7a1",
+            "timezone": "Europe/London",
+            "date_from": "2027-05-03",
+            "days": 2,
+            "daily_window": {
+              "start": "09:00:00",
+              "end": "18:00:00",
+              "last_entry": null
+            },
+            "start": null,
+            "end": null,
+            "mode": "walk",
+            "allow_estimated_walking": true,
+            "require_checked_hours": false,
+            "require_verified_budget": false,
+            "accessibility_required": false,
+            "max_walk_m_day": 8000,
+            "max_walk_m_leg": 2000,
+            "pace": "normal",
+            "currency": "GBP",
+            "adults": 1,
+            "budget_pence": null,
+            "day_budget_pence": null,
+            "meal_window": {
+              "start": "12:30:00",
+              "end": "14:00:00",
+              "last_entry": null
+            },
+            "meal_minutes": 45,
+            "meal_allowance_pence": null,
+            "excluded_place_ids": [],
+            "excluded_categories": [],
+            "must_see_ids": [],
+            "appointments": []
+          },
+          "days": [
+            {
+              "id": "48e8077a-40c6-46bc-ae07-345697d4a89f",
+              "date": "2027-05-03",
+              "items": [
+                {
+                  "id": "51e58fdb-1a57-51cb-942a-11ba0591e231",
+                  "kind": "visit",
+                  "place_id": "1b8b681a-5c41-4a3f-bd39-de652a6bfc65",
+                  "name": "Charing Cross",
+                  "start": "2027-05-03T08:00:00Z",
+                  "end": "2027-05-03T09:10:00Z",
+                  "duration_evidence": "estimated",
+                  "entry_buffer_minutes": 10,
+                  "locked": false,
+                  "fixed": false,
+                  "price_pence": null,
+                  "price_evidence": "unknown",
+                  "citations": [
+                    "https://www.wikidata.org/wiki/Special:EntityData/Q216185.json?revision=2553096222",
+                    "https://en.wikipedia.org/w/index.php?title=Charing%20Cross&oldid=1381280120"
+                  ],
+                  "sources": [
+                    {
+                      "source_id": "688b16a9-b083-41a9-9d2c-bf16d5754705",
+                      "provider": "wikidata",
+                      "revision": "2553096222",
+                      "url": "https://www.wikidata.org/wiki/Special:EntityData/Q216185.json?revision=2553096222",
+                      "licence": "CC0-1.0",
+                      "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+                      "attribution": {
+                        "url": "https://www.wikidata.org/wiki/Q216185",
+                        "title": "Charing Cross",
+                        "credit": "Wikidata contributors",
+                        "modified": false
+                      }
+                    },
+                    {
+                      "source_id": "2b0a5415-423d-400e-9bce-79b083d90220",
+                      "provider": "wikipedia",
+                      "revision": "1381280120",
+                      "url": "https://en.wikipedia.org/w/index.php?title=Charing%20Cross&oldid=1381280120",
+                      "licence": "CC-BY-SA-4.0",
+                      "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+                      "attribution": {
+                        "title": "Charing Cross",
+                        "credit": "Wikipedia contributors",
+                        "modified": true,
+                        "history_url": "https://en.wikipedia.org/w/index.php?curid=53113&action=history",
+                        "modification": "Plain-text lead excerpt, shortened and chunked",
+                        "revision_url": "https://en.wikipedia.org/w/index.php?title=Charing%20Cross&oldid=1381280120"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "6ccc9fae-56fa-5804-8458-0381c6384f0e",
+                  "kind": "visit",
+                  "place_id": "eafd6981-ebf1-4d6e-b9c4-2155ff027da4",
+                  "name": "Nelson's Column",
+                  "start": "2027-05-03T09:16:19Z",
+                  "end": "2027-05-03T10:26:19Z",
+                  "duration_evidence": "estimated",
+                  "entry_buffer_minutes": 10,
+                  "locked": false,
+                  "fixed": false,
+                  "price_pence": null,
+                  "price_evidence": "unknown",
+                  "citations": [
+                    "https://www.wikidata.org/wiki/Special:EntityData/Q842089.json?revision=2498576588",
+                    "https://en.wikipedia.org/w/index.php?title=Nelson%27s%20Column&oldid=1378188984"
+                  ],
+                  "sources": [
+                    {
+                      "source_id": "d133defe-2c82-4393-89bb-7374d7083fe5",
+                      "provider": "wikidata",
+                      "revision": "2498576588",
+                      "url": "https://www.wikidata.org/wiki/Special:EntityData/Q842089.json?revision=2498576588",
+                      "licence": "CC0-1.0",
+                      "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+                      "attribution": {
+                        "url": "https://www.wikidata.org/wiki/Q842089",
+                        "title": "Nelson's Column",
+                        "credit": "Wikidata contributors",
+                        "modified": false
+                      }
+                    },
+                    {
+                      "source_id": "01a5f565-bb2a-4714-8767-1ba70ec14018",
+                      "provider": "wikipedia",
+                      "revision": "1378188984",
+                      "url": "https://en.wikipedia.org/w/index.php?title=Nelson%27s%20Column&oldid=1378188984",
+                      "licence": "CC-BY-SA-4.0",
+                      "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+                      "attribution": {
+                        "title": "Nelson's Column",
+                        "credit": "Wikipedia contributors",
+                        "modified": true,
+                        "history_url": "https://en.wikipedia.org/w/index.php?curid=210610&action=history",
+                        "modification": "Plain-text lead excerpt, shortened and chunked",
+                        "revision_url": "https://en.wikipedia.org/w/index.php?title=Nelson%27s%20Column&oldid=1378188984"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "0c860e4d-d7aa-51f9-9e4e-38945db65e15",
+                  "kind": "break",
+                  "place_id": null,
+                  "name": "Unbooked meal break",
+                  "start": "2027-05-03T11:30:00Z",
+                  "end": "2027-05-03T12:15:00Z",
+                  "duration_evidence": "user_constraint",
+                  "entry_buffer_minutes": 0,
+                  "locked": false,
+                  "fixed": true,
+                  "price_pence": null,
+                  "price_evidence": "unknown",
+                  "citations": [],
+                  "sources": []
+                },
+                {
+                  "id": "f64b780f-71d8-5038-9a65-54edf539179e",
+                  "kind": "visit",
+                  "place_id": "01ce0be7-0a5f-401b-94dc-c23acd7fc944",
+                  "name": "National Gallery",
+                  "start": "2027-05-03T12:22:56Z",
+                  "end": "2027-05-03T14:32:56Z",
+                  "duration_evidence": "estimated",
+                  "entry_buffer_minutes": 10,
+                  "locked": false,
+                  "fixed": false,
+                  "price_pence": null,
+                  "price_evidence": "unknown",
+                  "citations": [
+                    "https://www.wikidata.org/wiki/Special:EntityData/Q180788.json?revision=2553638476",
+                    "https://en.wikipedia.org/w/index.php?title=National%20Gallery&oldid=1378402389"
+                  ],
+                  "sources": [
+                    {
+                      "source_id": "432c86d4-9901-4788-9616-4a29f08c3e8e",
+                      "provider": "wikidata",
+                      "revision": "2553638476",
+                      "url": "https://www.wikidata.org/wiki/Special:EntityData/Q180788.json?revision=2553638476",
+                      "licence": "CC0-1.0",
+                      "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+                      "attribution": {
+                        "url": "https://www.wikidata.org/wiki/Q180788",
+                        "title": "National Gallery",
+                        "credit": "Wikidata contributors",
+                        "modified": false
+                      }
+                    },
+                    {
+                      "source_id": "aa15f461-0a3f-4e01-b7dd-9055d1460ec8",
+                      "provider": "wikipedia",
+                      "revision": "1378402389",
+                      "url": "https://en.wikipedia.org/w/index.php?title=National%20Gallery&oldid=1378402389",
+                      "licence": "CC-BY-SA-4.0",
+                      "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+                      "attribution": {
+                        "title": "National Gallery",
+                        "credit": "Wikipedia contributors",
+                        "modified": true,
+                        "history_url": "https://en.wikipedia.org/w/index.php?curid=98616&action=history",
+                        "modification": "Plain-text lead excerpt, shortened and chunked",
+                        "revision_url": "https://en.wikipedia.org/w/index.php?title=National%20Gallery&oldid=1378402389"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "5f8b7c0d-721b-523d-862e-245e632115d1",
+                  "kind": "visit",
+                  "place_id": "e71ac2a6-3f82-480e-a6cc-4be020689521",
+                  "name": "St Martin-in-the-Fields",
+                  "start": "2027-05-03T14:40:06Z",
+                  "end": "2027-05-03T15:50:06Z",
+                  "duration_evidence": "estimated",
+                  "entry_buffer_minutes": 10,
+                  "locked": false,
+                  "fixed": false,
+                  "price_pence": null,
+                  "price_evidence": "unknown",
+                  "citations": [
+                    "https://www.wikidata.org/wiki/Special:EntityData/Q1335201.json?revision=2526767720",
+                    "https://en.wikipedia.org/w/index.php?title=St%20Martin-in-the-Fields&oldid=1377657278"
+                  ],
+                  "sources": [
+                    {
+                      "source_id": "4b446608-8bea-4a9f-8fb3-1ce9aa8da688",
+                      "provider": "wikidata",
+                      "revision": "2526767720",
+                      "url": "https://www.wikidata.org/wiki/Special:EntityData/Q1335201.json?revision=2526767720",
+                      "licence": "CC0-1.0",
+                      "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+                      "attribution": {
+                        "url": "https://www.wikidata.org/wiki/Q1335201",
+                        "title": "St Martin-in-the-Fields",
+                        "credit": "Wikidata contributors",
+                        "modified": false
+                      }
+                    },
+                    {
+                      "source_id": "9bdc9275-4983-48ff-b33d-b568c7820c4b",
+                      "provider": "wikipedia",
+                      "revision": "1377657278",
+                      "url": "https://en.wikipedia.org/w/index.php?title=St%20Martin-in-the-Fields&oldid=1377657278",
+                      "licence": "CC-BY-SA-4.0",
+                      "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+                      "attribution": {
+                        "title": "St Martin-in-the-Fields",
+                        "credit": "Wikipedia contributors",
+                        "modified": true,
+                        "history_url": "https://en.wikipedia.org/w/index.php?curid=392066&action=history",
+                        "modification": "Plain-text lead excerpt, shortened and chunked",
+                        "revision_url": "https://en.wikipedia.org/w/index.php?title=St%20Martin-in-the-Fields&oldid=1377657278"
+                      }
+                    }
+                  ]
+                }
+              ],
+              "legs": [
+                {
+                  "from_id": "1b8b681a-5c41-4a3f-bd39-de652a6bfc65",
+                  "to_id": "6ccc9fae-56fa-5804-8458-0381c6384f0e",
+                  "start": "2027-05-03T09:10:00Z",
+                  "end": "2027-05-03T09:16:19Z",
+                  "mode": "walk",
+                  "duration_s": 379,
+                  "distance_m": 75,
+                  "evidence": "estimated",
+                  "citations": [
+                    "planning-policy:1.3-haversine-4kmh; may fail at barriers/closed paths"
+                  ],
+                  "attribution": [],
+                  "geometry": null
+                },
+                {
+                  "from_id": "eafd6981-ebf1-4d6e-b9c4-2155ff027da4",
+                  "to_id": "f64b780f-71d8-5038-9a65-54edf539179e",
+                  "start": "2027-05-03T12:15:00Z",
+                  "end": "2027-05-03T12:22:56Z",
+                  "mode": "walk",
+                  "duration_s": 476,
+                  "distance_m": 169,
+                  "evidence": "estimated",
+                  "citations": [
+                    "planning-policy:1.3-haversine-4kmh; may fail at barriers/closed paths"
+                  ],
+                  "attribution": [],
+                  "geometry": null
+                },
+                {
+                  "from_id": "01ce0be7-0a5f-401b-94dc-c23acd7fc944",
+                  "to_id": "5f8b7c0d-721b-523d-862e-245e632115d1",
+                  "start": "2027-05-03T14:32:56Z",
+                  "end": "2027-05-03T14:40:06Z",
+                  "mode": "walk",
+                  "duration_s": 430,
+                  "distance_m": 125,
+                  "evidence": "estimated",
+                  "citations": [
+                    "planning-policy:1.3-haversine-4kmh; may fail at barriers/closed paths"
+                  ],
+                  "attribution": [],
+                  "geometry": null
+                }
+              ]
+            },
+            {
+              "id": "9c3c2294-f293-4cc2-b0c2-8760ec7f1a13",
+              "date": "2027-05-04",
+              "items": [
+                {
+                  "id": "f5331674-960d-5f12-83f2-fbf06e28e672",
+                  "kind": "visit",
+                  "place_id": "5e5246d2-bfb0-4d5e-9147-bd231cf75bad",
+                  "name": "Admiralty House",
+                  "start": "2027-05-04T08:00:00Z",
+                  "end": "2027-05-04T09:10:00Z",
+                  "duration_evidence": "estimated",
+                  "entry_buffer_minutes": 10,
+                  "locked": false,
+                  "fixed": false,
+                  "price_pence": null,
+                  "price_evidence": "unknown",
+                  "citations": [
+                    "https://www.wikidata.org/wiki/Special:EntityData/Q779754.json?revision=2471263378",
+                    "https://en.wikipedia.org/w/index.php?title=Admiralty%20House%2C%20London&oldid=1379797829"
+                  ],
+                  "sources": [
+                    {
+                      "source_id": "56ba6af7-682c-4ba4-bd95-ba2af94dc804",
+                      "provider": "wikidata",
+                      "revision": "2471263378",
+                      "url": "https://www.wikidata.org/wiki/Special:EntityData/Q779754.json?revision=2471263378",
+                      "licence": "CC0-1.0",
+                      "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+                      "attribution": {
+                        "url": "https://www.wikidata.org/wiki/Q779754",
+                        "title": "Admiralty House",
+                        "credit": "Wikidata contributors",
+                        "modified": false
+                      }
+                    },
+                    {
+                      "source_id": "13848045-22db-47a6-938c-884817d7512c",
+                      "provider": "wikipedia",
+                      "revision": "1379797829",
+                      "url": "https://en.wikipedia.org/w/index.php?title=Admiralty%20House%2C%20London&oldid=1379797829",
+                      "licence": "CC-BY-SA-4.0",
+                      "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+                      "attribution": {
+                        "title": "Admiralty House, London",
+                        "credit": "Wikipedia contributors",
+                        "modified": true,
+                        "history_url": "https://en.wikipedia.org/w/index.php?curid=2258905&action=history",
+                        "modification": "Plain-text lead excerpt, shortened and chunked",
+                        "revision_url": "https://en.wikipedia.org/w/index.php?title=Admiralty%20House%2C%20London&oldid=1379797829"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "17886bde-4bd8-51e4-9a10-302f6bffd4c3",
+                  "kind": "visit",
+                  "place_id": "5a174eba-3759-4cf5-b9fa-baf746e7ab3f",
+                  "name": "Admiralty Arch",
+                  "start": "2027-05-04T09:18:45Z",
+                  "end": "2027-05-04T10:28:45Z",
+                  "duration_evidence": "estimated",
+                  "entry_buffer_minutes": 10,
+                  "locked": false,
+                  "fixed": false,
+                  "price_pence": null,
+                  "price_evidence": "unknown",
+                  "citations": [
+                    "https://www.wikidata.org/wiki/Special:EntityData/Q359256.json?revision=2547210825",
+                    "https://en.wikipedia.org/w/index.php?title=Admiralty%20Arch&oldid=1375607377"
+                  ],
+                  "sources": [
+                    {
+                      "source_id": "03ff2568-3bac-4958-abd6-3b405f5ade8b",
+                      "provider": "wikidata",
+                      "revision": "2547210825",
+                      "url": "https://www.wikidata.org/wiki/Special:EntityData/Q359256.json?revision=2547210825",
+                      "licence": "CC0-1.0",
+                      "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+                      "attribution": {
+                        "url": "https://www.wikidata.org/wiki/Q359256",
+                        "title": "Admiralty Arch",
+                        "credit": "Wikidata contributors",
+                        "modified": false
+                      }
+                    },
+                    {
+                      "source_id": "9e006525-c736-47bd-80ab-adf06253bb13",
+                      "provider": "wikipedia",
+                      "revision": "1375607377",
+                      "url": "https://en.wikipedia.org/w/index.php?title=Admiralty%20Arch&oldid=1375607377",
+                      "licence": "CC-BY-SA-4.0",
+                      "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+                      "attribution": {
+                        "title": "Admiralty Arch",
+                        "credit": "Wikipedia contributors",
+                        "modified": true,
+                        "history_url": "https://en.wikipedia.org/w/index.php?curid=234035&action=history",
+                        "modification": "Plain-text lead excerpt, shortened and chunked",
+                        "revision_url": "https://en.wikipedia.org/w/index.php?title=Admiralty%20Arch&oldid=1375607377"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "c0b2642a-d50b-55e8-b407-f5a8d8b0e59d",
+                  "kind": "break",
+                  "place_id": null,
+                  "name": "Unbooked meal break",
+                  "start": "2027-05-04T11:30:00Z",
+                  "end": "2027-05-04T12:15:00Z",
+                  "duration_evidence": "user_constraint",
+                  "entry_buffer_minutes": 0,
+                  "locked": false,
+                  "fixed": true,
+                  "price_pence": null,
+                  "price_evidence": "unknown",
+                  "citations": [],
+                  "sources": []
+                },
+                {
+                  "id": "3996dba4-4fe7-521e-b12e-1cd37d4f9eac",
+                  "kind": "visit",
+                  "place_id": "90ba393d-9f7d-409a-a776-03c6783555e6",
+                  "name": "Institute of Contemporary Arts",
+                  "start": "2027-05-04T12:23:02Z",
+                  "end": "2027-05-04T14:33:02Z",
+                  "duration_evidence": "estimated",
+                  "entry_buffer_minutes": 10,
+                  "locked": false,
+                  "fixed": false,
+                  "price_pence": null,
+                  "price_evidence": "unknown",
+                  "citations": [
+                    "https://www.wikidata.org/wiki/Special:EntityData/Q1665153.json?revision=2549954597",
+                    "https://en.wikipedia.org/w/index.php?title=Institute%20of%20Contemporary%20Arts&oldid=1363488585"
+                  ],
+                  "sources": [
+                    {
+                      "source_id": "e07db1e9-e23b-4bcc-84af-63fab4e794c5",
+                      "provider": "wikidata",
+                      "revision": "2549954597",
+                      "url": "https://www.wikidata.org/wiki/Special:EntityData/Q1665153.json?revision=2549954597",
+                      "licence": "CC0-1.0",
+                      "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+                      "attribution": {
+                        "url": "https://www.wikidata.org/wiki/Q1665153",
+                        "title": "Institute of Contemporary Arts",
+                        "credit": "Wikidata contributors",
+                        "modified": false
+                      }
+                    },
+                    {
+                      "source_id": "392874a5-af3a-40a6-ba54-72f11e78ce9b",
+                      "provider": "wikipedia",
+                      "revision": "1363488585",
+                      "url": "https://en.wikipedia.org/w/index.php?title=Institute%20of%20Contemporary%20Arts&oldid=1363488585",
+                      "licence": "CC-BY-SA-4.0",
+                      "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+                      "attribution": {
+                        "title": "Institute of Contemporary Arts",
+                        "credit": "Wikipedia contributors",
+                        "modified": true,
+                        "history_url": "https://en.wikipedia.org/w/index.php?curid=513705&action=history",
+                        "modification": "Plain-text lead excerpt, shortened and chunked",
+                        "revision_url": "https://en.wikipedia.org/w/index.php?title=Institute%20of%20Contemporary%20Arts&oldid=1363488585"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "001e0694-25f5-59ed-a51a-b878fe5f6cbd",
+                  "kind": "visit",
+                  "place_id": "a83514d7-ac38-4cde-94ab-7e1f41dc2f21",
+                  "name": "Fourth Plinth",
+                  "start": "2027-05-04T14:43:01Z",
+                  "end": "2027-05-04T15:53:01Z",
+                  "duration_evidence": "estimated",
+                  "entry_buffer_minutes": 10,
+                  "locked": false,
+                  "fixed": false,
+                  "price_pence": null,
+                  "price_evidence": "unknown",
+                  "citations": [
+                    "https://www.wikidata.org/wiki/Special:EntityData/Q4515084.json?revision=2541784908",
+                    "https://en.wikipedia.org/w/index.php?title=Fourth%20plinth&oldid=1369628369"
+                  ],
+                  "sources": [
+                    {
+                      "source_id": "53828137-9e21-4e5d-9dfc-04fef30c7e92",
+                      "provider": "wikidata",
+                      "revision": "2541784908",
+                      "url": "https://www.wikidata.org/wiki/Special:EntityData/Q4515084.json?revision=2541784908",
+                      "licence": "CC0-1.0",
+                      "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+                      "attribution": {
+                        "url": "https://www.wikidata.org/wiki/Q4515084",
+                        "title": "Fourth Plinth",
+                        "credit": "Wikidata contributors",
+                        "modified": false
+                      }
+                    },
+                    {
+                      "source_id": "8444c705-1a6b-4da4-a624-b799951ff45f",
+                      "provider": "wikipedia",
+                      "revision": "1369628369",
+                      "url": "https://en.wikipedia.org/w/index.php?title=Fourth%20plinth&oldid=1369628369",
+                      "licence": "CC-BY-SA-4.0",
+                      "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+                      "attribution": {
+                        "title": "Fourth plinth",
+                        "credit": "Wikipedia contributors",
+                        "modified": true,
+                        "history_url": "https://en.wikipedia.org/w/index.php?curid=30473499&action=history",
+                        "modification": "Plain-text lead excerpt, shortened and chunked",
+                        "revision_url": "https://en.wikipedia.org/w/index.php?title=Fourth%20plinth&oldid=1369628369"
+                      }
+                    }
+                  ]
+                }
+              ],
+              "legs": [
+                {
+                  "from_id": "5e5246d2-bfb0-4d5e-9147-bd231cf75bad",
+                  "to_id": "17886bde-4bd8-51e4-9a10-302f6bffd4c3",
+                  "start": "2027-05-04T09:10:00Z",
+                  "end": "2027-05-04T09:18:45Z",
+                  "mode": "walk",
+                  "duration_s": 525,
+                  "distance_m": 216,
+                  "evidence": "estimated",
+                  "citations": [
+                    "planning-policy:1.3-haversine-4kmh; may fail at barriers/closed paths"
+                  ],
+                  "attribution": [],
+                  "geometry": null
+                },
+                {
+                  "from_id": "5a174eba-3759-4cf5-b9fa-baf746e7ab3f",
+                  "to_id": "3996dba4-4fe7-521e-b12e-1cd37d4f9eac",
+                  "start": "2027-05-04T12:15:00Z",
+                  "end": "2027-05-04T12:23:02Z",
+                  "mode": "walk",
+                  "duration_s": 482,
+                  "distance_m": 175,
+                  "evidence": "estimated",
+                  "citations": [
+                    "planning-policy:1.3-haversine-4kmh; may fail at barriers/closed paths"
+                  ],
+                  "attribution": [],
+                  "geometry": null
+                },
+                {
+                  "from_id": "90ba393d-9f7d-409a-a776-03c6783555e6",
+                  "to_id": "001e0694-25f5-59ed-a51a-b878fe5f6cbd",
+                  "start": "2027-05-04T14:33:02Z",
+                  "end": "2027-05-04T14:43:01Z",
+                  "mode": "walk",
+                  "duration_s": 599,
+                  "distance_m": 288,
+                  "evidence": "estimated",
+                  "citations": [
+                    "planning-policy:1.3-haversine-4kmh; may fail at barriers/closed paths"
+                  ],
+                  "attribution": [],
+                  "geometry": null
+                }
+              ]
+            }
+          ],
+          "candidates": [
+            {
+              "latitude": 51.5073,
+              "longitude": -0.12755,
+              "id": "1b8b681a-5c41-4a3f-bd39-de652a6bfc65",
+              "name": "Charing Cross",
+              "category": "monument",
+              "score": 1,
+              "citations": [
+                "https://www.wikidata.org/wiki/Special:EntityData/Q216185.json?revision=2553096222",
+                "https://en.wikipedia.org/w/index.php?title=Charing%20Cross&oldid=1381280120"
+              ],
+              "sources": [
+                {
+                  "source_id": "688b16a9-b083-41a9-9d2c-bf16d5754705",
+                  "provider": "wikidata",
+                  "revision": "2553096222",
+                  "url": "https://www.wikidata.org/wiki/Special:EntityData/Q216185.json?revision=2553096222",
+                  "licence": "CC0-1.0",
+                  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+                  "attribution": {
+                    "url": "https://www.wikidata.org/wiki/Q216185",
+                    "title": "Charing Cross",
+                    "credit": "Wikidata contributors",
+                    "modified": false
+                  }
+                },
+                {
+                  "source_id": "2b0a5415-423d-400e-9bce-79b083d90220",
+                  "provider": "wikipedia",
+                  "revision": "1381280120",
+                  "url": "https://en.wikipedia.org/w/index.php?title=Charing%20Cross&oldid=1381280120",
+                  "licence": "CC-BY-SA-4.0",
+                  "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+                  "attribution": {
+                    "title": "Charing Cross",
+                    "credit": "Wikipedia contributors",
+                    "modified": true,
+                    "history_url": "https://en.wikipedia.org/w/index.php?curid=53113&action=history",
+                    "modification": "Plain-text lead excerpt, shortened and chunked",
+                    "revision_url": "https://en.wikipedia.org/w/index.php?title=Charing%20Cross&oldid=1381280120"
+                  }
+                }
+              ],
+              "hours": {
+                "weekly": {},
+                "dated": {},
+                "evidence": "unknown",
+                "citations": [],
+                "attribution": [],
+                "closed": false
+              },
+              "duration_minutes": null,
+              "duration_evidence": "estimated",
+              "price_pence": null,
+              "price_evidence": "unknown"
+            },
+            {
+              "latitude": 51.50775,
+              "longitude": -0.12794444444444444,
+              "id": "eafd6981-ebf1-4d6e-b9c4-2155ff027da4",
+              "name": "Nelson's Column",
+              "category": "monument",
+              "score": 0.975,
+              "citations": [
+                "https://www.wikidata.org/wiki/Special:EntityData/Q842089.json?revision=2498576588",
+                "https://en.wikipedia.org/w/index.php?title=Nelson%27s%20Column&oldid=1378188984"
+              ],
+              "sources": [
+                {
+                  "source_id": "d133defe-2c82-4393-89bb-7374d7083fe5",
+                  "provider": "wikidata",
+                  "revision": "2498576588",
+                  "url": "https://www.wikidata.org/wiki/Special:EntityData/Q842089.json?revision=2498576588",
+                  "licence": "CC0-1.0",
+                  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+                  "attribution": {
+                    "url": "https://www.wikidata.org/wiki/Q842089",
+                    "title": "Nelson's Column",
+                    "credit": "Wikidata contributors",
+                    "modified": false
+                  }
+                },
+                {
+                  "source_id": "01a5f565-bb2a-4714-8767-1ba70ec14018",
+                  "provider": "wikipedia",
+                  "revision": "1378188984",
+                  "url": "https://en.wikipedia.org/w/index.php?title=Nelson%27s%20Column&oldid=1378188984",
+                  "licence": "CC-BY-SA-4.0",
+                  "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+                  "attribution": {
+                    "title": "Nelson's Column",
+                    "credit": "Wikipedia contributors",
+                    "modified": true,
+                    "history_url": "https://en.wikipedia.org/w/index.php?curid=210610&action=history",
+                    "modification": "Plain-text lead excerpt, shortened and chunked",
+                    "revision_url": "https://en.wikipedia.org/w/index.php?title=Nelson%27s%20Column&oldid=1378188984"
+                  }
+                }
+              ],
+              "hours": {
+                "weekly": {},
+                "dated": {},
+                "evidence": "unknown",
+                "citations": [],
+                "attribution": [],
+                "closed": false
+              },
+              "duration_minutes": null,
+              "duration_evidence": "estimated",
+              "price_pence": null,
+              "price_evidence": "unknown"
+            },
+            {
+              "latitude": 51.506758333333,
+              "longitude": -0.12869166666667,
+              "id": "5a174eba-3759-4cf5-b9fa-baf746e7ab3f",
+              "name": "Admiralty Arch",
+              "category": "monument",
+              "score": 0.95,
+              "citations": [
+                "https://www.wikidata.org/wiki/Special:EntityData/Q359256.json?revision=2547210825",
+                "https://en.wikipedia.org/w/index.php?title=Admiralty%20Arch&oldid=1375607377"
+              ],
+              "sources": [
+                {
+                  "source_id": "03ff2568-3bac-4958-abd6-3b405f5ade8b",
+                  "provider": "wikidata",
+                  "revision": "2547210825",
+                  "url": "https://www.wikidata.org/wiki/Special:EntityData/Q359256.json?revision=2547210825",
+                  "licence": "CC0-1.0",
+                  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+                  "attribution": {
+                    "url": "https://www.wikidata.org/wiki/Q359256",
+                    "title": "Admiralty Arch",
+                    "credit": "Wikidata contributors",
+                    "modified": false
+                  }
+                },
+                {
+                  "source_id": "9e006525-c736-47bd-80ab-adf06253bb13",
+                  "provider": "wikipedia",
+                  "revision": "1375607377",
+                  "url": "https://en.wikipedia.org/w/index.php?title=Admiralty%20Arch&oldid=1375607377",
+                  "licence": "CC-BY-SA-4.0",
+                  "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+                  "attribution": {
+                    "title": "Admiralty Arch",
+                    "credit": "Wikipedia contributors",
+                    "modified": true,
+                    "history_url": "https://en.wikipedia.org/w/index.php?curid=234035&action=history",
+                    "modification": "Plain-text lead excerpt, shortened and chunked",
+                    "revision_url": "https://en.wikipedia.org/w/index.php?title=Admiralty%20Arch&oldid=1375607377"
+                  }
+                }
+              ],
+              "hours": {
+                "weekly": {},
+                "dated": {},
+                "evidence": "unknown",
+                "citations": [],
+                "attribution": [],
+                "closed": false
+              },
+              "duration_minutes": null,
+              "duration_evidence": "estimated",
+              "price_pence": null,
+              "price_evidence": "unknown"
+            },
+            {
+              "latitude": 51.5082,
+              "longitude": -0.12871,
+              "id": "a83514d7-ac38-4cde-94ab-7e1f41dc2f21",
+              "name": "Fourth Plinth",
+              "category": "monument",
+              "score": 0.925,
+              "citations": [
+                "https://www.wikidata.org/wiki/Special:EntityData/Q4515084.json?revision=2541784908",
+                "https://en.wikipedia.org/w/index.php?title=Fourth%20plinth&oldid=1369628369"
+              ],
+              "sources": [
+                {
+                  "source_id": "53828137-9e21-4e5d-9dfc-04fef30c7e92",
+                  "provider": "wikidata",
+                  "revision": "2541784908",
+                  "url": "https://www.wikidata.org/wiki/Special:EntityData/Q4515084.json?revision=2541784908",
+                  "licence": "CC0-1.0",
+                  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+                  "attribution": {
+                    "url": "https://www.wikidata.org/wiki/Q4515084",
+                    "title": "Fourth Plinth",
+                    "credit": "Wikidata contributors",
+                    "modified": false
+                  }
+                },
+                {
+                  "source_id": "8444c705-1a6b-4da4-a624-b799951ff45f",
+                  "provider": "wikipedia",
+                  "revision": "1369628369",
+                  "url": "https://en.wikipedia.org/w/index.php?title=Fourth%20plinth&oldid=1369628369",
+                  "licence": "CC-BY-SA-4.0",
+                  "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+                  "attribution": {
+                    "title": "Fourth plinth",
+                    "credit": "Wikipedia contributors",
+                    "modified": true,
+                    "history_url": "https://en.wikipedia.org/w/index.php?curid=30473499&action=history",
+                    "modification": "Plain-text lead excerpt, shortened and chunked",
+                    "revision_url": "https://en.wikipedia.org/w/index.php?title=Fourth%20plinth&oldid=1369628369"
+                  }
+                }
+              ],
+              "hours": {
+                "weekly": {},
+                "dated": {},
+                "evidence": "unknown",
+                "citations": [],
+                "attribution": [],
+                "closed": false
+              },
+              "duration_minutes": null,
+              "duration_evidence": "estimated",
+              "price_pence": null,
+              "price_evidence": "unknown"
+            },
+            {
+              "latitude": 51.50888888888889,
+              "longitude": -0.12833333333333333,
+              "id": "01ce0be7-0a5f-401b-94dc-c23acd7fc944",
+              "name": "National Gallery",
+              "category": "museum",
+              "score": 0.9,
+              "citations": [
+                "https://www.wikidata.org/wiki/Special:EntityData/Q180788.json?revision=2553638476",
+                "https://en.wikipedia.org/w/index.php?title=National%20Gallery&oldid=1378402389"
+              ],
+              "sources": [
+                {
+                  "source_id": "432c86d4-9901-4788-9616-4a29f08c3e8e",
+                  "provider": "wikidata",
+                  "revision": "2553638476",
+                  "url": "https://www.wikidata.org/wiki/Special:EntityData/Q180788.json?revision=2553638476",
+                  "licence": "CC0-1.0",
+                  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+                  "attribution": {
+                    "url": "https://www.wikidata.org/wiki/Q180788",
+                    "title": "National Gallery",
+                    "credit": "Wikidata contributors",
+                    "modified": false
+                  }
+                },
+                {
+                  "source_id": "aa15f461-0a3f-4e01-b7dd-9055d1460ec8",
+                  "provider": "wikipedia",
+                  "revision": "1378402389",
+                  "url": "https://en.wikipedia.org/w/index.php?title=National%20Gallery&oldid=1378402389",
+                  "licence": "CC-BY-SA-4.0",
+                  "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+                  "attribution": {
+                    "title": "National Gallery",
+                    "credit": "Wikipedia contributors",
+                    "modified": true,
+                    "history_url": "https://en.wikipedia.org/w/index.php?curid=98616&action=history",
+                    "modification": "Plain-text lead excerpt, shortened and chunked",
+                    "revision_url": "https://en.wikipedia.org/w/index.php?title=National%20Gallery&oldid=1378402389"
+                  }
+                }
+              ],
+              "hours": {
+                "weekly": {},
+                "dated": {},
+                "evidence": "unknown",
+                "citations": [],
+                "attribution": [],
+                "closed": false
+              },
+              "duration_minutes": null,
+              "duration_evidence": "estimated",
+              "price_pence": null,
+              "price_evidence": "unknown"
+            },
+            {
+              "latitude": 51.508888888889,
+              "longitude": -0.12694444444444,
+              "id": "e71ac2a6-3f82-480e-a6cc-4be020689521",
+              "name": "St Martin-in-the-Fields",
+              "category": "church",
+              "score": 0.875,
+              "citations": [
+                "https://www.wikidata.org/wiki/Special:EntityData/Q1335201.json?revision=2526767720",
+                "https://en.wikipedia.org/w/index.php?title=St%20Martin-in-the-Fields&oldid=1377657278"
+              ],
+              "sources": [
+                {
+                  "source_id": "4b446608-8bea-4a9f-8fb3-1ce9aa8da688",
+                  "provider": "wikidata",
+                  "revision": "2526767720",
+                  "url": "https://www.wikidata.org/wiki/Special:EntityData/Q1335201.json?revision=2526767720",
+                  "licence": "CC0-1.0",
+                  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+                  "attribution": {
+                    "url": "https://www.wikidata.org/wiki/Q1335201",
+                    "title": "St Martin-in-the-Fields",
+                    "credit": "Wikidata contributors",
+                    "modified": false
+                  }
+                },
+                {
+                  "source_id": "9bdc9275-4983-48ff-b33d-b568c7820c4b",
+                  "provider": "wikipedia",
+                  "revision": "1377657278",
+                  "url": "https://en.wikipedia.org/w/index.php?title=St%20Martin-in-the-Fields&oldid=1377657278",
+                  "licence": "CC-BY-SA-4.0",
+                  "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+                  "attribution": {
+                    "title": "St Martin-in-the-Fields",
+                    "credit": "Wikipedia contributors",
+                    "modified": true,
+                    "history_url": "https://en.wikipedia.org/w/index.php?curid=392066&action=history",
+                    "modification": "Plain-text lead excerpt, shortened and chunked",
+                    "revision_url": "https://en.wikipedia.org/w/index.php?title=St%20Martin-in-the-Fields&oldid=1377657278"
+                  }
+                }
+              ],
+              "hours": {
+                "weekly": {},
+                "dated": {},
+                "evidence": "unknown",
+                "citations": [],
+                "attribution": [],
+                "closed": false
+              },
+              "duration_minutes": null,
+              "duration_evidence": "estimated",
+              "price_pence": null,
+              "price_evidence": "unknown"
+            },
+            {
+              "latitude": 51.5055,
+              "longitude": -0.1274,
+              "id": "5e5246d2-bfb0-4d5e-9147-bd231cf75bad",
+              "name": "Admiralty House",
+              "category": "historic_building",
+              "score": 0.85,
+              "citations": [
+                "https://www.wikidata.org/wiki/Special:EntityData/Q779754.json?revision=2471263378",
+                "https://en.wikipedia.org/w/index.php?title=Admiralty%20House%2C%20London&oldid=1379797829"
+              ],
+              "sources": [
+                {
+                  "source_id": "56ba6af7-682c-4ba4-bd95-ba2af94dc804",
+                  "provider": "wikidata",
+                  "revision": "2471263378",
+                  "url": "https://www.wikidata.org/wiki/Special:EntityData/Q779754.json?revision=2471263378",
+                  "licence": "CC0-1.0",
+                  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+                  "attribution": {
+                    "url": "https://www.wikidata.org/wiki/Q779754",
+                    "title": "Admiralty House",
+                    "credit": "Wikidata contributors",
+                    "modified": false
+                  }
+                },
+                {
+                  "source_id": "13848045-22db-47a6-938c-884817d7512c",
+                  "provider": "wikipedia",
+                  "revision": "1379797829",
+                  "url": "https://en.wikipedia.org/w/index.php?title=Admiralty%20House%2C%20London&oldid=1379797829",
+                  "licence": "CC-BY-SA-4.0",
+                  "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+                  "attribution": {
+                    "title": "Admiralty House, London",
+                    "credit": "Wikipedia contributors",
+                    "modified": true,
+                    "history_url": "https://en.wikipedia.org/w/index.php?curid=2258905&action=history",
+                    "modification": "Plain-text lead excerpt, shortened and chunked",
+                    "revision_url": "https://en.wikipedia.org/w/index.php?title=Admiralty%20House%2C%20London&oldid=1379797829"
+                  }
+                }
+              ],
+              "hours": {
+                "weekly": {},
+                "dated": {},
+                "evidence": "unknown",
+                "citations": [],
+                "attribution": [],
+                "closed": false
+              },
+              "duration_minutes": null,
+              "duration_evidence": "estimated",
+              "price_pence": null,
+              "price_evidence": "unknown"
+            },
+            {
+              "latitude": 51.5066,
+              "longitude": -0.13061,
+              "id": "90ba393d-9f7d-409a-a776-03c6783555e6",
+              "name": "Institute of Contemporary Arts",
+              "category": "museum",
+              "score": 0.825,
+              "citations": [
+                "https://www.wikidata.org/wiki/Special:EntityData/Q1665153.json?revision=2549954597",
+                "https://en.wikipedia.org/w/index.php?title=Institute%20of%20Contemporary%20Arts&oldid=1363488585"
+              ],
+              "sources": [
+                {
+                  "source_id": "e07db1e9-e23b-4bcc-84af-63fab4e794c5",
+                  "provider": "wikidata",
+                  "revision": "2549954597",
+                  "url": "https://www.wikidata.org/wiki/Special:EntityData/Q1665153.json?revision=2549954597",
+                  "licence": "CC0-1.0",
+                  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+                  "attribution": {
+                    "url": "https://www.wikidata.org/wiki/Q1665153",
+                    "title": "Institute of Contemporary Arts",
+                    "credit": "Wikidata contributors",
+                    "modified": false
+                  }
+                },
+                {
+                  "source_id": "392874a5-af3a-40a6-ba54-72f11e78ce9b",
+                  "provider": "wikipedia",
+                  "revision": "1363488585",
+                  "url": "https://en.wikipedia.org/w/index.php?title=Institute%20of%20Contemporary%20Arts&oldid=1363488585",
+                  "licence": "CC-BY-SA-4.0",
+                  "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+                  "attribution": {
+                    "title": "Institute of Contemporary Arts",
+                    "credit": "Wikipedia contributors",
+                    "modified": true,
+                    "history_url": "https://en.wikipedia.org/w/index.php?curid=513705&action=history",
+                    "modification": "Plain-text lead excerpt, shortened and chunked",
+                    "revision_url": "https://en.wikipedia.org/w/index.php?title=Institute%20of%20Contemporary%20Arts&oldid=1363488585"
+                  }
+                }
+              ],
+              "hours": {
+                "weekly": {},
+                "dated": {},
+                "evidence": "unknown",
+                "citations": [],
+                "attribution": [],
+                "closed": false
+              },
+              "duration_minutes": null,
+              "duration_evidence": "estimated",
+              "price_pence": null,
+              "price_evidence": "unknown"
+            }
+          ],
+          "report": {
+            "status": "provisional",
+            "hard_violations": [],
+            "unknowns": [
+              {
+                "code": "PRICE_UNKNOWN",
+                "item_ids": [
+                  "51e58fdb-1a57-51cb-942a-11ba0591e231"
+                ],
+                "details": "Null admission/meal price is not free"
+              },
+              {
+                "code": "HOURS_UNKNOWN",
+                "item_ids": [
+                  "51e58fdb-1a57-51cb-942a-11ba0591e231"
+                ],
+                "details": "Date/holiday hours, closures and access unverified"
+              },
+              {
+                "code": "DURATION_ESTIMATED",
+                "item_ids": [
+                  "51e58fdb-1a57-51cb-942a-11ba0591e231"
+                ],
+                "details": "Category/pace duration, not venue guidance"
+              },
+              {
+                "code": "PRICE_UNKNOWN",
+                "item_ids": [
+                  "6ccc9fae-56fa-5804-8458-0381c6384f0e"
+                ],
+                "details": "Null admission/meal price is not free"
+              },
+              {
+                "code": "HOURS_UNKNOWN",
+                "item_ids": [
+                  "6ccc9fae-56fa-5804-8458-0381c6384f0e"
+                ],
+                "details": "Date/holiday hours, closures and access unverified"
+              },
+              {
+                "code": "DURATION_ESTIMATED",
+                "item_ids": [
+                  "6ccc9fae-56fa-5804-8458-0381c6384f0e"
+                ],
+                "details": "Category/pace duration, not venue guidance"
+              },
+              {
+                "code": "PRICE_UNKNOWN",
+                "item_ids": [
+                  "0c860e4d-d7aa-51f9-9e4e-38945db65e15"
+                ],
+                "details": "Null admission/meal price is not free"
+              },
+              {
+                "code": "PRICE_UNKNOWN",
+                "item_ids": [
+                  "f64b780f-71d8-5038-9a65-54edf539179e"
+                ],
+                "details": "Null admission/meal price is not free"
+              },
+              {
+                "code": "HOURS_UNKNOWN",
+                "item_ids": [
+                  "f64b780f-71d8-5038-9a65-54edf539179e"
+                ],
+                "details": "Date/holiday hours, closures and access unverified"
+              },
+              {
+                "code": "DURATION_ESTIMATED",
+                "item_ids": [
+                  "f64b780f-71d8-5038-9a65-54edf539179e"
+                ],
+                "details": "Category/pace duration, not venue guidance"
+              },
+              {
+                "code": "PRICE_UNKNOWN",
+                "item_ids": [
+                  "5f8b7c0d-721b-523d-862e-245e632115d1"
+                ],
+                "details": "Null admission/meal price is not free"
+              },
+              {
+                "code": "HOURS_UNKNOWN",
+                "item_ids": [
+                  "5f8b7c0d-721b-523d-862e-245e632115d1"
+                ],
+                "details": "Date/holiday hours, closures and access unverified"
+              },
+              {
+                "code": "DURATION_ESTIMATED",
+                "item_ids": [
+                  "5f8b7c0d-721b-523d-862e-245e632115d1"
+                ],
+                "details": "Category/pace duration, not venue guidance"
+              },
+              {
+                "code": "ROUTE_ESTIMATED",
+                "item_ids": [
+                  "6ccc9fae-56fa-5804-8458-0381c6384f0e"
+                ],
+                "details": "Heuristic may fail at barriers/closed paths"
+              },
+              {
+                "code": "ROUTE_ESTIMATED",
+                "item_ids": [
+                  "f64b780f-71d8-5038-9a65-54edf539179e"
+                ],
+                "details": "Heuristic may fail at barriers/closed paths"
+              },
+              {
+                "code": "ROUTE_ESTIMATED",
+                "item_ids": [
+                  "5f8b7c0d-721b-523d-862e-245e632115d1"
+                ],
+                "details": "Heuristic may fail at barriers/closed paths"
+              },
+              {
+                "code": "PRICE_UNKNOWN",
+                "item_ids": [
+                  "f5331674-960d-5f12-83f2-fbf06e28e672"
+                ],
+                "details": "Null admission/meal price is not free"
+              },
+              {
+                "code": "HOURS_UNKNOWN",
+                "item_ids": [
+                  "f5331674-960d-5f12-83f2-fbf06e28e672"
+                ],
+                "details": "Date/holiday hours, closures and access unverified"
+              },
+              {
+                "code": "DURATION_ESTIMATED",
+                "item_ids": [
+                  "f5331674-960d-5f12-83f2-fbf06e28e672"
+                ],
+                "details": "Category/pace duration, not venue guidance"
+              },
+              {
+                "code": "PRICE_UNKNOWN",
+                "item_ids": [
+                  "17886bde-4bd8-51e4-9a10-302f6bffd4c3"
+                ],
+                "details": "Null admission/meal price is not free"
+              },
+              {
+                "code": "HOURS_UNKNOWN",
+                "item_ids": [
+                  "17886bde-4bd8-51e4-9a10-302f6bffd4c3"
+                ],
+                "details": "Date/holiday hours, closures and access unverified"
+              },
+              {
+                "code": "DURATION_ESTIMATED",
+                "item_ids": [
+                  "17886bde-4bd8-51e4-9a10-302f6bffd4c3"
+                ],
+                "details": "Category/pace duration, not venue guidance"
+              },
+              {
+                "code": "PRICE_UNKNOWN",
+                "item_ids": [
+                  "c0b2642a-d50b-55e8-b407-f5a8d8b0e59d"
+                ],
+                "details": "Null admission/meal price is not free"
+              },
+              {
+                "code": "PRICE_UNKNOWN",
+                "item_ids": [
+                  "3996dba4-4fe7-521e-b12e-1cd37d4f9eac"
+                ],
+                "details": "Null admission/meal price is not free"
+              },
+              {
+                "code": "HOURS_UNKNOWN",
+                "item_ids": [
+                  "3996dba4-4fe7-521e-b12e-1cd37d4f9eac"
+                ],
+                "details": "Date/holiday hours, closures and access unverified"
+              },
+              {
+                "code": "DURATION_ESTIMATED",
+                "item_ids": [
+                  "3996dba4-4fe7-521e-b12e-1cd37d4f9eac"
+                ],
+                "details": "Category/pace duration, not venue guidance"
+              },
+              {
+                "code": "PRICE_UNKNOWN",
+                "item_ids": [
+                  "001e0694-25f5-59ed-a51a-b878fe5f6cbd"
+                ],
+                "details": "Null admission/meal price is not free"
+              },
+              {
+                "code": "HOURS_UNKNOWN",
+                "item_ids": [
+                  "001e0694-25f5-59ed-a51a-b878fe5f6cbd"
+                ],
+                "details": "Date/holiday hours, closures and access unverified"
+              },
+              {
+                "code": "DURATION_ESTIMATED",
+                "item_ids": [
+                  "001e0694-25f5-59ed-a51a-b878fe5f6cbd"
+                ],
+                "details": "Category/pace duration, not venue guidance"
+              },
+              {
+                "code": "ROUTE_ESTIMATED",
+                "item_ids": [
+                  "17886bde-4bd8-51e4-9a10-302f6bffd4c3"
+                ],
+                "details": "Heuristic may fail at barriers/closed paths"
+              },
+              {
+                "code": "ROUTE_ESTIMATED",
+                "item_ids": [
+                  "3996dba4-4fe7-521e-b12e-1cd37d4f9eac"
+                ],
+                "details": "Heuristic may fail at barriers/closed paths"
+              },
+              {
+                "code": "ROUTE_ESTIMATED",
+                "item_ids": [
+                  "001e0694-25f5-59ed-a51a-b878fe5f6cbd"
+                ],
+                "details": "Heuristic may fail at barriers/closed paths"
+              }
+            ],
+            "warnings": [
+              "No accessibility or total physical-walking guarantee is provided.",
+              "Rejected insertions: TIME_CONFLICT"
+            ],
+            "totals_by_day": {
+              "2027-05-03": {
+                "walk_m": 369,
+                "travel_s": 1285,
+                "visit_s": 20400,
+                "known_cost_pence": 0,
+                "estimated_cost_pence": 0,
+                "unknown_cost_count": 5
+              },
+              "2027-05-04": {
+                "walk_m": 679,
+                "travel_s": 1606,
+                "visit_s": 20400,
+                "known_cost_pence": 0,
+                "estimated_cost_pence": 0,
+                "unknown_cost_count": 5
+              }
+            },
+            "assumptions": [
+              "Visit durations use category/pace estimates unless supported; entry buffer is 10 min.",
+              "Travel includes a 15% time buffer plus 5 min per nonzero leg; geometry is unavailable.",
+              "Walking totals cover connecting legs only; walking inside venues is unknown.",
+              "Meals are unbooked time blocks, not restaurant availability or dietary verification.",
+              "No ticket inventory, purchase or reservation is implied. No currency conversion is performed.",
+              "At most 30 candidates, six visits/day and 200 evaluations/day; not globally optimal."
+            ],
+            "input_version": "phase5-v1"
+          }
+        }
+      }
+    },
+    {
+      "slug": "london-narrow-edit",
+      "title": "Remove one visit; preserve day two exactly",
+      "result": {
+        "mode": "demo",
+        "snapshot": {
+          "schema_version": "phase5-v1",
+          "trip_id": "619f23d6-90bd-4811-9f61-239f28dae8eb",
+          "constraints": {
+            "destination_id": "515b52e7-b5f5-4b35-a804-848f2514a7a1",
+            "timezone": "Europe/London",
+            "date_from": "2027-05-03",
+            "days": 2,
+            "daily_window": {
+              "start": "09:00:00",
+              "end": "18:00:00",
+              "last_entry": null
+            },
+            "start": null,
+            "end": null,
+            "mode": "walk",
+            "allow_estimated_walking": true,
+            "require_checked_hours": false,
+            "require_verified_budget": false,
+            "accessibility_required": false,
+            "max_walk_m_day": 8000,
+            "max_walk_m_leg": 2000,
+            "pace": "normal",
+            "currency": "GBP",
+            "adults": 1,
+            "budget_pence": null,
+            "day_budget_pence": null,
+            "meal_window": {
+              "start": "12:30:00",
+              "end": "14:00:00",
+              "last_entry": null
+            },
+            "meal_minutes": 45,
+            "meal_allowance_pence": null,
+            "excluded_place_ids": [],
+            "excluded_categories": [],
+            "must_see_ids": [],
+            "appointments": []
+          },
+          "days": [
+            {
+              "id": "48e8077a-40c6-46bc-ae07-345697d4a89f",
+              "date": "2027-05-03",
+              "items": [
+                {
+                  "id": "6ccc9fae-56fa-5804-8458-0381c6384f0e",
+                  "kind": "visit",
+                  "place_id": "eafd6981-ebf1-4d6e-b9c4-2155ff027da4",
+                  "name": "Nelson's Column",
+                  "start": "2027-05-03T09:16:19Z",
+                  "end": "2027-05-03T10:26:19Z",
+                  "duration_evidence": "estimated",
+                  "entry_buffer_minutes": 10,
+                  "locked": false,
+                  "fixed": false,
+                  "price_pence": null,
+                  "price_evidence": "unknown",
+                  "citations": [
+                    "https://www.wikidata.org/wiki/Special:EntityData/Q842089.json?revision=2498576588",
+                    "https://en.wikipedia.org/w/index.php?title=Nelson%27s%20Column&oldid=1378188984"
+                  ],
+                  "sources": [
+                    {
+                      "source_id": "d133defe-2c82-4393-89bb-7374d7083fe5",
+                      "provider": "wikidata",
+                      "revision": "2498576588",
+                      "url": "https://www.wikidata.org/wiki/Special:EntityData/Q842089.json?revision=2498576588",
+                      "licence": "CC0-1.0",
+                      "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+                      "attribution": {
+                        "url": "https://www.wikidata.org/wiki/Q842089",
+                        "title": "Nelson's Column",
+                        "credit": "Wikidata contributors",
+                        "modified": false
+                      }
+                    },
+                    {
+                      "source_id": "01a5f565-bb2a-4714-8767-1ba70ec14018",
+                      "provider": "wikipedia",
+                      "revision": "1378188984",
+                      "url": "https://en.wikipedia.org/w/index.php?title=Nelson%27s%20Column&oldid=1378188984",
+                      "licence": "CC-BY-SA-4.0",
+                      "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+                      "attribution": {
+                        "title": "Nelson's Column",
+                        "credit": "Wikipedia contributors",
+                        "modified": true,
+                        "history_url": "https://en.wikipedia.org/w/index.php?curid=210610&action=history",
+                        "modification": "Plain-text lead excerpt, shortened and chunked",
+                        "revision_url": "https://en.wikipedia.org/w/index.php?title=Nelson%27s%20Column&oldid=1378188984"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "0c860e4d-d7aa-51f9-9e4e-38945db65e15",
+                  "kind": "break",
+                  "place_id": null,
+                  "name": "Unbooked meal break",
+                  "start": "2027-05-03T11:30:00Z",
+                  "end": "2027-05-03T12:15:00Z",
+                  "duration_evidence": "user_constraint",
+                  "entry_buffer_minutes": 0,
+                  "locked": false,
+                  "fixed": true,
+                  "price_pence": null,
+                  "price_evidence": "unknown",
+                  "citations": [],
+                  "sources": []
+                },
+                {
+                  "id": "f64b780f-71d8-5038-9a65-54edf539179e",
+                  "kind": "visit",
+                  "place_id": "01ce0be7-0a5f-401b-94dc-c23acd7fc944",
+                  "name": "National Gallery",
+                  "start": "2027-05-03T12:22:56Z",
+                  "end": "2027-05-03T14:32:56Z",
+                  "duration_evidence": "estimated",
+                  "entry_buffer_minutes": 10,
+                  "locked": false,
+                  "fixed": false,
+                  "price_pence": null,
+                  "price_evidence": "unknown",
+                  "citations": [
+                    "https://www.wikidata.org/wiki/Special:EntityData/Q180788.json?revision=2553638476",
+                    "https://en.wikipedia.org/w/index.php?title=National%20Gallery&oldid=1378402389"
+                  ],
+                  "sources": [
+                    {
+                      "source_id": "432c86d4-9901-4788-9616-4a29f08c3e8e",
+                      "provider": "wikidata",
+                      "revision": "2553638476",
+                      "url": "https://www.wikidata.org/wiki/Special:EntityData/Q180788.json?revision=2553638476",
+                      "licence": "CC0-1.0",
+                      "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+                      "attribution": {
+                        "url": "https://www.wikidata.org/wiki/Q180788",
+                        "title": "National Gallery",
+                        "credit": "Wikidata contributors",
+                        "modified": false
+                      }
+                    },
+                    {
+                      "source_id": "aa15f461-0a3f-4e01-b7dd-9055d1460ec8",
+                      "provider": "wikipedia",
+                      "revision": "1378402389",
+                      "url": "https://en.wikipedia.org/w/index.php?title=National%20Gallery&oldid=1378402389",
+                      "licence": "CC-BY-SA-4.0",
+                      "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+                      "attribution": {
+                        "title": "National Gallery",
+                        "credit": "Wikipedia contributors",
+                        "modified": true,
+                        "history_url": "https://en.wikipedia.org/w/index.php?curid=98616&action=history",
+                        "modification": "Plain-text lead excerpt, shortened and chunked",
+                        "revision_url": "https://en.wikipedia.org/w/index.php?title=National%20Gallery&oldid=1378402389"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "5f8b7c0d-721b-523d-862e-245e632115d1",
+                  "kind": "visit",
+                  "place_id": "e71ac2a6-3f82-480e-a6cc-4be020689521",
+                  "name": "St Martin-in-the-Fields",
+                  "start": "2027-05-03T14:40:06Z",
+                  "end": "2027-05-03T15:50:06Z",
+                  "duration_evidence": "estimated",
+                  "entry_buffer_minutes": 10,
+                  "locked": false,
+                  "fixed": false,
+                  "price_pence": null,
+                  "price_evidence": "unknown",
+                  "citations": [
+                    "https://www.wikidata.org/wiki/Special:EntityData/Q1335201.json?revision=2526767720",
+                    "https://en.wikipedia.org/w/index.php?title=St%20Martin-in-the-Fields&oldid=1377657278"
+                  ],
+                  "sources": [
+                    {
+                      "source_id": "4b446608-8bea-4a9f-8fb3-1ce9aa8da688",
+                      "provider": "wikidata",
+                      "revision": "2526767720",
+                      "url": "https://www.wikidata.org/wiki/Special:EntityData/Q1335201.json?revision=2526767720",
+                      "licence": "CC0-1.0",
+                      "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+                      "attribution": {
+                        "url": "https://www.wikidata.org/wiki/Q1335201",
+                        "title": "St Martin-in-the-Fields",
+                        "credit": "Wikidata contributors",
+                        "modified": false
+                      }
+                    },
+                    {
+                      "source_id": "9bdc9275-4983-48ff-b33d-b568c7820c4b",
+                      "provider": "wikipedia",
+                      "revision": "1377657278",
+                      "url": "https://en.wikipedia.org/w/index.php?title=St%20Martin-in-the-Fields&oldid=1377657278",
+                      "licence": "CC-BY-SA-4.0",
+                      "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+                      "attribution": {
+                        "title": "St Martin-in-the-Fields",
+                        "credit": "Wikipedia contributors",
+                        "modified": true,
+                        "history_url": "https://en.wikipedia.org/w/index.php?curid=392066&action=history",
+                        "modification": "Plain-text lead excerpt, shortened and chunked",
+                        "revision_url": "https://en.wikipedia.org/w/index.php?title=St%20Martin-in-the-Fields&oldid=1377657278"
+                      }
+                    }
+                  ]
+                }
+              ],
+              "legs": [
+                {
+                  "from_id": "eafd6981-ebf1-4d6e-b9c4-2155ff027da4",
+                  "to_id": "f64b780f-71d8-5038-9a65-54edf539179e",
+                  "start": "2027-05-03T12:15:00Z",
+                  "end": "2027-05-03T12:22:56Z",
+                  "mode": "walk",
+                  "duration_s": 476,
+                  "distance_m": 169,
+                  "evidence": "estimated",
+                  "citations": [
+                    "planning-policy:1.3-haversine-4kmh; may fail at barriers/closed paths"
+                  ],
+                  "attribution": [],
+                  "geometry": null
+                },
+                {
+                  "from_id": "01ce0be7-0a5f-401b-94dc-c23acd7fc944",
+                  "to_id": "5f8b7c0d-721b-523d-862e-245e632115d1",
+                  "start": "2027-05-03T14:32:56Z",
+                  "end": "2027-05-03T14:40:06Z",
+                  "mode": "walk",
+                  "duration_s": 430,
+                  "distance_m": 125,
+                  "evidence": "estimated",
+                  "citations": [
+                    "planning-policy:1.3-haversine-4kmh; may fail at barriers/closed paths"
+                  ],
+                  "attribution": [],
+                  "geometry": null
+                }
+              ]
+            },
+            {
+              "id": "9c3c2294-f293-4cc2-b0c2-8760ec7f1a13",
+              "date": "2027-05-04",
+              "items": [
+                {
+                  "id": "f5331674-960d-5f12-83f2-fbf06e28e672",
+                  "kind": "visit",
+                  "place_id": "5e5246d2-bfb0-4d5e-9147-bd231cf75bad",
+                  "name": "Admiralty House",
+                  "start": "2027-05-04T08:00:00Z",
+                  "end": "2027-05-04T09:10:00Z",
+                  "duration_evidence": "estimated",
+                  "entry_buffer_minutes": 10,
+                  "locked": false,
+                  "fixed": false,
+                  "price_pence": null,
+                  "price_evidence": "unknown",
+                  "citations": [
+                    "https://www.wikidata.org/wiki/Special:EntityData/Q779754.json?revision=2471263378",
+                    "https://en.wikipedia.org/w/index.php?title=Admiralty%20House%2C%20London&oldid=1379797829"
+                  ],
+                  "sources": [
+                    {
+                      "source_id": "56ba6af7-682c-4ba4-bd95-ba2af94dc804",
+                      "provider": "wikidata",
+                      "revision": "2471263378",
+                      "url": "https://www.wikidata.org/wiki/Special:EntityData/Q779754.json?revision=2471263378",
+                      "licence": "CC0-1.0",
+                      "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+                      "attribution": {
+                        "url": "https://www.wikidata.org/wiki/Q779754",
+                        "title": "Admiralty House",
+                        "credit": "Wikidata contributors",
+                        "modified": false
+                      }
+                    },
+                    {
+                      "source_id": "13848045-22db-47a6-938c-884817d7512c",
+                      "provider": "wikipedia",
+                      "revision": "1379797829",
+                      "url": "https://en.wikipedia.org/w/index.php?title=Admiralty%20House%2C%20London&oldid=1379797829",
+                      "licence": "CC-BY-SA-4.0",
+                      "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+                      "attribution": {
+                        "title": "Admiralty House, London",
+                        "credit": "Wikipedia contributors",
+                        "modified": true,
+                        "history_url": "https://en.wikipedia.org/w/index.php?curid=2258905&action=history",
+                        "modification": "Plain-text lead excerpt, shortened and chunked",
+                        "revision_url": "https://en.wikipedia.org/w/index.php?title=Admiralty%20House%2C%20London&oldid=1379797829"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "17886bde-4bd8-51e4-9a10-302f6bffd4c3",
+                  "kind": "visit",
+                  "place_id": "5a174eba-3759-4cf5-b9fa-baf746e7ab3f",
+                  "name": "Admiralty Arch",
+                  "start": "2027-05-04T09:18:45Z",
+                  "end": "2027-05-04T10:28:45Z",
+                  "duration_evidence": "estimated",
+                  "entry_buffer_minutes": 10,
+                  "locked": false,
+                  "fixed": false,
+                  "price_pence": null,
+                  "price_evidence": "unknown",
+                  "citations": [
+                    "https://www.wikidata.org/wiki/Special:EntityData/Q359256.json?revision=2547210825",
+                    "https://en.wikipedia.org/w/index.php?title=Admiralty%20Arch&oldid=1375607377"
+                  ],
+                  "sources": [
+                    {
+                      "source_id": "03ff2568-3bac-4958-abd6-3b405f5ade8b",
+                      "provider": "wikidata",
+                      "revision": "2547210825",
+                      "url": "https://www.wikidata.org/wiki/Special:EntityData/Q359256.json?revision=2547210825",
+                      "licence": "CC0-1.0",
+                      "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+                      "attribution": {
+                        "url": "https://www.wikidata.org/wiki/Q359256",
+                        "title": "Admiralty Arch",
+                        "credit": "Wikidata contributors",
+                        "modified": false
+                      }
+                    },
+                    {
+                      "source_id": "9e006525-c736-47bd-80ab-adf06253bb13",
+                      "provider": "wikipedia",
+                      "revision": "1375607377",
+                      "url": "https://en.wikipedia.org/w/index.php?title=Admiralty%20Arch&oldid=1375607377",
+                      "licence": "CC-BY-SA-4.0",
+                      "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+                      "attribution": {
+                        "title": "Admiralty Arch",
+                        "credit": "Wikipedia contributors",
+                        "modified": true,
+                        "history_url": "https://en.wikipedia.org/w/index.php?curid=234035&action=history",
+                        "modification": "Plain-text lead excerpt, shortened and chunked",
+                        "revision_url": "https://en.wikipedia.org/w/index.php?title=Admiralty%20Arch&oldid=1375607377"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "c0b2642a-d50b-55e8-b407-f5a8d8b0e59d",
+                  "kind": "break",
+                  "place_id": null,
+                  "name": "Unbooked meal break",
+                  "start": "2027-05-04T11:30:00Z",
+                  "end": "2027-05-04T12:15:00Z",
+                  "duration_evidence": "user_constraint",
+                  "entry_buffer_minutes": 0,
+                  "locked": false,
+                  "fixed": true,
+                  "price_pence": null,
+                  "price_evidence": "unknown",
+                  "citations": [],
+                  "sources": []
+                },
+                {
+                  "id": "3996dba4-4fe7-521e-b12e-1cd37d4f9eac",
+                  "kind": "visit",
+                  "place_id": "90ba393d-9f7d-409a-a776-03c6783555e6",
+                  "name": "Institute of Contemporary Arts",
+                  "start": "2027-05-04T12:23:02Z",
+                  "end": "2027-05-04T14:33:02Z",
+                  "duration_evidence": "estimated",
+                  "entry_buffer_minutes": 10,
+                  "locked": false,
+                  "fixed": false,
+                  "price_pence": null,
+                  "price_evidence": "unknown",
+                  "citations": [
+                    "https://www.wikidata.org/wiki/Special:EntityData/Q1665153.json?revision=2549954597",
+                    "https://en.wikipedia.org/w/index.php?title=Institute%20of%20Contemporary%20Arts&oldid=1363488585"
+                  ],
+                  "sources": [
+                    {
+                      "source_id": "e07db1e9-e23b-4bcc-84af-63fab4e794c5",
+                      "provider": "wikidata",
+                      "revision": "2549954597",
+                      "url": "https://www.wikidata.org/wiki/Special:EntityData/Q1665153.json?revision=2549954597",
+                      "licence": "CC0-1.0",
+                      "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+                      "attribution": {
+                        "url": "https://www.wikidata.org/wiki/Q1665153",
+                        "title": "Institute of Contemporary Arts",
+                        "credit": "Wikidata contributors",
+                        "modified": false
+                      }
+                    },
+                    {
+                      "source_id": "392874a5-af3a-40a6-ba54-72f11e78ce9b",
+                      "provider": "wikipedia",
+                      "revision": "1363488585",
+                      "url": "https://en.wikipedia.org/w/index.php?title=Institute%20of%20Contemporary%20Arts&oldid=1363488585",
+                      "licence": "CC-BY-SA-4.0",
+                      "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+                      "attribution": {
+                        "title": "Institute of Contemporary Arts",
+                        "credit": "Wikipedia contributors",
+                        "modified": true,
+                        "history_url": "https://en.wikipedia.org/w/index.php?curid=513705&action=history",
+                        "modification": "Plain-text lead excerpt, shortened and chunked",
+                        "revision_url": "https://en.wikipedia.org/w/index.php?title=Institute%20of%20Contemporary%20Arts&oldid=1363488585"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "001e0694-25f5-59ed-a51a-b878fe5f6cbd",
+                  "kind": "visit",
+                  "place_id": "a83514d7-ac38-4cde-94ab-7e1f41dc2f21",
+                  "name": "Fourth Plinth",
+                  "start": "2027-05-04T14:43:01Z",
+                  "end": "2027-05-04T15:53:01Z",
+                  "duration_evidence": "estimated",
+                  "entry_buffer_minutes": 10,
+                  "locked": false,
+                  "fixed": false,
+                  "price_pence": null,
+                  "price_evidence": "unknown",
+                  "citations": [
+                    "https://www.wikidata.org/wiki/Special:EntityData/Q4515084.json?revision=2541784908",
+                    "https://en.wikipedia.org/w/index.php?title=Fourth%20plinth&oldid=1369628369"
+                  ],
+                  "sources": [
+                    {
+                      "source_id": "53828137-9e21-4e5d-9dfc-04fef30c7e92",
+                      "provider": "wikidata",
+                      "revision": "2541784908",
+                      "url": "https://www.wikidata.org/wiki/Special:EntityData/Q4515084.json?revision=2541784908",
+                      "licence": "CC0-1.0",
+                      "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+                      "attribution": {
+                        "url": "https://www.wikidata.org/wiki/Q4515084",
+                        "title": "Fourth Plinth",
+                        "credit": "Wikidata contributors",
+                        "modified": false
+                      }
+                    },
+                    {
+                      "source_id": "8444c705-1a6b-4da4-a624-b799951ff45f",
+                      "provider": "wikipedia",
+                      "revision": "1369628369",
+                      "url": "https://en.wikipedia.org/w/index.php?title=Fourth%20plinth&oldid=1369628369",
+                      "licence": "CC-BY-SA-4.0",
+                      "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+                      "attribution": {
+                        "title": "Fourth plinth",
+                        "credit": "Wikipedia contributors",
+                        "modified": true,
+                        "history_url": "https://en.wikipedia.org/w/index.php?curid=30473499&action=history",
+                        "modification": "Plain-text lead excerpt, shortened and chunked",
+                        "revision_url": "https://en.wikipedia.org/w/index.php?title=Fourth%20plinth&oldid=1369628369"
+                      }
+                    }
+                  ]
+                }
+              ],
+              "legs": [
+                {
+                  "from_id": "5e5246d2-bfb0-4d5e-9147-bd231cf75bad",
+                  "to_id": "17886bde-4bd8-51e4-9a10-302f6bffd4c3",
+                  "start": "2027-05-04T09:10:00Z",
+                  "end": "2027-05-04T09:18:45Z",
+                  "mode": "walk",
+                  "duration_s": 525,
+                  "distance_m": 216,
+                  "evidence": "estimated",
+                  "citations": [
+                    "planning-policy:1.3-haversine-4kmh; may fail at barriers/closed paths"
+                  ],
+                  "attribution": [],
+                  "geometry": null
+                },
+                {
+                  "from_id": "5a174eba-3759-4cf5-b9fa-baf746e7ab3f",
+                  "to_id": "3996dba4-4fe7-521e-b12e-1cd37d4f9eac",
+                  "start": "2027-05-04T12:15:00Z",
+                  "end": "2027-05-04T12:23:02Z",
+                  "mode": "walk",
+                  "duration_s": 482,
+                  "distance_m": 175,
+                  "evidence": "estimated",
+                  "citations": [
+                    "planning-policy:1.3-haversine-4kmh; may fail at barriers/closed paths"
+                  ],
+                  "attribution": [],
+                  "geometry": null
+                },
+                {
+                  "from_id": "90ba393d-9f7d-409a-a776-03c6783555e6",
+                  "to_id": "001e0694-25f5-59ed-a51a-b878fe5f6cbd",
+                  "start": "2027-05-04T14:33:02Z",
+                  "end": "2027-05-04T14:43:01Z",
+                  "mode": "walk",
+                  "duration_s": 599,
+                  "distance_m": 288,
+                  "evidence": "estimated",
+                  "citations": [
+                    "planning-policy:1.3-haversine-4kmh; may fail at barriers/closed paths"
+                  ],
+                  "attribution": [],
+                  "geometry": null
+                }
+              ]
+            }
+          ],
+          "candidates": [
+            {
+              "latitude": 51.5073,
+              "longitude": -0.12755,
+              "id": "1b8b681a-5c41-4a3f-bd39-de652a6bfc65",
+              "name": "Charing Cross",
+              "category": "monument",
+              "score": 1,
+              "citations": [
+                "https://www.wikidata.org/wiki/Special:EntityData/Q216185.json?revision=2553096222",
+                "https://en.wikipedia.org/w/index.php?title=Charing%20Cross&oldid=1381280120"
+              ],
+              "sources": [
+                {
+                  "source_id": "688b16a9-b083-41a9-9d2c-bf16d5754705",
+                  "provider": "wikidata",
+                  "revision": "2553096222",
+                  "url": "https://www.wikidata.org/wiki/Special:EntityData/Q216185.json?revision=2553096222",
+                  "licence": "CC0-1.0",
+                  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+                  "attribution": {
+                    "url": "https://www.wikidata.org/wiki/Q216185",
+                    "title": "Charing Cross",
+                    "credit": "Wikidata contributors",
+                    "modified": false
+                  }
+                },
+                {
+                  "source_id": "2b0a5415-423d-400e-9bce-79b083d90220",
+                  "provider": "wikipedia",
+                  "revision": "1381280120",
+                  "url": "https://en.wikipedia.org/w/index.php?title=Charing%20Cross&oldid=1381280120",
+                  "licence": "CC-BY-SA-4.0",
+                  "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+                  "attribution": {
+                    "title": "Charing Cross",
+                    "credit": "Wikipedia contributors",
+                    "modified": true,
+                    "history_url": "https://en.wikipedia.org/w/index.php?curid=53113&action=history",
+                    "modification": "Plain-text lead excerpt, shortened and chunked",
+                    "revision_url": "https://en.wikipedia.org/w/index.php?title=Charing%20Cross&oldid=1381280120"
+                  }
+                }
+              ],
+              "hours": {
+                "weekly": {},
+                "dated": {},
+                "evidence": "unknown",
+                "citations": [],
+                "attribution": [],
+                "closed": false
+              },
+              "duration_minutes": null,
+              "duration_evidence": "estimated",
+              "price_pence": null,
+              "price_evidence": "unknown"
+            },
+            {
+              "latitude": 51.50775,
+              "longitude": -0.12794444444444444,
+              "id": "eafd6981-ebf1-4d6e-b9c4-2155ff027da4",
+              "name": "Nelson's Column",
+              "category": "monument",
+              "score": 0.975,
+              "citations": [
+                "https://www.wikidata.org/wiki/Special:EntityData/Q842089.json?revision=2498576588",
+                "https://en.wikipedia.org/w/index.php?title=Nelson%27s%20Column&oldid=1378188984"
+              ],
+              "sources": [
+                {
+                  "source_id": "d133defe-2c82-4393-89bb-7374d7083fe5",
+                  "provider": "wikidata",
+                  "revision": "2498576588",
+                  "url": "https://www.wikidata.org/wiki/Special:EntityData/Q842089.json?revision=2498576588",
+                  "licence": "CC0-1.0",
+                  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+                  "attribution": {
+                    "url": "https://www.wikidata.org/wiki/Q842089",
+                    "title": "Nelson's Column",
+                    "credit": "Wikidata contributors",
+                    "modified": false
+                  }
+                },
+                {
+                  "source_id": "01a5f565-bb2a-4714-8767-1ba70ec14018",
+                  "provider": "wikipedia",
+                  "revision": "1378188984",
+                  "url": "https://en.wikipedia.org/w/index.php?title=Nelson%27s%20Column&oldid=1378188984",
+                  "licence": "CC-BY-SA-4.0",
+                  "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+                  "attribution": {
+                    "title": "Nelson's Column",
+                    "credit": "Wikipedia contributors",
+                    "modified": true,
+                    "history_url": "https://en.wikipedia.org/w/index.php?curid=210610&action=history",
+                    "modification": "Plain-text lead excerpt, shortened and chunked",
+                    "revision_url": "https://en.wikipedia.org/w/index.php?title=Nelson%27s%20Column&oldid=1378188984"
+                  }
+                }
+              ],
+              "hours": {
+                "weekly": {},
+                "dated": {},
+                "evidence": "unknown",
+                "citations": [],
+                "attribution": [],
+                "closed": false
+              },
+              "duration_minutes": null,
+              "duration_evidence": "estimated",
+              "price_pence": null,
+              "price_evidence": "unknown"
+            },
+            {
+              "latitude": 51.506758333333,
+              "longitude": -0.12869166666667,
+              "id": "5a174eba-3759-4cf5-b9fa-baf746e7ab3f",
+              "name": "Admiralty Arch",
+              "category": "monument",
+              "score": 0.95,
+              "citations": [
+                "https://www.wikidata.org/wiki/Special:EntityData/Q359256.json?revision=2547210825",
+                "https://en.wikipedia.org/w/index.php?title=Admiralty%20Arch&oldid=1375607377"
+              ],
+              "sources": [
+                {
+                  "source_id": "03ff2568-3bac-4958-abd6-3b405f5ade8b",
+                  "provider": "wikidata",
+                  "revision": "2547210825",
+                  "url": "https://www.wikidata.org/wiki/Special:EntityData/Q359256.json?revision=2547210825",
+                  "licence": "CC0-1.0",
+                  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+                  "attribution": {
+                    "url": "https://www.wikidata.org/wiki/Q359256",
+                    "title": "Admiralty Arch",
+                    "credit": "Wikidata contributors",
+                    "modified": false
+                  }
+                },
+                {
+                  "source_id": "9e006525-c736-47bd-80ab-adf06253bb13",
+                  "provider": "wikipedia",
+                  "revision": "1375607377",
+                  "url": "https://en.wikipedia.org/w/index.php?title=Admiralty%20Arch&oldid=1375607377",
+                  "licence": "CC-BY-SA-4.0",
+                  "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+                  "attribution": {
+                    "title": "Admiralty Arch",
+                    "credit": "Wikipedia contributors",
+                    "modified": true,
+                    "history_url": "https://en.wikipedia.org/w/index.php?curid=234035&action=history",
+                    "modification": "Plain-text lead excerpt, shortened and chunked",
+                    "revision_url": "https://en.wikipedia.org/w/index.php?title=Admiralty%20Arch&oldid=1375607377"
+                  }
+                }
+              ],
+              "hours": {
+                "weekly": {},
+                "dated": {},
+                "evidence": "unknown",
+                "citations": [],
+                "attribution": [],
+                "closed": false
+              },
+              "duration_minutes": null,
+              "duration_evidence": "estimated",
+              "price_pence": null,
+              "price_evidence": "unknown"
+            },
+            {
+              "latitude": 51.5082,
+              "longitude": -0.12871,
+              "id": "a83514d7-ac38-4cde-94ab-7e1f41dc2f21",
+              "name": "Fourth Plinth",
+              "category": "monument",
+              "score": 0.925,
+              "citations": [
+                "https://www.wikidata.org/wiki/Special:EntityData/Q4515084.json?revision=2541784908",
+                "https://en.wikipedia.org/w/index.php?title=Fourth%20plinth&oldid=1369628369"
+              ],
+              "sources": [
+                {
+                  "source_id": "53828137-9e21-4e5d-9dfc-04fef30c7e92",
+                  "provider": "wikidata",
+                  "revision": "2541784908",
+                  "url": "https://www.wikidata.org/wiki/Special:EntityData/Q4515084.json?revision=2541784908",
+                  "licence": "CC0-1.0",
+                  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+                  "attribution": {
+                    "url": "https://www.wikidata.org/wiki/Q4515084",
+                    "title": "Fourth Plinth",
+                    "credit": "Wikidata contributors",
+                    "modified": false
+                  }
+                },
+                {
+                  "source_id": "8444c705-1a6b-4da4-a624-b799951ff45f",
+                  "provider": "wikipedia",
+                  "revision": "1369628369",
+                  "url": "https://en.wikipedia.org/w/index.php?title=Fourth%20plinth&oldid=1369628369",
+                  "licence": "CC-BY-SA-4.0",
+                  "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+                  "attribution": {
+                    "title": "Fourth plinth",
+                    "credit": "Wikipedia contributors",
+                    "modified": true,
+                    "history_url": "https://en.wikipedia.org/w/index.php?curid=30473499&action=history",
+                    "modification": "Plain-text lead excerpt, shortened and chunked",
+                    "revision_url": "https://en.wikipedia.org/w/index.php?title=Fourth%20plinth&oldid=1369628369"
+                  }
+                }
+              ],
+              "hours": {
+                "weekly": {},
+                "dated": {},
+                "evidence": "unknown",
+                "citations": [],
+                "attribution": [],
+                "closed": false
+              },
+              "duration_minutes": null,
+              "duration_evidence": "estimated",
+              "price_pence": null,
+              "price_evidence": "unknown"
+            },
+            {
+              "latitude": 51.50888888888889,
+              "longitude": -0.12833333333333333,
+              "id": "01ce0be7-0a5f-401b-94dc-c23acd7fc944",
+              "name": "National Gallery",
+              "category": "museum",
+              "score": 0.9,
+              "citations": [
+                "https://www.wikidata.org/wiki/Special:EntityData/Q180788.json?revision=2553638476",
+                "https://en.wikipedia.org/w/index.php?title=National%20Gallery&oldid=1378402389"
+              ],
+              "sources": [
+                {
+                  "source_id": "432c86d4-9901-4788-9616-4a29f08c3e8e",
+                  "provider": "wikidata",
+                  "revision": "2553638476",
+                  "url": "https://www.wikidata.org/wiki/Special:EntityData/Q180788.json?revision=2553638476",
+                  "licence": "CC0-1.0",
+                  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+                  "attribution": {
+                    "url": "https://www.wikidata.org/wiki/Q180788",
+                    "title": "National Gallery",
+                    "credit": "Wikidata contributors",
+                    "modified": false
+                  }
+                },
+                {
+                  "source_id": "aa15f461-0a3f-4e01-b7dd-9055d1460ec8",
+                  "provider": "wikipedia",
+                  "revision": "1378402389",
+                  "url": "https://en.wikipedia.org/w/index.php?title=National%20Gallery&oldid=1378402389",
+                  "licence": "CC-BY-SA-4.0",
+                  "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+                  "attribution": {
+                    "title": "National Gallery",
+                    "credit": "Wikipedia contributors",
+                    "modified": true,
+                    "history_url": "https://en.wikipedia.org/w/index.php?curid=98616&action=history",
+                    "modification": "Plain-text lead excerpt, shortened and chunked",
+                    "revision_url": "https://en.wikipedia.org/w/index.php?title=National%20Gallery&oldid=1378402389"
+                  }
+                }
+              ],
+              "hours": {
+                "weekly": {},
+                "dated": {},
+                "evidence": "unknown",
+                "citations": [],
+                "attribution": [],
+                "closed": false
+              },
+              "duration_minutes": null,
+              "duration_evidence": "estimated",
+              "price_pence": null,
+              "price_evidence": "unknown"
+            },
+            {
+              "latitude": 51.508888888889,
+              "longitude": -0.12694444444444,
+              "id": "e71ac2a6-3f82-480e-a6cc-4be020689521",
+              "name": "St Martin-in-the-Fields",
+              "category": "church",
+              "score": 0.875,
+              "citations": [
+                "https://www.wikidata.org/wiki/Special:EntityData/Q1335201.json?revision=2526767720",
+                "https://en.wikipedia.org/w/index.php?title=St%20Martin-in-the-Fields&oldid=1377657278"
+              ],
+              "sources": [
+                {
+                  "source_id": "4b446608-8bea-4a9f-8fb3-1ce9aa8da688",
+                  "provider": "wikidata",
+                  "revision": "2526767720",
+                  "url": "https://www.wikidata.org/wiki/Special:EntityData/Q1335201.json?revision=2526767720",
+                  "licence": "CC0-1.0",
+                  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+                  "attribution": {
+                    "url": "https://www.wikidata.org/wiki/Q1335201",
+                    "title": "St Martin-in-the-Fields",
+                    "credit": "Wikidata contributors",
+                    "modified": false
+                  }
+                },
+                {
+                  "source_id": "9bdc9275-4983-48ff-b33d-b568c7820c4b",
+                  "provider": "wikipedia",
+                  "revision": "1377657278",
+                  "url": "https://en.wikipedia.org/w/index.php?title=St%20Martin-in-the-Fields&oldid=1377657278",
+                  "licence": "CC-BY-SA-4.0",
+                  "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+                  "attribution": {
+                    "title": "St Martin-in-the-Fields",
+                    "credit": "Wikipedia contributors",
+                    "modified": true,
+                    "history_url": "https://en.wikipedia.org/w/index.php?curid=392066&action=history",
+                    "modification": "Plain-text lead excerpt, shortened and chunked",
+                    "revision_url": "https://en.wikipedia.org/w/index.php?title=St%20Martin-in-the-Fields&oldid=1377657278"
+                  }
+                }
+              ],
+              "hours": {
+                "weekly": {},
+                "dated": {},
+                "evidence": "unknown",
+                "citations": [],
+                "attribution": [],
+                "closed": false
+              },
+              "duration_minutes": null,
+              "duration_evidence": "estimated",
+              "price_pence": null,
+              "price_evidence": "unknown"
+            },
+            {
+              "latitude": 51.5055,
+              "longitude": -0.1274,
+              "id": "5e5246d2-bfb0-4d5e-9147-bd231cf75bad",
+              "name": "Admiralty House",
+              "category": "historic_building",
+              "score": 0.85,
+              "citations": [
+                "https://www.wikidata.org/wiki/Special:EntityData/Q779754.json?revision=2471263378",
+                "https://en.wikipedia.org/w/index.php?title=Admiralty%20House%2C%20London&oldid=1379797829"
+              ],
+              "sources": [
+                {
+                  "source_id": "56ba6af7-682c-4ba4-bd95-ba2af94dc804",
+                  "provider": "wikidata",
+                  "revision": "2471263378",
+                  "url": "https://www.wikidata.org/wiki/Special:EntityData/Q779754.json?revision=2471263378",
+                  "licence": "CC0-1.0",
+                  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+                  "attribution": {
+                    "url": "https://www.wikidata.org/wiki/Q779754",
+                    "title": "Admiralty House",
+                    "credit": "Wikidata contributors",
+                    "modified": false
+                  }
+                },
+                {
+                  "source_id": "13848045-22db-47a6-938c-884817d7512c",
+                  "provider": "wikipedia",
+                  "revision": "1379797829",
+                  "url": "https://en.wikipedia.org/w/index.php?title=Admiralty%20House%2C%20London&oldid=1379797829",
+                  "licence": "CC-BY-SA-4.0",
+                  "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+                  "attribution": {
+                    "title": "Admiralty House, London",
+                    "credit": "Wikipedia contributors",
+                    "modified": true,
+                    "history_url": "https://en.wikipedia.org/w/index.php?curid=2258905&action=history",
+                    "modification": "Plain-text lead excerpt, shortened and chunked",
+                    "revision_url": "https://en.wikipedia.org/w/index.php?title=Admiralty%20House%2C%20London&oldid=1379797829"
+                  }
+                }
+              ],
+              "hours": {
+                "weekly": {},
+                "dated": {},
+                "evidence": "unknown",
+                "citations": [],
+                "attribution": [],
+                "closed": false
+              },
+              "duration_minutes": null,
+              "duration_evidence": "estimated",
+              "price_pence": null,
+              "price_evidence": "unknown"
+            },
+            {
+              "latitude": 51.5066,
+              "longitude": -0.13061,
+              "id": "90ba393d-9f7d-409a-a776-03c6783555e6",
+              "name": "Institute of Contemporary Arts",
+              "category": "museum",
+              "score": 0.825,
+              "citations": [
+                "https://www.wikidata.org/wiki/Special:EntityData/Q1665153.json?revision=2549954597",
+                "https://en.wikipedia.org/w/index.php?title=Institute%20of%20Contemporary%20Arts&oldid=1363488585"
+              ],
+              "sources": [
+                {
+                  "source_id": "e07db1e9-e23b-4bcc-84af-63fab4e794c5",
+                  "provider": "wikidata",
+                  "revision": "2549954597",
+                  "url": "https://www.wikidata.org/wiki/Special:EntityData/Q1665153.json?revision=2549954597",
+                  "licence": "CC0-1.0",
+                  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+                  "attribution": {
+                    "url": "https://www.wikidata.org/wiki/Q1665153",
+                    "title": "Institute of Contemporary Arts",
+                    "credit": "Wikidata contributors",
+                    "modified": false
+                  }
+                },
+                {
+                  "source_id": "392874a5-af3a-40a6-ba54-72f11e78ce9b",
+                  "provider": "wikipedia",
+                  "revision": "1363488585",
+                  "url": "https://en.wikipedia.org/w/index.php?title=Institute%20of%20Contemporary%20Arts&oldid=1363488585",
+                  "licence": "CC-BY-SA-4.0",
+                  "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+                  "attribution": {
+                    "title": "Institute of Contemporary Arts",
+                    "credit": "Wikipedia contributors",
+                    "modified": true,
+                    "history_url": "https://en.wikipedia.org/w/index.php?curid=513705&action=history",
+                    "modification": "Plain-text lead excerpt, shortened and chunked",
+                    "revision_url": "https://en.wikipedia.org/w/index.php?title=Institute%20of%20Contemporary%20Arts&oldid=1363488585"
+                  }
+                }
+              ],
+              "hours": {
+                "weekly": {},
+                "dated": {},
+                "evidence": "unknown",
+                "citations": [],
+                "attribution": [],
+                "closed": false
+              },
+              "duration_minutes": null,
+              "duration_evidence": "estimated",
+              "price_pence": null,
+              "price_evidence": "unknown"
+            }
+          ],
+          "report": {
+            "status": "provisional",
+            "hard_violations": [],
+            "unknowns": [
+              {
+                "code": "PRICE_UNKNOWN",
+                "item_ids": [
+                  "6ccc9fae-56fa-5804-8458-0381c6384f0e"
+                ],
+                "details": "Null admission/meal price is not free"
+              },
+              {
+                "code": "HOURS_UNKNOWN",
+                "item_ids": [
+                  "6ccc9fae-56fa-5804-8458-0381c6384f0e"
+                ],
+                "details": "Date/holiday hours, closures and access unverified"
+              },
+              {
+                "code": "DURATION_ESTIMATED",
+                "item_ids": [
+                  "6ccc9fae-56fa-5804-8458-0381c6384f0e"
+                ],
+                "details": "Category/pace duration, not venue guidance"
+              },
+              {
+                "code": "PRICE_UNKNOWN",
+                "item_ids": [
+                  "0c860e4d-d7aa-51f9-9e4e-38945db65e15"
+                ],
+                "details": "Null admission/meal price is not free"
+              },
+              {
+                "code": "PRICE_UNKNOWN",
+                "item_ids": [
+                  "f64b780f-71d8-5038-9a65-54edf539179e"
+                ],
+                "details": "Null admission/meal price is not free"
+              },
+              {
+                "code": "HOURS_UNKNOWN",
+                "item_ids": [
+                  "f64b780f-71d8-5038-9a65-54edf539179e"
+                ],
+                "details": "Date/holiday hours, closures and access unverified"
+              },
+              {
+                "code": "DURATION_ESTIMATED",
+                "item_ids": [
+                  "f64b780f-71d8-5038-9a65-54edf539179e"
+                ],
+                "details": "Category/pace duration, not venue guidance"
+              },
+              {
+                "code": "PRICE_UNKNOWN",
+                "item_ids": [
+                  "5f8b7c0d-721b-523d-862e-245e632115d1"
+                ],
+                "details": "Null admission/meal price is not free"
+              },
+              {
+                "code": "HOURS_UNKNOWN",
+                "item_ids": [
+                  "5f8b7c0d-721b-523d-862e-245e632115d1"
+                ],
+                "details": "Date/holiday hours, closures and access unverified"
+              },
+              {
+                "code": "DURATION_ESTIMATED",
+                "item_ids": [
+                  "5f8b7c0d-721b-523d-862e-245e632115d1"
+                ],
+                "details": "Category/pace duration, not venue guidance"
+              },
+              {
+                "code": "ROUTE_ESTIMATED",
+                "item_ids": [
+                  "f64b780f-71d8-5038-9a65-54edf539179e"
+                ],
+                "details": "Heuristic may fail at barriers/closed paths"
+              },
+              {
+                "code": "ROUTE_ESTIMATED",
+                "item_ids": [
+                  "5f8b7c0d-721b-523d-862e-245e632115d1"
+                ],
+                "details": "Heuristic may fail at barriers/closed paths"
+              },
+              {
+                "code": "PRICE_UNKNOWN",
+                "item_ids": [
+                  "f5331674-960d-5f12-83f2-fbf06e28e672"
+                ],
+                "details": "Null admission/meal price is not free"
+              },
+              {
+                "code": "HOURS_UNKNOWN",
+                "item_ids": [
+                  "f5331674-960d-5f12-83f2-fbf06e28e672"
+                ],
+                "details": "Date/holiday hours, closures and access unverified"
+              },
+              {
+                "code": "DURATION_ESTIMATED",
+                "item_ids": [
+                  "f5331674-960d-5f12-83f2-fbf06e28e672"
+                ],
+                "details": "Category/pace duration, not venue guidance"
+              },
+              {
+                "code": "PRICE_UNKNOWN",
+                "item_ids": [
+                  "17886bde-4bd8-51e4-9a10-302f6bffd4c3"
+                ],
+                "details": "Null admission/meal price is not free"
+              },
+              {
+                "code": "HOURS_UNKNOWN",
+                "item_ids": [
+                  "17886bde-4bd8-51e4-9a10-302f6bffd4c3"
+                ],
+                "details": "Date/holiday hours, closures and access unverified"
+              },
+              {
+                "code": "DURATION_ESTIMATED",
+                "item_ids": [
+                  "17886bde-4bd8-51e4-9a10-302f6bffd4c3"
+                ],
+                "details": "Category/pace duration, not venue guidance"
+              },
+              {
+                "code": "PRICE_UNKNOWN",
+                "item_ids": [
+                  "c0b2642a-d50b-55e8-b407-f5a8d8b0e59d"
+                ],
+                "details": "Null admission/meal price is not free"
+              },
+              {
+                "code": "PRICE_UNKNOWN",
+                "item_ids": [
+                  "3996dba4-4fe7-521e-b12e-1cd37d4f9eac"
+                ],
+                "details": "Null admission/meal price is not free"
+              },
+              {
+                "code": "HOURS_UNKNOWN",
+                "item_ids": [
+                  "3996dba4-4fe7-521e-b12e-1cd37d4f9eac"
+                ],
+                "details": "Date/holiday hours, closures and access unverified"
+              },
+              {
+                "code": "DURATION_ESTIMATED",
+                "item_ids": [
+                  "3996dba4-4fe7-521e-b12e-1cd37d4f9eac"
+                ],
+                "details": "Category/pace duration, not venue guidance"
+              },
+              {
+                "code": "PRICE_UNKNOWN",
+                "item_ids": [
+                  "001e0694-25f5-59ed-a51a-b878fe5f6cbd"
+                ],
+                "details": "Null admission/meal price is not free"
+              },
+              {
+                "code": "HOURS_UNKNOWN",
+                "item_ids": [
+                  "001e0694-25f5-59ed-a51a-b878fe5f6cbd"
+                ],
+                "details": "Date/holiday hours, closures and access unverified"
+              },
+              {
+                "code": "DURATION_ESTIMATED",
+                "item_ids": [
+                  "001e0694-25f5-59ed-a51a-b878fe5f6cbd"
+                ],
+                "details": "Category/pace duration, not venue guidance"
+              },
+              {
+                "code": "ROUTE_ESTIMATED",
+                "item_ids": [
+                  "17886bde-4bd8-51e4-9a10-302f6bffd4c3"
+                ],
+                "details": "Heuristic may fail at barriers/closed paths"
+              },
+              {
+                "code": "ROUTE_ESTIMATED",
+                "item_ids": [
+                  "3996dba4-4fe7-521e-b12e-1cd37d4f9eac"
+                ],
+                "details": "Heuristic may fail at barriers/closed paths"
+              },
+              {
+                "code": "ROUTE_ESTIMATED",
+                "item_ids": [
+                  "001e0694-25f5-59ed-a51a-b878fe5f6cbd"
+                ],
+                "details": "Heuristic may fail at barriers/closed paths"
+              }
+            ],
+            "warnings": [
+              "No accessibility or total physical-walking guarantee is provided."
+            ],
+            "totals_by_day": {
+              "2027-05-03": {
+                "walk_m": 294,
+                "travel_s": 906,
+                "visit_s": 16200,
+                "known_cost_pence": 0,
+                "estimated_cost_pence": 0,
+                "unknown_cost_count": 4
+              },
+              "2027-05-04": {
+                "walk_m": 679,
+                "travel_s": 1606,
+                "visit_s": 20400,
+                "known_cost_pence": 0,
+                "estimated_cost_pence": 0,
+                "unknown_cost_count": 5
+              }
+            },
+            "assumptions": [
+              "Visit durations use category/pace estimates unless supported; entry buffer is 10 min.",
+              "Travel includes a 15% time buffer plus 5 min per nonzero leg; geometry is unavailable.",
+              "Walking totals cover connecting legs only; walking inside venues is unknown.",
+              "Meals are unbooked time blocks, not restaurant availability or dietary verification.",
+              "No ticket inventory, purchase or reservation is implied. No currency conversion is performed.",
+              "At most 30 candidates, six visits/day and 200 evaluations/day; not globally optimal."
+            ],
+            "input_version": "phase5-v1"
+          }
+        },
+        "diff": {
+          "base_revision": 1,
+          "added_item_ids": [],
+          "removed_item_ids": [
+            "51e58fdb-1a57-51cb-942a-11ba0591e231"
+          ],
+          "changed_items": [],
+          "preserved_item_ids": [
+            "001e0694-25f5-59ed-a51a-b878fe5f6cbd",
+            "0c860e4d-d7aa-51f9-9e4e-38945db65e15",
+            "17886bde-4bd8-51e4-9a10-302f6bffd4c3",
+            "3996dba4-4fe7-521e-b12e-1cd37d4f9eac",
+            "5f8b7c0d-721b-523d-862e-245e632115d1",
+            "6ccc9fae-56fa-5804-8458-0381c6384f0e",
+            "c0b2642a-d50b-55e8-b407-f5a8d8b0e59d",
+            "f5331674-960d-5f12-83f2-fbf06e28e672",
+            "f64b780f-71d8-5038-9a65-54edf539179e"
+          ],
+          "reason": "Remove one visit while preserving the remaining visits and day two exactly"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,321 @@
+"""Catalogue-backed planning/persistence. No provider calls or client-authored facts."""
+
+import uuid
+from datetime import UTC, datetime, timedelta
+from typing import Any
+
+from sqlalchemy import func, select, text
+from sqlalchemy.orm import Session
+
+from app.budgets import fingerprint
+from app.models import Destination, Principal
+from app.planning import PlanningConflict, generate, revise, validate
+from app.planning_contracts import (
+    Candidate,
+    EditRequest,
+    GenerateRequest,
+    ItineraryView,
+    ProposalView,
+    SaveRequest,
+    Snapshot,
+    TripDiff,
+)
+from app.planning_facts import apply_receipts
+from app.planning_models import Itinerary, ItineraryVersion, PlanProposal
+from app.search import SearchService, eligible_sql
+from app.search_contracts import PlaceSearch
+
+
+class PlanError(Exception):
+    def __init__(self, status: int, code: str):
+        self.status, self.code = status, code
+        super().__init__(code)
+
+
+class PlanningService:
+    def __init__(self, search: SearchService):
+        self.search, self.sessions = search, search.sessions
+
+    @staticmethod
+    def owner(db: Session, owner_id: uuid.UUID) -> Principal:
+        # Serialize owned mutations/quotas and check authority at the actual write boundary.
+        owner = db.scalar(select(Principal).where(Principal.id == owner_id).with_for_update())
+        if not owner or owner.revoked_at or owner.expires_at <= datetime.now(UTC):
+            raise PlanError(401, "UNAUTHENTICATED")
+        return owner
+
+    @staticmethod
+    def city(db: Session, destination_id: uuid.UUID) -> None:
+        city = db.get(Destination, destination_id)
+        # Wikidata Q84 is the ingested London scope; names alone cannot authorize a city.
+        if (
+            not city
+            or city.slug != "q84"
+            or city.status != "active"
+            or city.timezone != "Europe/London"
+        ):
+            raise PlanError(422, "DESTINATION_UNSUPPORTED")
+
+    def candidates(
+        self, destination_id: uuid.UUID, ids: list[uuid.UUID], query: str = "cultural history"
+    ) -> list[Candidate]:
+        if not ids:
+            # Search is relevance bounded and uses the existing permission/coverage filters.
+            hits = self.search.search(
+                PlaceSearch(query=query, destination_id=destination_id, limit=20)
+            ).results
+            ids = [v.id for v in hits]
+        ids = list(dict.fromkeys(ids))
+        if not ids:
+            return []
+        sql, params = eligible_sql(PlaceSearch(query=query, destination_id=destination_id))
+        params["ids"] = [str(i) for i in ids]
+        by_id: dict[uuid.UUID, Candidate] = {}
+        with self.sessions() as db:
+            rows = db.execute(
+                text(
+                    sql + "SELECT * FROM eligible WHERE entity_id=ANY(CAST(:ids AS uuid[])) "
+                    "ORDER BY entity_id,doc_id"
+                ),
+                params,
+            ).mappings()
+            for row in rows:
+                eid = row["entity_id"]
+                if eid in by_id:
+                    continue
+                by_id[eid] = Candidate(
+                    id=eid,
+                    name=row["name"],
+                    category=row["category"],
+                    latitude=row["latitude"],
+                    longitude=row["longitude"],
+                    score=max(0.1, 1 - ids.index(eid) / 40),
+                    citations=[m["url"] for m in row["manifest"]][:10],
+                    sources=row["manifest"][:10],
+                )
+        if set(by_id) != set(ids):
+            raise PlanError(422, "CANDIDATE_UNAVAILABLE_OR_OUTSIDE_DESTINATION")
+        return [by_id[i] for i in ids]
+
+    def propose(
+        self,
+        owner: uuid.UUID,
+        request: GenerateRequest,
+        receipts: list[dict[str, Any]] | None = None,
+    ) -> ProposalView:
+        with self.sessions() as db:
+            self.city(db, request.constraints.destination_id)
+        ids = list(
+            dict.fromkeys(
+                request.candidate_ids
+                + request.constraints.must_see_ids
+                + [a.place_id for a in request.constraints.appointments]
+            )
+        )
+        if len(ids) > 30:
+            raise PlanError(422, "CANDIDATE_LIMIT")
+        candidates = self.candidates(request.constraints.destination_id, ids, request.query)
+        routes = apply_receipts(candidates, request.constraints, receipts or [])
+        snapshot = generate(request.constraints, candidates, routes)
+        with self.sessions.begin() as db:
+            self.owner(db, owner)
+            count = (
+                db.scalar(
+                    select(func.count())
+                    .select_from(PlanProposal)
+                    .where(
+                        PlanProposal.principal_id == owner,
+                        PlanProposal.expires_at > datetime.now(UTC),
+                    )
+                )
+                or 0
+            )
+            if count >= 50:
+                raise PlanError(429, "PROPOSAL_LIMIT")
+            proposal = PlanProposal(
+                principal_id=owner,
+                destination_id=request.constraints.destination_id,
+                snapshot=snapshot.model_dump(mode="json"),
+                expires_at=datetime.now(UTC) + timedelta(hours=24),
+            )
+            db.add(proposal)
+            db.flush()
+            return ProposalView(id=proposal.id, snapshot=snapshot, expires_at=proposal.expires_at)
+
+    @staticmethod
+    def view(version: ItineraryVersion) -> ItineraryView:
+        return ItineraryView(
+            id=version.itinerary_id,
+            revision=version.revision,
+            snapshot=Snapshot.model_validate(version.snapshot),
+            diff=TripDiff.model_validate(version.diff) if version.diff else None,
+        )
+
+    def proposal(self, owner: uuid.UUID, identifier: uuid.UUID) -> ProposalView:
+        with self.sessions.begin() as db:
+            self.owner(db, owner)
+            proposal = db.scalar(
+                select(PlanProposal).where(
+                    PlanProposal.id == identifier, PlanProposal.principal_id == owner
+                )
+            )
+            if not proposal:
+                raise PlanError(404, "NOT_FOUND")
+            if proposal.expires_at <= datetime.now(UTC):
+                raise PlanError(409, "PROPOSAL_EXPIRED")
+            return ProposalView(
+                id=proposal.id,
+                snapshot=Snapshot.model_validate(proposal.snapshot),
+                expires_at=proposal.expires_at,
+            )
+
+    @staticmethod
+    def accepted(snapshot: Snapshot, allow_provisional: bool) -> None:
+        # Recalculate rather than trusting an old serialized report.
+        if snapshot.report.status in {"infeasible", "needs_clarification"}:
+            raise PlanError(409, "PLAN_NOT_SAVEABLE")
+        snapshot.report = validate(snapshot)
+        if snapshot.report.status not in {"validated", "provisional"}:
+            raise PlanError(409, "PLAN_NOT_SAVEABLE")
+        if snapshot.report.status == "provisional" and not allow_provisional:
+            raise PlanError(409, "PROVISIONAL_ACCEPTANCE_REQUIRED")
+
+    @staticmethod
+    def replay(db: Session, owner: uuid.UUID, key: str, digest: str) -> ItineraryView | None:
+        previous = db.scalar(
+            select(ItineraryVersion).where(
+                ItineraryVersion.principal_id == owner, ItineraryVersion.save_key == key
+            )
+        )
+        if previous:
+            if previous.request_hash != digest:
+                raise PlanError(409, "IDEMPOTENCY_CONFLICT")
+            return PlanningService.view(previous)
+        return None
+
+    def save(self, owner: uuid.UUID, request: SaveRequest) -> ItineraryView:
+        digest = fingerprint(request.model_dump(mode="json"))
+        with self.sessions.begin() as db:
+            self.owner(db, owner)
+            replay = self.replay(db, owner, request.idempotency_key, digest)
+            if replay:
+                return replay
+            proposal = db.scalar(
+                select(PlanProposal).where(
+                    PlanProposal.id == request.proposal_id, PlanProposal.principal_id == owner
+                )
+            )
+            if not proposal:
+                raise PlanError(404, "NOT_FOUND")
+            if proposal.expires_at <= datetime.now(UTC):
+                raise PlanError(409, "PROPOSAL_EXPIRED")
+            if db.scalar(
+                select(ItineraryVersion.revision).where(ItineraryVersion.proposal_id == proposal.id)
+            ):
+                raise PlanError(409, "PROPOSAL_ALREADY_SAVED")
+            count = (
+                db.scalar(
+                    select(func.count())
+                    .select_from(Itinerary)
+                    .where(Itinerary.principal_id == owner)
+                )
+                or 0
+            )
+            if count >= 30:
+                raise PlanError(429, "ITINERARY_LIMIT")
+            snapshot = Snapshot.model_validate(proposal.snapshot)
+            self.accepted(snapshot, request.accept_provisional)
+            trip = Itinerary(
+                id=snapshot.trip_id,
+                principal_id=owner,
+                destination_id=proposal.destination_id,
+                latest_revision=1,
+            )
+            db.add(trip)
+            db.flush()
+            version = ItineraryVersion(
+                itinerary_id=trip.id,
+                revision=1,
+                principal_id=owner,
+                base_revision=None,
+                proposal_id=proposal.id,
+                save_key=request.idempotency_key,
+                request_hash=digest,
+                snapshot=snapshot.model_dump(mode="json"),
+                diff=None,
+            )
+            db.add(version)
+            db.flush()
+            return self.view(version)
+
+    def load(
+        self, owner: uuid.UUID, identifier: uuid.UUID, revision: int | None = None
+    ) -> ItineraryView:
+        with self.sessions.begin() as db:
+            self.owner(db, owner)
+            trip = db.scalar(
+                select(Itinerary).where(Itinerary.id == identifier, Itinerary.principal_id == owner)
+            )
+            if not trip:
+                raise PlanError(404, "NOT_FOUND")
+            version = db.get(ItineraryVersion, (identifier, revision or trip.latest_revision))
+            if not version:
+                raise PlanError(404, "NOT_FOUND")
+            return self.view(version)
+
+    def edit(
+        self,
+        owner: uuid.UUID,
+        identifier: uuid.UUID,
+        request: EditRequest,
+        key: str,
+        receipts: list[dict[str, Any]] | None = None,
+    ) -> ItineraryView:
+        # Fetch replacement only from the current permitted London catalogue.
+        old = self.load(owner, identifier)
+        replacement = None
+        if request.replacement_place_id:
+            replacement = self.candidates(
+                old.snapshot.constraints.destination_id, [request.replacement_place_id]
+            )[0]
+        digest = fingerprint({"id": str(identifier), "edit": request.model_dump(mode="json")})
+        with self.sessions.begin() as db:
+            self.owner(db, owner)
+            replay = self.replay(db, owner, key, digest)
+            if replay:
+                return replay
+            trip = db.scalar(
+                select(Itinerary)
+                .where(Itinerary.id == identifier, Itinerary.principal_id == owner)
+                .with_for_update()
+            )
+            if not trip:
+                raise PlanError(404, "NOT_FOUND")
+            if trip.latest_revision != request.base_revision:
+                raise PlanError(409, "REVISION_CONFLICT")
+            if trip.latest_revision >= 100:
+                raise PlanError(429, "REVISION_LIMIT")
+            latest = db.get(ItineraryVersion, (identifier, trip.latest_revision))
+            assert latest
+            try:
+                current = Snapshot.model_validate(latest.snapshot)
+                facts = current.candidates + ([replacement] if replacement else [])
+                routes = apply_receipts(facts, current.constraints, receipts or [])
+                snapshot, diff = revise(current, request, replacement, routes)
+            except PlanningConflict as exc:
+                raise PlanError(409, exc.code) from exc
+            trip.latest_revision += 1
+            version = ItineraryVersion(
+                itinerary_id=identifier,
+                principal_id=owner,
+                revision=trip.latest_revision,
+                base_revision=request.base_revision,
+                proposal_id=None,
+                save_key=key,
+                request_hash=digest,
+                snapshot=snapshot.model_dump(mode="json"),
+                diff=diff.model_dump(mode="json"),
+            )
+            db.add(version)
+            db.flush()
+            return self.view(version)

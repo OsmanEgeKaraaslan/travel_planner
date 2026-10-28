@@ -1,0 +1,98 @@
+{
+  "captured_at": "2026-10-24T15:21:17.581739+00:00",
+  "source": "https://www.wikidata.org/w/api.php?action=wbgetentities&ids=Q84&format=json",
+  "licence": "CC0-1.0",
+  "note": "Test fixture only; selected fields from automated scope-entity response. Not production seed data.",
+  "entity": {
+    "id": "Q84",
+    "lastrevid": 2559997710,
+    "modified": "2026-10-23T14:01:23Z",
+    "labels": {
+      "en": {
+        "language": "en",
+        "value": "London"
+      }
+    },
+    "descriptions": {
+      "en": {
+        "language": "en",
+        "value": "capital and largest city of England and the United Kingdom"
+      }
+    },
+    "claims": {
+      "P625": [
+        {
+          "mainsnak": {
+            "snaktype": "value",
+            "property": "P625",
+            "hash": "68ad25b0f6a8fc38853f00175f4ef2e4d7dfc11c",
+            "datavalue": {
+              "value": {
+                "latitude": 51.507222222222,
+                "longitude": -0.1275,
+                "altitude": null,
+                "precision": 0.00027777777777778,
+                "globe": "http://www.wikidata.org/entity/Q2"
+              },
+              "type": "globecoordinate"
+            },
+            "datatype": "globe-coordinate"
+          },
+          "type": "statement",
+          "id": "q84$F21659F6-356B-4A82-A040-BDFA182A55E7",
+          "rank": "normal",
+          "references": [
+            {
+              "hash": "288ab581e7d2d02995a26dfa8b091d96e78457fc",
+              "snaks": {
+                "P143": [
+                  {
+                    "snaktype": "value",
+                    "property": "P143",
+                    "hash": "6a164248fc96bfa583bbb495cb63ae6401ec203c",
+                    "datavalue": {
+                      "value": {
+                        "entity-type": "item",
+                        "numeric-id": 206855,
+                        "id": "Q206855"
+                      },
+                      "type": "wikibase-entityid"
+                    },
+                    "datatype": "wikibase-item"
+                  }
+                ]
+              },
+              "snaks-order": [
+                "P143"
+              ]
+            },
+            {
+              "hash": "fa278ebfc458360e5aed63d5058cca83c46134f1",
+              "snaks": {
+                "P143": [
+                  {
+                    "snaktype": "value",
+                    "property": "P143",
+                    "hash": "e4f6d9441d0600513c4533c672b5ab472dc73694",
+                    "datavalue": {
+                      "value": {
+                        "entity-type": "item",
+                        "numeric-id": 328,
+                        "id": "Q328"
+                      },
+                      "type": "wikibase-entityid"
+                    },
+                    "datatype": "wikibase-item"
+                  }
+                ]
+              },
+              "snaks-order": [
+                "P143"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}
