@@ -31,7 +31,7 @@ import type {
   Proposal,
   Quota,
   Run,
-  SearchResponse,
+  SearchReceipt,
   Snapshot,
   Trip,
   Turn,
@@ -42,6 +42,7 @@ import { Icon } from "./Icon";
 import { PlanForm } from "./PlanForm";
 import { Timeline } from "./Timeline";
 import { DiffView } from "./DiffView";
+import { MutationReviewPanel } from "./MutationReviewPanel";
 const TravelMap = lazy(() =>
   import("./Map").then((module) => ({ default: module.TravelMap })),
 );
@@ -65,6 +66,7 @@ type DrawerState =
   | { kind: "report" }
   | { kind: "diff" }
   | { kind: "edit"; edit: Edit }
+  | { kind: "review"; id: string }
   | null;
 
 export default function App() {
@@ -95,7 +97,13 @@ export default function App() {
     setSelected(id);
     setSelectionVersion((value) => value + 1);
   }, []);
-  const [drawer, setDrawer] = useState<DrawerState>(null);
+  const [drawer, setDrawer] = useState<DrawerState>(() => {
+    const id = storageIds().review;
+    return !demoMode && id ? { kind: "review", id } : null;
+  });
+  const [pendingReview, setPendingReview] = useState<string | undefined>(
+    storageIds().review,
+  );
   const [place, setPlace] = useState<Place | null>(null);
   const [detailError, setDetailError] = useState("");
   const [error, setError] = useState("");
@@ -127,10 +135,22 @@ export default function App() {
     quota.live_turns_used < quota.live_turn_limit;
 
   const applyRun = useCallback((current: Run) => {
-    const receipt = current.result?.results?.find((r) =>
-      ["search_places", "search_destinations"].includes(r.tool),
+    const reviewId = current.result?.review_ids?.[0];
+    if (reviewId) {
+      remember("review", reviewId);
+      setPendingReview(reviewId);
+      setDrawer({ kind: "review", id: reviewId });
+      setNotice(
+        "A proposed change needs your review. Your saved itinerary has not changed.",
+      );
+      setError("");
+      return;
+    }
+    const receipt = current.result?.results?.find(
+      (r): r is SearchReceipt =>
+        r.tool === "search_places" || r.tool === "search_destinations",
     );
-    const response = receipt?.data as unknown as SearchResponse | undefined;
+    const response = receipt?.data;
     if (response && Array.isArray(response.results)) {
       setHits(response.results);
       setKind(receipt!.tool === "search_places" ? "place" : "destination");
@@ -628,6 +648,28 @@ export default function App() {
       setOpBusy(false);
     }
   }
+  async function previewEdit(editRequest: Edit) {
+    if (!trip) return;
+    setOpBusy(true);
+    setError("");
+    try {
+      const review = await api.prepareReview({
+        tool: "generate_or_optimize_itinerary",
+        arguments: {
+          action: "edit",
+          itinerary_id: trip.id,
+          edit: editRequest,
+        },
+      });
+      remember("review", review.id);
+      setPendingReview(review.id);
+      setDrawer({ kind: "review", id: review.id });
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      setOpBusy(false);
+    }
+  }
   async function reloadLatest() {
     if (!trip) return;
     setOpBusy(true);
@@ -859,6 +901,14 @@ export default function App() {
                   Start a different request
                 </button>
               </div>
+            )}
+            {!demoMode && pendingReview && (
+              <button
+                className="secondary"
+                onClick={() => setDrawer({ kind: "review", id: pendingReview })}
+              >
+                Review pending change
+              </button>
             )}
             <form className="chat-input" onSubmit={(e) => void send(e)}>
               <label className="sr-only" htmlFor="interest">
@@ -1322,12 +1372,46 @@ export default function App() {
                 ? "Room for the unknown."
                 : drawer.kind === "diff"
                   ? "A considered change."
-                  : drawer.kind === "edit"
-                    ? "Change one thing."
-                    : (place?.name ?? "Opening field notes…")
+                  : drawer.kind === "review"
+                    ? "Review the exact change."
+                    : drawer.kind === "edit"
+                      ? "Change one thing."
+                      : (place?.name ?? "Opening field notes…")
           }
           onClose={() => setDrawer(null)}
         >
+          {drawer.kind === "review" && (
+            <MutationReviewPanel
+              key={drawer.id}
+              id={drawer.id}
+              onDismiss={() => {
+                remember("review");
+                setPendingReview(undefined);
+                setDrawer(null);
+              }}
+              onResolved={(review) => {
+                if (review.result) {
+                  setDiffBase(review.before);
+                  setTrip(review.result);
+                  setProposal(null);
+                  setDiff(review.result.diff ?? null);
+                  setView("plan");
+                  remember("trip", review.result.id);
+                  setNotice(
+                    "Reviewed change saved as revision " +
+                      review.result.revision +
+                      ".",
+                  );
+                } else
+                  setNotice(
+                    "Review dismissed. Your saved itinerary is unchanged.",
+                  );
+                remember("review");
+                setPendingReview(undefined);
+                setDrawer(null);
+              }}
+            />
+          )}
           {drawer.kind === "form" && (
             <>
               <PlanForm
@@ -1423,6 +1507,9 @@ export default function App() {
                 snapshot={snapshot}
                 busy={opBusy}
                 onApply={(value) => void applyEdit(value)}
+                onReview={
+                  demoMode ? undefined : (value) => void previewEdit(value)
+                }
               />
               {error && (
                 <p role="alert" className="form-error">

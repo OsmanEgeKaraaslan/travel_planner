@@ -220,47 +220,32 @@ def test_expired_run_executes_no_tools(service, db):
         assert session.scalar(select(func.count()).select_from(ToolExecution)) == 0
 
 
-def test_repeated_model_actions_hit_run_and_tool_caps(service, db):
+def test_repeated_model_actions_hit_run_and_tool_caps(service, db, monkeypatch):
+    # Isolate deterministic graph/tool ceilings from the model schema's input
+    # footprint; the separate metered-provider test exercises real HTTP accounting.
+    from app.agent_contracts import ToolChoice
+
     configure_live(service, db)
     calls = []
 
-    def response(request):
-        calls.append(request)
-        return httpx.Response(
-            200,
-            json={
-                "choices": [
-                    {
-                        "message": {
-                            "tool_calls": [
-                                {
-                                    "function": {
-                                        "name": "select_tool",
-                                        "arguments": json.dumps(
-                                            {
-                                                "tool": "search_destinations",
-                                                "arguments": {"query": "synthetic"},
-                                            }
-                                        ),
-                                    }
-                                }
-                            ]
-                        }
-                    }
-                ]
-            },
+    def choose(*args):
+        calls.append(True)
+        return (
+            ToolChoice(tool="search_destinations", arguments={"query": f"synthetic {len(calls)}"}),
+            100,
+            50,
         )
 
-    service.http.client = httpx.Client(transport=httpx.MockTransport(response))
+    monkeypatch.setattr(service.model, "choose", choose)
     run_id, _, _ = admit(service, db, task="auto", mode="live")
     service.execute(run_id)
     with db() as session:
         run = session.get(AgentRun, run_id)
-        assert run.status == "partial" and len(calls) <= 4
+        assert run.status == "partial" and len(calls) == 4
         assert run.result["counters"]["steps"] <= 12
         assert run.result["counters"]["input_token_upper_bound"] <= 24000
         assert run.result["counters"]["output_token_upper_bound"] <= 6000
-        assert run.result["code"] in {"LLM_LIMIT", "TOKEN_LIMIT"}
+        assert run.result["code"] == "LLM_LIMIT"
         assert any(t.result["code"] == "TOOL_LIMIT" for t in session.scalars(select(ToolExecution)))
 
 

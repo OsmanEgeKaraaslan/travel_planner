@@ -8,6 +8,10 @@ Discover destinations by cultural interests, find relevant attractions, and buil
 
 ## Proposed MVP
 
+Audit remediation **Batch 2 is complete**: exact mutation permissions, repeated-action stops, persisted approve/reject reviews and tighter cancellation/deadline control. Verification: 354 backend tests, 34 frontend tests and all 16 distinct browser checks passed across the matrix and targeted rerun. [Batch 2 report](docs/BATCH_2.md). Stop before Batch 3; providers remain placeholders and no commit/push is authorized.
+
+Audit remediation **Batch 1 is also complete**: strict request validation, generated model tool schemas, incremental typed results and refreshed frontend contracts. Verification: 324 backend tests and all 16 distinct browser checks passed (one Chrome startup failure passed on targeted rerun). See [Batch 1 details and limitations](docs/BATCH_1.md). Stop before Batch 2; live APIs remain disabled and no cloud deployment is configured.
+
 English interface and discovery; London is the first city with supported itinerary planning. An automatically collected catalogue of approximately 20 European destinations supports destination recommendations with coverage badges. London attractions come from automated, provenance-aware ingestion, never manually entered production POIs.
 
 React + TypeScript + Vite + Tailwind + Leaflet communicate with one FastAPI application. PostgreSQL stores structured data, full-text indexes, pgvector embeddings, conversations, itinerary versions, execution records, and spending reservations. One LangGraph tool-calling agent handles intent and explanations; conventional algorithms handle routing inputs, scheduling and validation. Caddy serves the built frontend and proxies HTTPS API traffic on one Linux VPS through Docker Compose.

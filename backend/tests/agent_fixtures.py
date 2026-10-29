@@ -108,7 +108,9 @@ def configure_live(service, db, provider="mistral", maximum=3000):
         confirmed_minute_credits=1000,
         credits_per_call=64 if provider == "ors" else 1,
         maximum_cost_micro=maximum,
-        input_micro_per_million=150000,
+        # Synthetic rate leaves room for full generated schemas within the same
+        # 3,000-micro worst-case call reservation. This is not a provider quote.
+        input_micro_per_million=100000,
         output_micro_per_million=600000,
         bounded_model_billing=True,
     )

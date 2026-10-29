@@ -1,7 +1,45 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Api, ApiError, errorMessage } from "./api";
+import type { Place } from "./types";
 afterEach(() => vi.unstubAllGlobals());
 describe("Owned request boundary", () => {
+  it("reads generated place-detail fields without a generic envelope cast", async () => {
+    const place: Place = {
+      id: "00000000-0000-0000-0000-000000000001",
+      name: "Synthetic museum",
+      latitude: 51,
+      longitude: 0,
+      category: "museum",
+      sections: [],
+      official_links: [],
+      visiting_facts: { evidence: "unknown", value: null },
+      coverage: "cultural_knowledge_only",
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValue(
+          new Response(
+            JSON.stringify({ status: "ok", data: { places: [place] } }),
+          ),
+        ),
+    );
+    expect(await new Api().details(place.id)).toEqual(place);
+  });
+  it("rejects missing detail data with an explicit contract error", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValue(
+          new Response(JSON.stringify({ status: "ok", data: null })),
+        ),
+    );
+    await expect(
+      new Api().details("00000000-0000-0000-0000-000000000001"),
+    ).rejects.toMatchObject({ status: 502, code: "INVALID_TOOL_RESULT" });
+  });
   it("keeps CSRF in memory and sends the same supplied idempotency key on retry", async () => {
     const fetcher = vi
       .fn()

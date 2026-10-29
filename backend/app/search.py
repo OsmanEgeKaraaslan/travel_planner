@@ -4,12 +4,15 @@ import json
 import math
 import threading
 import uuid
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, Literal, Protocol
 
 from sqlalchemy import text
 from sqlalchemy.orm import Session, sessionmaker
 
+from app.execution import Deadline, ExecutionTimeout
 from app.ingestion.contracts import MODEL_REVISION
 from app.ingestion.embeddings import REPOSITORY, LocalBGE
 from app.search_contracts import DestinationSearch, Evidence, PlaceSearch, SearchHit, SearchResponse
@@ -43,6 +46,25 @@ class QueryEncoder:
     def encode_query(self, query: str) -> list[float]:
         with self.lock:
             return self.model.encode([QUERY_PREFIX + query])[0]
+
+    @contextmanager
+    def guarded_lock(self, check: Callable[[], None]) -> Iterator[None]:
+        while not self.lock.acquire(timeout=0.05):
+            check()
+        try:
+            check()
+            yield
+            check()
+        finally:
+            self.lock.release()
+
+    def encode_checked(self, query: str, check: Callable[[], None]) -> list[float]:
+        with self.guarded_lock(check):
+            return self.model.encode([QUERY_PREFIX + query])[0]
+
+    def count_checked(self, value: str, check: Callable[[], None]) -> int:
+        with self.guarded_lock(check):
+            return len(self.counter.encode(value).ids)
 
     def token_count(self, value: str) -> int:
         with self.lock:
@@ -192,7 +214,11 @@ class SearchService:
         self,
         request: PlaceSearch | DestinationSearch,
         strategy: Literal["hybrid", "lexical_only", "vector_only"] = "hybrid",
+        *,
+        check: Callable[[], None] | None = None,
     ) -> SearchResponse:
+        check = Deadline(3, check).check
+        check()
         sql, params = eligible_sql(request)
         warnings = [
             "Bounded source catalogue; visiting conditions and venue availability are unverified."
@@ -203,10 +229,12 @@ class SearchService:
         with self.sessions() as db:
             db.connection(execution_options={"isolation_level": "REPEATABLE READ"})
             db.execute(text("SET LOCAL statement_timeout = '1500ms'"))
+            db.execute(text("SET LOCAL lock_timeout = '500ms'"))
             positive_query = db.scalar(
                 text("SELECT querytree(websearch_to_tsquery('english',:query))"),
                 {"query": request.query},
             )
+            check()
             if positive_query in {None, "", "T"}:
                 return SearchResponse(
                     kind="place" if isinstance(request, PlaceSearch) else "destination",
@@ -235,15 +263,23 @@ class SearchService:
             vector = None
             if strategy != "lexical_only" and profile_id and self.encoder:
                 try:
-                    vector = self.encoder.encode_query(request.query)
+                    vector = (
+                        self.encoder.encode_checked(request.query, check)
+                        if isinstance(self.encoder, QueryEncoder)
+                        else self.encoder.encode_query(request.query)
+                    )
+                    check()
                     if not valid_vector(vector):
                         raise ValueError("Invalid query embedding")
+                except ExecutionTimeout:
+                    raise
                 except Exception:
                     warnings.append("Local query encoder unavailable; lexical fallback used.")
                     vector = None
             if vector is None and strategy != "lexical_only":
                 warnings.append("Compatible local embeddings unavailable; using lexical_only mode.")
             if strategy != "vector_only" or vector is None:
+                check()
                 lexical = list(
                     db.execute(
                         text(
@@ -275,6 +311,7 @@ class SearchService:
                     ).mappings()
                 )
             if vector is not None:
+                check()
                 dense_params = params | {
                     "profile": profile_id,
                     "vector": "[" + ",".join(str(v) for v in vector) + "]",
@@ -301,6 +338,7 @@ class SearchService:
             evidence_docs: dict[uuid.UUID, list[Any]] = {}
             exact: set[uuid.UUID] = set()
             for branch in (lexical, dense):
+                check()
                 for rank, row in enumerate(branch, 1):
                     eid = row["entity_id"]
                     scores[eid] = scores.get(eid, 0) + 1 / (60 + rank)
@@ -320,16 +358,23 @@ class SearchService:
             results = []
             used_tokens = 0
             for eid in chosen[: request.limit]:
+                check()
                 evidence = []
                 for doc in evidence_docs[eid][:2]:
                     # UTF-8 bytes is a conservative token upper bound when no tokenizer is loaded.
                     payload = doc["text"] + json.dumps(doc["manifest"], ensure_ascii=False)
                     try:
                         tokens = (
-                            self.encoder.token_count(payload)
+                            (
+                                self.encoder.count_checked(payload, check)
+                                if isinstance(self.encoder, QueryEncoder)
+                                else self.encoder.token_count(payload)
+                            )
                             if self.encoder
                             else len(payload.encode())
                         )
+                    except ExecutionTimeout:
+                        raise
                     except Exception:
                         tokens = len(payload.encode())
                     if used_tokens + tokens > 6000:
@@ -359,6 +404,7 @@ class SearchService:
                     )
                 )
         mode = "lexical_only" if vector is None else strategy
+        check()
         if not results:
             warnings.append(
                 "No supported match met the current filters and relevance floor; "

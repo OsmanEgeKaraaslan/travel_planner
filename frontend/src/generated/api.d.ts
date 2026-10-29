@@ -412,6 +412,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/mutation-reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Prepare Review */
+        post: operations["prepare_review_api_v1_mutation_reviews_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mutation-reviews/{review_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Review */
+        get: operations["get_review_api_v1_mutation_reviews__review_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mutation-reviews/{review_id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decide Review */
+        post: operations["decide_review_api_v1_mutation_reviews__review_id__decision_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -630,6 +681,69 @@ export interface components {
             /** Coverage */
             coverage?: ("discovery_only" | "planning_supported") | null;
         };
+        /** DetailSection */
+        DetailSection: {
+            /** Text */
+            text: string;
+            /** Citations */
+            citations: components["schemas"]["Citation"][];
+        };
+        /** DetailsData */
+        DetailsData: {
+            /** Places */
+            places: components["schemas"]["PlaceDetails"][];
+        };
+        /** DetailsEnvelope */
+        DetailsEnvelope: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ok" | "partial" | "error" | "unsupported";
+            /** Code */
+            code?: string | null;
+            /** Warnings */
+            warnings?: string[];
+            /**
+             * Mode
+             * @default local
+             * @enum {string}
+             */
+            mode: "local" | "live" | "demo" | "unsupported";
+            /** Provider */
+            provider?: string | null;
+            /** Checked At */
+            checked_at?: string | null;
+            data?: components["schemas"]["DetailsData"] | null;
+        };
+        /** DetailsReceipt */
+        DetailsReceipt: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ok" | "partial" | "error" | "unsupported";
+            /** Code */
+            code?: string | null;
+            /** Warnings */
+            warnings?: string[];
+            /**
+             * Mode
+             * @default local
+             * @enum {string}
+             */
+            mode: "local" | "live" | "demo" | "unsupported";
+            /** Provider */
+            provider?: string | null;
+            /** Checked At */
+            checked_at?: string | null;
+            data?: components["schemas"]["DetailsData"] | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            tool: "get_place_details";
+        };
         /** DraftInput */
         DraftInput: {
             /** Title */
@@ -676,32 +790,6 @@ export interface components {
              */
             accept_provisional: boolean;
         };
-        /** Envelope */
-        Envelope: {
-            /**
-             * Status
-             * @enum {string}
-             */
-            status: "ok" | "partial" | "error" | "unsupported";
-            /** Data */
-            data?: {
-                [key: string]: unknown;
-            } | null;
-            /** Code */
-            code?: string | null;
-            /** Warnings */
-            warnings?: string[];
-            /**
-             * Mode
-             * @default local
-             * @enum {string}
-             */
-            mode: "local" | "live" | "demo" | "unsupported";
-            /** Provider */
-            provider?: string | null;
-            /** Checked At */
-            checked_at?: string | null;
-        };
         /** Evidence */
         Evidence: {
             /**
@@ -713,6 +801,23 @@ export interface components {
             text: string;
             /** Citations */
             citations: components["schemas"]["Citation"][];
+        };
+        /** Fact */
+        Fact: {
+            /** Value */
+            value?: unknown;
+            /**
+             * Evidence
+             * @default unknown
+             * @enum {string}
+             */
+            evidence: "official_checked" | "provider_reported" | "estimated" | "unknown" | "conflicting";
+            /** Citations */
+            citations?: {
+                [key: string]: unknown;
+            }[];
+            /** Checked At */
+            checked_at?: string | null;
         };
         /** GenerateRequest */
         GenerateRequest: {
@@ -870,6 +975,57 @@ export interface components {
             /** Geometry */
             geometry?: null;
         };
+        /**
+         * LegacyReceipt
+         * @description Remaining payload families are migrated incrementally, not falsely typed.
+         */
+        LegacyReceipt: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ok" | "partial" | "error" | "unsupported";
+            /** Code */
+            code?: string | null;
+            /** Warnings */
+            warnings?: string[];
+            /**
+             * Mode
+             * @default local
+             * @enum {string}
+             */
+            mode: "local" | "live" | "demo" | "unsupported";
+            /** Provider */
+            provider?: string | null;
+            /** Checked At */
+            checked_at?: string | null;
+            /** Data */
+            data?: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            tool: "check_ticket_options" | "check_visiting_info" | "generate_or_optimize_itinerary" | "load_itinerary" | "save_itinerary" | "search_restaurants";
+        };
+        /** LinkFact */
+        LinkFact: {
+            /** Value */
+            value: string;
+            /**
+             * Evidence
+             * @default unknown
+             * @enum {string}
+             */
+            evidence: "official_checked" | "provider_reported" | "estimated" | "unknown" | "conflicting";
+            /** Citations */
+            citations?: {
+                [key: string]: unknown;
+            }[];
+            /** Checked At */
+            checked_at?: string | null;
+        };
         /** LocalWindow */
         LocalWindow: {
             /**
@@ -909,6 +1065,64 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+        };
+        /**
+         * MutationIntent
+         * @description Exact client-requested persistent operation; never inferred from source/model prose.
+         */
+        MutationIntent: {
+            /**
+             * Tool
+             * @enum {string}
+             */
+            tool: "generate_or_optimize_itinerary" | "save_itinerary";
+            /** Arguments */
+            arguments: {
+                [key: string]: unknown;
+            };
+        };
+        /** NumericFact */
+        NumericFact: {
+            /** Value */
+            value?: number | null;
+            /**
+             * Evidence
+             * @default unknown
+             * @enum {string}
+             */
+            evidence: "provider_reported" | "unknown";
+            /** Citations */
+            citations?: {
+                [key: string]: unknown;
+            }[];
+            /** Checked At */
+            checked_at?: string | null;
+        };
+        /** PlaceDetails */
+        PlaceDetails: {
+            /** Latitude */
+            latitude: number;
+            /** Longitude */
+            longitude: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Category */
+            category: string;
+            /** Sections */
+            sections: components["schemas"]["DetailSection"][];
+            /** Official Links */
+            official_links: components["schemas"]["LinkFact"][];
+            visiting_facts: components["schemas"]["Fact"];
+            /**
+             * Coverage
+             * @constant
+             */
+            coverage: "cultural_knowledge_only";
         };
         /** PlaceSearch */
         PlaceSearch: {
@@ -970,6 +1184,110 @@ export interface components {
             /** Km */
             km: number;
         };
+        /** ReviewDecision */
+        ReviewDecision: {
+            /** Action Hash */
+            action_hash: string;
+            /** Approved */
+            approved: boolean;
+            /**
+             * Accept Provisional
+             * @default false
+             */
+            accept_provisional: boolean;
+        };
+        /** ReviewRequest */
+        ReviewRequest: {
+            /**
+             * Tool
+             * @enum {string}
+             */
+            tool: "generate_or_optimize_itinerary" | "save_itinerary";
+            /** Arguments */
+            arguments: {
+                [key: string]: unknown;
+            };
+        };
+        /** ReviewView */
+        ReviewView: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Run Id */
+            run_id: string | null;
+            /**
+             * Tool
+             * @enum {string}
+             */
+            tool: "generate_or_optimize_itinerary" | "save_itinerary";
+            /** Action Hash */
+            action_hash: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "expired" | "applied" | "rejected";
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            snapshot: components["schemas"]["Snapshot"];
+            before: components["schemas"]["Snapshot"] | null;
+            diff: components["schemas"]["TripDiff"] | null;
+            result: components["schemas"]["ItineraryView"] | null;
+        };
+        /** RouteData */
+        RouteData: {
+            /** Legs */
+            legs: components["schemas"]["RouteLeg"][];
+            /**
+             * Profile
+             * @enum {string}
+             */
+            profile: "walk" | "drive";
+            /** Points */
+            points: components["schemas"]["Point"][];
+        };
+        /** RouteLeg */
+        RouteLeg: {
+            /** From */
+            from: number;
+            /** To */
+            to: number;
+            duration_s: components["schemas"]["NumericFact"];
+            distance_m: components["schemas"]["NumericFact"];
+        };
+        /** RouteReceipt */
+        RouteReceipt: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ok" | "partial" | "error" | "unsupported";
+            /** Code */
+            code?: string | null;
+            /** Warnings */
+            warnings?: string[];
+            /**
+             * Mode
+             * @default local
+             * @enum {string}
+             */
+            mode: "local" | "live" | "demo" | "unsupported";
+            /** Provider */
+            provider?: string | null;
+            /** Checked At */
+            checked_at?: string | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            tool: "calculate_routes";
+            data?: components["schemas"]["RouteData"] | null;
+        };
         /** RunResult */
         RunResult: {
             /** Status */
@@ -977,12 +1295,14 @@ export interface components {
             /** Summary */
             summary?: string | null;
             /** Results */
-            results?: components["schemas"]["ToolReceipt"][];
+            results?: (components["schemas"]["SearchReceipt"] | components["schemas"]["DetailsReceipt"] | components["schemas"]["RouteReceipt"] | components["schemas"]["WebReceipt"] | components["schemas"]["LegacyReceipt"])[];
             /** Code */
             code?: string | null;
             /** Warnings */
             warnings?: string[];
             counters?: components["schemas"]["Counters"] | null;
+            /** Review Ids */
+            review_ids?: string[];
         };
         /** RunView */
         RunView: {
@@ -1068,6 +1388,34 @@ export interface components {
             /** Evidence */
             evidence: components["schemas"]["Evidence"][];
         };
+        /** SearchReceipt */
+        SearchReceipt: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ok" | "partial" | "error" | "unsupported";
+            /** Code */
+            code?: string | null;
+            /** Warnings */
+            warnings?: string[];
+            /**
+             * Mode
+             * @default local
+             * @enum {string}
+             */
+            mode: "local" | "live" | "demo" | "unsupported";
+            /** Provider */
+            provider?: string | null;
+            /** Checked At */
+            checked_at?: string | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            tool: "search_destinations" | "search_places";
+            data?: components["schemas"]["SearchResponse"] | null;
+        };
         /** SearchResponse */
         SearchResponse: {
             /**
@@ -1137,37 +1485,6 @@ export interface components {
             status_url: string;
             /** Replayed */
             replayed: boolean;
-        };
-        /** ToolReceipt */
-        ToolReceipt: {
-            /**
-             * Status
-             * @enum {string}
-             */
-            status: "ok" | "partial" | "error" | "unsupported";
-            /** Data */
-            data?: {
-                [key: string]: unknown;
-            } | null;
-            /** Code */
-            code?: string | null;
-            /** Warnings */
-            warnings?: string[];
-            /**
-             * Mode
-             * @default local
-             * @enum {string}
-             */
-            mode: "local" | "live" | "demo" | "unsupported";
-            /** Provider */
-            provider?: string | null;
-            /** Checked At */
-            checked_at?: string | null;
-            /**
-             * Tool
-             * @enum {string}
-             */
-            tool: "search_destinations" | "search_places" | "get_place_details" | "web_search" | "check_visiting_info" | "check_ticket_options" | "search_restaurants" | "calculate_routes" | "generate_or_optimize_itinerary" | "load_itinerary" | "save_itinerary";
         };
         /** Totals */
         Totals: {
@@ -1346,6 +1663,8 @@ export interface components {
              * @default false
              */
             accept_provisional: boolean;
+            /** Mutation Intents */
+            mutation_intents?: components["schemas"]["MutationIntent"][];
         };
         /** ValidationError */
         ValidationError: {
@@ -1384,6 +1703,61 @@ export interface components {
              * @default phase5-v1
              */
             input_version: string;
+        };
+        /** WebData */
+        WebData: {
+            /** Results */
+            results: components["schemas"]["WebLead"][];
+        };
+        /** WebLead */
+        WebLead: {
+            /** Url */
+            url: string;
+            /**
+             * Evidence
+             * @constant
+             */
+            evidence: "unknown";
+            /**
+             * Provider
+             * @constant
+             */
+            provider: "brave";
+            /**
+             * Checked At
+             * Format: date-time
+             */
+            checked_at: string;
+            /** Official Domain Match */
+            official_domain_match: boolean;
+        };
+        /** WebReceipt */
+        WebReceipt: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ok" | "partial" | "error" | "unsupported";
+            /** Code */
+            code?: string | null;
+            /** Warnings */
+            warnings?: string[];
+            /**
+             * Mode
+             * @default local
+             * @enum {string}
+             */
+            mode: "local" | "live" | "demo" | "unsupported";
+            /** Provider */
+            provider?: string | null;
+            /** Checked At */
+            checked_at?: string | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            tool: "web_search";
+            data?: components["schemas"]["WebData"] | null;
         };
     };
     responses: never;
@@ -1864,7 +2238,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Envelope"];
+                    "application/json": components["schemas"]["DetailsEnvelope"];
                 };
             };
             /** @description Validation Error */
@@ -2087,6 +2461,105 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ItineraryView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    prepare_review_api_v1_mutation_reviews_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_review_api_v1_mutation_reviews__review_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                review_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    decide_review_api_v1_mutation_reviews__review_id__decision_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                review_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewDecision"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewView"];
                 };
             };
             /** @description Validation Error */

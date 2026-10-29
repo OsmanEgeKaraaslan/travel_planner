@@ -1,9 +1,12 @@
 """Public search contracts. Constraints are enforced before either retrieval branch."""
 
 import uuid
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, Strict, field_validator, model_validator
+
+# JSON integers remain valid coordinates, but booleans and numeric strings do not.
+FiniteNumber = Annotated[float, Strict(), Field(allow_inf_nan=False)]
 
 Category = Literal[
     "museum",
@@ -22,16 +25,16 @@ class Contract(BaseModel):
 
 
 class Radius(Contract):
-    latitude: float = Field(ge=-90, le=90, allow_inf_nan=False)
-    longitude: float = Field(ge=-180, le=180, allow_inf_nan=False)
-    km: float = Field(gt=0, le=500, allow_inf_nan=False)
+    latitude: FiniteNumber = Field(ge=-90, le=90)
+    longitude: FiniteNumber = Field(ge=-180, le=180)
+    km: FiniteNumber = Field(gt=0, le=500)
 
 
 class Bounds(Contract):
-    west: float = Field(ge=-180, le=180, allow_inf_nan=False)
-    south: float = Field(ge=-90, le=90, allow_inf_nan=False)
-    east: float = Field(ge=-180, le=180, allow_inf_nan=False)
-    north: float = Field(ge=-90, le=90, allow_inf_nan=False)
+    west: FiniteNumber = Field(ge=-180, le=180)
+    south: FiniteNumber = Field(ge=-90, le=90)
+    east: FiniteNumber = Field(ge=-180, le=180)
+    north: FiniteNumber = Field(ge=-90, le=90)
 
     @model_validator(mode="after")
     def latitude_order(self) -> "Bounds":
@@ -43,7 +46,7 @@ class Bounds(Contract):
 class SearchRequest(Contract):
     query: str = Field(min_length=1, max_length=240)
     language: Literal["en"] = "en"
-    limit: int = Field(default=10, ge=1, le=20)
+    limit: int = Field(default=10, ge=1, le=20, strict=True)
     country_codes: list[str] = Field(default_factory=list, max_length=20)
     exclude_ids: list[uuid.UUID] = Field(default_factory=list, max_length=100)
     tag_ids: list[str] = Field(default_factory=list, max_length=20)

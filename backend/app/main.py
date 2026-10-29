@@ -25,6 +25,7 @@ from app.agent_models import AgentRun
 from app.config import Settings
 from app.db import create_database
 from app.demo import load as load_demo
+from app.execution import ExecutionTimeout
 from app.models import BrowserSession, Draft, Principal
 from app.planning_api import install_planning_api
 from app.planning_service import PlanningService
@@ -33,7 +34,7 @@ from app.search_contracts import DestinationSearch, PlaceSearch, SearchResponse
 from app.search_limits import SearchAdmission
 
 log = logging.getLogger(__name__)
-SCHEMA_REVISION = "0005_planning"
+SCHEMA_REVISION = "0006_execution"
 
 
 class DraftInput(BaseModel):
@@ -228,6 +229,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "ingestion": False,
             "ingestion_cli": True,
             "planning": True,
+            "mutation_reviews": True,
             "planning_mode": "local_provisional",
         }
 
@@ -240,6 +242,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         try:
             service: SearchService = application.state.search
             return service.search(body)
+        except ExecutionTimeout:
+            raise HTTPException(503, "Search deadline exceeded") from None
         finally:
             admission.slots.release()
 

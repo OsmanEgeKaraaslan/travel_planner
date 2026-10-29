@@ -7,7 +7,9 @@ from typing import Any
 
 from fastapi import Depends, FastAPI, Header, Request
 
+from app.execution import Deadline, ExecutionTimeout
 from app.models import Principal
+from app.mutation_reviews import MutationReviews
 from app.planning_contracts import (
     EditRequest,
     GenerateRequest,
@@ -16,12 +18,18 @@ from app.planning_contracts import (
     SaveRequest,
 )
 from app.planning_service import PlanError, PlanningService
+from app.review_contracts import ReviewDecision, ReviewRequest, ReviewView
 
 
 def install_planning_api(
     app: FastAPI, service: PlanningService, principal: Callable[..., Principal]
 ) -> None:
     slots = threading.BoundedSemaphore(2)
+    reviews = MutationReviews(service)
+
+    @app.exception_handler(ExecutionTimeout)
+    async def execution_timeout(request: Request, exc: ExecutionTimeout) -> Any:
+        return await planning_error(request, PlanError(503, "TIMEOUT"))
 
     @app.exception_handler(PlanError)
     async def planning_error(request: Request, exc: PlanError) -> Any:
@@ -51,13 +59,13 @@ def install_planning_api(
         if not slots.acquire(blocking=False):
             raise PlanError(429, "PLANNING_BUSY")
         try:
-            return service.propose(owner.id, body)
+            return service.propose(owner.id, body, check=Deadline(8).check)
         finally:
             slots.release()
 
     @app.post("/api/v1/itineraries", response_model=ItineraryView, status_code=201)
     def save(body: SaveRequest, owner: Principal = Depends(principal)) -> ItineraryView:
-        return service.save(owner.id, body)
+        return service.save(owner.id, body, check=Deadline(5).check)
 
     @app.get("/api/v1/itinerary-proposals/{proposal_id}", response_model=ProposalView)
     def proposal(proposal_id: uuid.UUID, owner: Principal = Depends(principal)) -> ProposalView:
@@ -85,6 +93,39 @@ def install_planning_api(
         if not slots.acquire(blocking=False):
             raise PlanError(429, "PLANNING_BUSY")
         try:
-            return service.edit(owner.id, itinerary_id, body, idempotency_key)
+            return service.edit(
+                owner.id, itinerary_id, body, idempotency_key, check=Deadline(5).check
+            )
+        finally:
+            slots.release()
+
+    @app.post("/api/v1/mutation-reviews", response_model=ReviewView, status_code=201)
+    def prepare_review(
+        body: ReviewRequest, request: Request, owner: Principal = Depends(principal)
+    ) -> ReviewView:
+        admission(request)
+        if not slots.acquire(blocking=False):
+            raise PlanError(429, "PLANNING_BUSY")
+        try:
+            return reviews.prepare(owner.id, body)
+        finally:
+            slots.release()
+
+    @app.get("/api/v1/mutation-reviews/{review_id}", response_model=ReviewView)
+    def get_review(review_id: uuid.UUID, owner: Principal = Depends(principal)) -> ReviewView:
+        return reviews.get(owner.id, review_id)
+
+    @app.post("/api/v1/mutation-reviews/{review_id}/decision", response_model=ReviewView)
+    def decide_review(
+        review_id: uuid.UUID,
+        body: ReviewDecision,
+        request: Request,
+        owner: Principal = Depends(principal),
+    ) -> ReviewView:
+        admission(request)
+        if not slots.acquire(blocking=False):
+            raise PlanError(429, "PLANNING_BUSY")
+        try:
+            return reviews.decide(owner.id, review_id, body)
         finally:
             slots.release()

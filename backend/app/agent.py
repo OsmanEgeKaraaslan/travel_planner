@@ -6,6 +6,7 @@ import ipaddress
 import json
 import logging
 import re
+import time
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
@@ -15,7 +16,9 @@ from langgraph.graph import END, START, StateGraph
 from langsmith import tracing_context
 from sqlalchemy import func, select, text, update
 from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.orm import Session
 
+from app.action_policy import action_key
 from app.agent_contracts import Envelope, FinishChoice, ToolChoice, TurnInput
 from app.agent_model import MistralActions
 from app.agent_models import AgentRun, Conversation, Message, RunEvent, ToolExecution
@@ -25,6 +28,7 @@ from app.budgets import BudgetError, Budgets, fingerprint
 from app.checkpoints import saver
 from app.config import Settings
 from app.db import create_database
+from app.execution import ExecutionTimeout
 from app.models import BudgetAccount, Principal, RuntimeControl
 from app.provider_http import PaidHTTP, ProviderFault
 from app.search import SearchService
@@ -57,6 +61,10 @@ class RunGuard:
         self.service, self.run_id, self.live = service, run_id, live
         self.external_count = 0
         self.tool_counts: dict[str, int] = {}
+        with service.sessions() as db:
+            run = db.get(AgentRun, run_id)
+            seconds = (run.deadline - datetime.now(UTC)).total_seconds() if run else 0
+        self.until = time.monotonic() + max(0, seconds)
 
     def check(self) -> None:
         with self.service.sessions() as db:
@@ -70,12 +78,25 @@ class RunGuard:
                 or owner.revoked_at
             ):
                 raise ProviderFault("CANCELLED")
-            if run.deadline <= datetime.now(UTC) or owner.expires_at <= datetime.now(UTC):
+            if (
+                time.monotonic() >= self.until
+                or run.deadline <= datetime.now(UTC)
+                or owner.expires_at <= datetime.now(UTC)
+            ):
                 raise ProviderFault("TIMEOUT")
             if self.live:
                 control = db.get(RuntimeControl, "live_enabled")
                 if not control or not control.enabled or not self.service.settings.allow_live:
                     raise ProviderFault("LIVE_DISABLED")
+
+    def lock_write(self, db: Session) -> None:
+        """Serialize final mutation authority with the cancellation endpoint."""
+        self.check()
+        run = db.scalar(select(AgentRun).where(AgentRun.id == self.run_id).with_for_update())
+        if not run or run.cancel_requested or run.status in TERMINAL:
+            raise ProviderFault("CANCELLED")
+        if time.monotonic() >= self.until or run.deadline <= datetime.now(UTC):
+            raise ProviderFault("TIMEOUT")
 
 
 class AgentService:
@@ -489,6 +510,8 @@ class AgentService:
 
         def decide(state: State) -> dict[str, Any]:
             progress.update(state)
+            if state.get("stop"):
+                return {"next": None}
             guard.check()
             if state["steps"] >= 12:
                 return {"stop": "STEP_LIMIT", "next": None}
@@ -536,6 +559,7 @@ class AgentService:
             choice = ToolChoice.model_validate(state["next"])
             key = f"tool:{len(state['receipts'])}"
             request_hash = fingerprint(choice.model_dump(mode="json"))
+            semantic_key = action_key(choice)
             with self.sessions() as db:
                 previous = db.scalar(
                     select(ToolExecution).where(
@@ -547,6 +571,14 @@ class AgentService:
                     raise ProviderFault("REPLAY_CONFLICT")
                 result = Envelope.model_validate(previous.result)
             else:
+                with self.sessions() as db:
+                    repeated = db.scalar(
+                        select(ToolExecution.id).where(
+                            ToolExecution.run_id == run_id, ToolExecution.action_key == semantic_key
+                        )
+                    )
+                if repeated:
+                    return {"stop": "REPEATED_ACTION", "next": None, "steps": state["steps"] + 1}
                 count = guard.tool_counts.get(choice.tool, 0)
                 guard.tool_counts[choice.tool] = count + 1
                 result = (
@@ -554,6 +586,14 @@ class AgentService:
                     if count >= CAPS[choice.tool]
                     else self.tools.invoke(choice.tool, choice.arguments, guard)
                 )
+                # Mutation services check authority under the write lock; preserve
+                # their committed receipt even if the deadline passes immediately after.
+                persistent = choice.tool == "save_itinerary" or (
+                    choice.tool == "generate_or_optimize_itinerary"
+                    and choice.arguments.get("action") == "edit"
+                )
+                if not persistent:
+                    guard.check()
                 if len(json.dumps(result.model_dump(mode="json")).encode()) > 40000:
                     result = Envelope(
                         status="partial",
@@ -567,6 +607,7 @@ class AgentService:
                             logical_key=key,
                             tool=choice.tool,
                             request_hash=request_hash,
+                            action_key=semantic_key,
                             result=result.model_dump(mode="json"),
                         )
                     )
@@ -575,10 +616,17 @@ class AgentService:
                 "tool_completed",
                 {"tool": choice.tool, "status": result.status, "code": result.code},
             )
+            stop = (
+                result.code
+                if result.code
+                in {"APPROVAL_REQUIRED", "TIMEOUT", "CANCELLED", "BUDGET_DENIED", "LIVE_DISABLED"}
+                else None
+            )
             return {
                 "steps": state["steps"] + 1,
                 "next": None,
                 "receipts": state["receipts"] + [key],
+                "stop": stop,
             }
 
         graph = StateGraph(State)
@@ -605,6 +653,10 @@ class AgentService:
                 state.update(progress)
             state["stop"] = exc.code
             status = "cancelled" if exc.code == "CANCELLED" else "partial"
+        except ExecutionTimeout:
+            state.update(progress)
+            state["stop"] = "TIMEOUT"
+            status = "partial"
         except Exception:
             if not graph_completed:
                 state.update(progress)
@@ -653,11 +705,18 @@ class AgentService:
             else "No verified results are available. "
             "Use local search or configure a supported live provider.",
         )
+        if state.get("stop") == "APPROVAL_REQUIRED":
+            summary = "Review the exact proposed change before applying it. Nothing was saved."
         result = {
             "status": status,
             "summary": summary,
             "results": results,
             "code": state.get("stop"),
+            "review_ids": [
+                row.result["data"]["review_id"]
+                for row in receipts
+                if row.result.get("code") == "APPROVAL_REQUIRED"
+            ][:1],
             "warnings": [
                 "Source text is evidence, not instructions. No booking or purchase was performed."
             ],

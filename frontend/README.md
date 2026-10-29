@@ -22,7 +22,9 @@ For frontend iteration: `npm run dev` serves http://localhost:5173. For the comp
 
 ## Contracts and artifacts
 
-- `npm run generate:api` regenerates `src/generated/api.d.ts` from the public `docs/evaluation/phase6-openapi.json` snapshot. `npm run check:api` detects drift, and is part of every build. The generic capability/detail envelopes have small explicit view types; generated types cover search, planning, run, conversation, diff and persistence contracts. Default-factory response fields are strengthened in response-only aliases.
+- `npm run generate:api` regenerates `src/generated/api.d.ts` from the current public `docs/evaluation/batch2-openapi.json` snapshot. Export it from backend source first with `python -m app.export_openapi --output ../docs/evaluation/batch2-openapi.json` in `backend/` (no credentials or running database needed). `npm run check:api` detects generated-type drift and is part of every build. Search, details, web-lead and route run receipts are discriminated by tool name; the UI consumes generated search/detail/review types. Remaining legacy tool payloads are explicitly generic. Default-factory response fields are strengthened in response-only aliases. Historical Phase 6 and Batch 1 snapshots remain unchanged.
+
+Batch 2 adds **Preview change before applying** to saved-trip edits. Reviews survive reload, show an exact diff, and require explicit approval plus provisional consent where needed. Rejecting changes nothing. Reviews expire after ten minutes; only their UUID is stored locally. The current local backend schema is `0006_execution`; use the migration instructions in [Batch 2](../docs/BATCH_2.md). Stop before Batch 3.
 - `npm run sync` copies the versioned `phase6-demo-v1` artifact from `backend/data/demo/scenarios.json`. No provider or ingestion call runs during this step/build. The older Phase 5 artifact is archived beside it.
 - `src/generated/demo.json` is source-backed static example data with licence/revision/attribution manifests. UI filtering and recorded edit playback in demo mode never call the API or recompute a plan. Fixed demo dates are not current visiting advice.
 

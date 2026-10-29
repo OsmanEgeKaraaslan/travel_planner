@@ -2,6 +2,7 @@ import type { components } from "./generated/api";
 type Schemas = components["schemas"];
 export type Hit = Schemas["SearchHit"];
 export type SearchResponse = Schemas["SearchResponse"];
+export type SearchReceipt = Schemas["SearchReceipt"];
 // The backend serializes default_factory output fields. OpenAPI also describes their
 // optional request shape; strengthen these fields for response-only view models.
 export type Item = Schemas["Item"] & { id: string };
@@ -38,17 +39,18 @@ export interface Quota {
   live_turn_limit: number;
   live_enabled: boolean;
 }
-export interface Place {
-  id: string;
-  name: string;
-  latitude: number;
-  longitude: number;
-  category: string;
-  sections: { text: string; citations: Citation[] }[];
-  official_links: { value: string; evidence: string; citations: unknown[] }[];
-  visiting_facts: { evidence: string };
-  coverage: string;
-}
+export type Place = Schemas["PlaceDetails"];
+export type DetailsResponse = Schemas["DetailsEnvelope"];
+export type Review = Omit<
+  Schemas["ReviewView"],
+  "snapshot" | "before" | "result"
+> & {
+  snapshot: Snapshot;
+  before: Snapshot | null;
+  result: Trip | null;
+};
+export type ReviewDecision = Schemas["ReviewDecision"];
+export type ReviewRequest = Schemas["ReviewRequest"];
 export interface MapPlace {
   id: string;
   name: string;

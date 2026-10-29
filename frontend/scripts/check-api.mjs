@@ -10,10 +10,10 @@ const pkg = JSON.parse(
 const entry =
   typeof pkg.bin === "string" ? pkg.bin : pkg.bin["openapi-typescript"];
 const schema = new URL(
-  "../../docs/evaluation/phase6-openapi.json",
+  "../../docs/evaluation/batch2-openapi.json",
   import.meta.url,
 );
-const output = new URL("../../.local/phase6-api-check.d.ts", import.meta.url);
+const output = new URL("../../.local/current-api-check.d.ts", import.meta.url);
 await mkdir(new URL("../../.local/", import.meta.url), { recursive: true });
 execFileSync(
   process.execPath,
@@ -37,5 +37,5 @@ if (expected.replaceAll("\r\n", "\n") !== actual.replaceAll("\r\n", "\n"))
     "API types drifted. Run npm run generate:api, then inspect the generated contracts.",
   );
 console.log(
-  "Generated API contracts match the saved public Phase 6 OpenAPI schema.",
+  "Generated API contracts match the saved public Batch 2 OpenAPI schema.",
 );

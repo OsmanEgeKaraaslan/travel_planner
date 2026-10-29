@@ -58,7 +58,7 @@ export function storageIds() {
     return Object.fromEntries(
       Object.entries(ids).filter(
         ([key, value]) =>
-          ["trip", "conversation", "run"].includes(key) &&
+          ["trip", "conversation", "run", "review"].includes(key) &&
           typeof value === "string" &&
           /^[0-9a-f-]{36}$/i.test(value),
       ),
@@ -67,7 +67,10 @@ export function storageIds() {
     return {};
   }
 }
-export function remember(key: "trip" | "conversation" | "run", id?: string) {
+export function remember(
+  key: "trip" | "conversation" | "run" | "review",
+  id?: string,
+) {
   try {
     const ids = storageIds();
     if (id) ids[key] = id;

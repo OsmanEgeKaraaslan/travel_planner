@@ -91,7 +91,46 @@ test("real local discovery → proposal → save → narrow edit → reload", as
     .getByRole("button", { name: "Remove", exact: true })
     .first()
     .click();
-  await confirmEdit(page, "remove");
+  // Batch 2: preview is non-mutating, survives reload, and applies only after approval.
+  await page
+    .getByRole("button", { name: "Preview change before applying" })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "Review the exact change." }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Approve this exact change" }),
+  ).toBeDisabled();
+  const tripId = await page.evaluate(
+    () => JSON.parse(localStorage.getItem("fieldtrip:ids:v1")!).trip,
+  );
+  expect(
+    (await (await page.request.get(`/api/v1/itineraries/${tripId}`)).json())
+      .revision,
+  ).toBe(1);
+  await page.reload();
+  await expect(
+    page.getByRole("heading", { name: "Review the exact change." }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Reject this change" }).click();
+  await expect(page.getByText("Revision 1", { exact: true })).toBeVisible();
+  await page.getByRole("tab", { name: /Day 2/ }).click();
+  expect(await page.locator("#day-panel").innerText()).toBe(secondDay);
+  await page.getByRole("tab", { name: /Day 1/ }).click();
+  await page
+    .getByRole("button", { name: "Remove", exact: true })
+    .first()
+    .click();
+  await page
+    .getByRole("button", { name: "Preview change before applying" })
+    .click();
+  await page
+    .getByLabel(
+      "I accept the unverified facts and estimates in this reviewed change.",
+    )
+    .check();
+  await page.screenshot({ path: "../docs/evaluation/batch2-review.png" });
+  await page.getByRole("button", { name: "Approve this exact change" }).click();
   await expect(page.getByText("Revision 2", { exact: true })).toBeVisible();
   await page.getByRole("tab", { name: /Day 2/ }).click();
   expect(await page.locator("#day-panel").innerText()).toBe(secondDay);
@@ -99,6 +138,11 @@ test("real local discovery → proposal → save → narrow edit → reload", as
   await expect(page.getByText("Revision 2", { exact: true })).toBeVisible();
   await page.getByRole("tab", { name: /Day 2/ }).click();
   expect(await page.locator("#day-panel").innerText()).toBe(secondDay);
+  expect(
+    await page.evaluate(
+      () => JSON.parse(localStorage.getItem("fieldtrip:ids:v1")!).review,
+    ),
+  ).toBeUndefined();
   expect(
     await page.evaluate(() => localStorage.getItem("fieldtrip:ids:v1")),
   ).not.toContain("csrf");

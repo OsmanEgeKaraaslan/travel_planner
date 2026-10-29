@@ -205,6 +205,11 @@ class PaidHTTP:
             query["apiKey"] = key
         actuals = None
         try:
+            guard.check()
+            # Admission/locking time does not extend the original run deadline.
+            remaining = min(remaining, (run.deadline - datetime.now(UTC)).total_seconds())
+            if remaining <= 0:
+                raise ProviderFault("TIMEOUT")
             deadline = time.monotonic() + min(remaining, 12)
             with self.client.stream(
                 "POST" if body is not None else "GET",
@@ -235,6 +240,7 @@ class PaidHTTP:
                     if len(data) > 1000000:
                         raise ProviderFault("RESPONSE_TOO_LARGE")
                 payload = json.loads(data)
+                guard.check()
                 if not isinstance(payload, dict):
                     raise ProviderFault("BAD_PROVIDER_RESPONSE")
                 cost = (

@@ -6,11 +6,13 @@ export function EditForm({
   snapshot,
   busy,
   onApply,
+  onReview,
 }: {
   edit: Edit;
   snapshot: Snapshot;
   busy: boolean;
   onApply: (edit: Edit) => void;
+  onReview?: (edit: Edit) => void;
 }) {
   const [accept, setAccept] = useState(false);
   const [query, setQuery] = useState("architecture");
@@ -155,6 +157,21 @@ export function EditForm({
       >
         {busy ? "Checking change…" : "Apply " + edit.action}
       </button>
+      {onReview && (
+        <button
+          className="secondary"
+          disabled={busy || (edit.action === "replace" && !chosen)}
+          onClick={() =>
+            onReview({
+              ...edit,
+              replacement_place_id: chosen || null,
+              accept_provisional: false,
+            })
+          }
+        >
+          Preview change before applying
+        </button>
+      )}
     </div>
   );
 }

@@ -2,6 +2,14 @@
 
 ## Current authorization
 
+The user explicitly approved **Batch 2**: deterministic repeated-action control, exact server-side mutation scope, persisted review/approval transitions, deadline/cancellation safeguards and relevant tests. Keep external APIs as placeholders, do not commit or push, and **stop before Batch 3**. The additive `0006_execution` migration and local verification are within this approval; cloud provisioning and live-provider activation remain unauthorized. See `docs/BATCH_2.md`.
+
+Batch 2 is complete and verified: 354 backend tests, 34 frontend tests and all 16 distinct browser checks pass across the matrix and focused rerun. Current local schema is `0006_execution`. Do not repeat the batch or start Batch 3 without approval. Earlier authorization/status notes below are historical.
+
+On 29 October 2026 the user approved audit remediation **Batch 1 only**: strict contracts/validation, generated model tool schemas, incremental typed results, frontend type regeneration and relevant checks. Do not commit or push. Keep provider credentials as placeholders and live execution off. Stop before Batch 2 and cloud provisioning. This approval does not authorize the remaining Phase 7 deployment work. See `docs/BATCH_1.md` for implementation and verification status.
+
+Batch 1 verification is complete: 324 backend tests pass; all 16 distinct browser checks pass across the matrix and a targeted Chrome-startup rerun. Docker recovered after the user's Windows restart and clean image rebuilds. Do not repeat the completed batch or start Batch 2 without approval.
+
 The user explicitly approved Phase 6 frontend/maps, its relevant tests and documentation. Phases 1–5 are delivered in their documented modes. Keep external APIs as placeholders and live execution off. Do not commit or push. **Stop before Phase 7 release hardening/public deployment without explicit approval.** Once a phase is authorized, carry its agreed scope through implementation, relevant tests and documentation without repeatedly requesting routine implementation approval. Stop before starting an unapproved next phase.
 
 Read README.md and the current phase in docs/ROADMAP.md before editing. Read the relevant technical documents. Preserve existing work; inspect Git status before changes once Git exists. Document departures from architectural decisions with rationale and affected contracts.

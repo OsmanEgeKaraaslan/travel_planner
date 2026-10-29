@@ -8,41 +8,37 @@ from datetime import UTC, datetime
 from typing import Any
 from urllib.parse import urlsplit
 
-from pydantic import BaseModel, ValidationError
+from pydantic import TypeAdapter, ValidationError
 from sqlalchemy import select, text
 
+from app.action_policy import authorized
 from app.agent_contracts import (
     Envelope,
     Fact,
+    MutationIntent,
     PlaceIds,
     Restaurants,
     Routes,
     Tickets,
+    ToolChoice,
+    ToolReceipt,
     Visiting,
     WebSearch,
 )
 from app.agent_models import AgentRun, ToolExecution
+from app.execution import ExecutionTimeout
 from app.ingestion.sources import safe_official_url
 from app.knowledge import SourceAssertion, SourceRecord
+from app.mutation_reviews import MutationReviews
 from app.planning_contracts import LoadRequest, PlanCommand, SaveRequest, Snapshot
 from app.planning_service import PlanError, PlanningService
 from app.provider_http import Guard, PaidHTTP, ProviderFault
 from app.search import SearchService, eligible_sql
 from app.search_contracts import DestinationSearch, PlaceSearch
+from app.tool_registry import SCHEMAS, TOOL_PROVIDERS
 
-SCHEMAS: dict[str, type[BaseModel]] = {
-    "search_destinations": DestinationSearch,
-    "search_places": PlaceSearch,
-    "get_place_details": PlaceIds,
-    "web_search": WebSearch,
-    "check_visiting_info": Visiting,
-    "check_ticket_options": Tickets,
-    "search_restaurants": Restaurants,
-    "calculate_routes": Routes,
-    "generate_or_optimize_itinerary": PlanCommand,
-    "load_itinerary": LoadRequest,
-    "save_itinerary": SaveRequest,
-}
+RECEIPTS: TypeAdapter[ToolReceipt] = TypeAdapter(ToolReceipt)
+
 CAPS = {
     "search_destinations": 2,
     "search_places": 3,
@@ -55,12 +51,6 @@ CAPS = {
     "generate_or_optimize_itinerary": 2,
     "load_itinerary": 2,
     "save_itinerary": 1,
-}
-TOOL_PROVIDERS = {
-    "web_search": "brave",
-    "check_visiting_info": "geoapify",
-    "search_restaurants": "geoapify",
-    "calculate_routes": "ors",
 }
 
 
@@ -144,6 +134,19 @@ class Tools:
         }
 
     def invoke(self, name: str, arguments: dict[str, Any], guard: Guard) -> Envelope:
+        result = self._invoke(name, arguments, guard)
+        if name not in SCHEMAS:
+            return result
+        try:
+            receipt = RECEIPTS.validate_python({"tool": name, **result.model_dump(mode="json")})
+        except ValidationError:
+            # A malformed successful adapter result must not become persisted evidence.
+            return Envelope(status="error", code="INVALID_TOOL_RESULT")
+        payload = receipt.model_dump(mode="json", by_alias=True)
+        payload.pop("tool")
+        return Envelope.model_validate(payload)
+
+    def _invoke(self, name: str, arguments: dict[str, Any], guard: Guard) -> Envelope:
         guard.check()
         if name not in SCHEMAS:
             return Envelope(status="error", code="INVALID_TOOL")
@@ -155,7 +158,7 @@ class Tools:
             if isinstance(value, (PlaceSearch, DestinationSearch)):
                 # Tool context is smaller than the independent public search page.
                 value.limit = min(value.limit, 5)
-                data = self.search.search(value).model_dump(mode="json")
+                data = self.search.search(value, check=guard.check).model_dump(mode="json")
                 while len(json.dumps(data).encode()) > 20000 and data["results"]:
                     data["results"].pop()
                 return Envelope(status="ok", data=data)
@@ -175,6 +178,8 @@ class Tools:
                 return self.routes(value, guard)
         except PlanError as exc:
             return Envelope(status="error", code=exc.code)
+        except ExecutionTimeout:
+            return Envelope(status="error", code="TIMEOUT")
         except ProviderFault as exc:
             return Envelope(
                 status="unsupported" if exc.code == "UNSUPPORTED" else "error",
@@ -192,6 +197,16 @@ class Tools:
             if not run:
                 raise PlanError(404, "NOT_FOUND")
             owner = run.principal_id
+            name = (
+                "save_itinerary"
+                if isinstance(value, SaveRequest)
+                else "load_itinerary"
+                if isinstance(value, LoadRequest)
+                else "generate_or_optimize_itinerary"
+            )
+            scoped = authorized(
+                run.request, ToolChoice(tool=name, arguments=value.model_dump(mode="json"))
+            )
             receipts = [
                 row.result
                 for row in db.scalars(
@@ -226,18 +241,50 @@ class Tools:
                     if isinstance(value, PlanCommand)
                     else False
                 )
-                if accepting and not run.request.get("accept_provisional", False):
+                if accepting and not scoped and not run.request.get("accept_provisional", False):
                     raise PlanError(409, "PROVISIONAL_ACCEPTANCE_REQUIRED")
         service = PlanningService(self.search)
+        persistent = (
+            isinstance(value, SaveRequest)
+            or isinstance(value, PlanCommand)
+            and value.action == "edit"
+        )
+        if persistent and not scoped:
+            review = MutationReviews(service).prepare(
+                owner,
+                MutationIntent(tool=name, arguments=value.model_dump(mode="json")),
+                guard.run_id,
+                guard.check,
+            )
+            return Envelope(
+                status="partial",
+                code="APPROVAL_REQUIRED",
+                data={
+                    "review_id": str(review.id),
+                    "review_url": f"/api/v1/mutation-reviews/{review.id}",
+                },
+                warnings=[
+                    "The requested mutation exceeds the initiating turn's exact scope; "
+                    "review required."
+                ],
+            )
         if isinstance(value, LoadRequest):
             result = service.load(owner, value.itinerary_id, value.revision)
             if value.day > len(result.snapshot.days):
                 raise PlanError(422, "DAY_NOT_FOUND")
         elif isinstance(value, SaveRequest):
-            result = service.save(owner, value)
+            result = service.save(
+                owner, value, check=guard.check, write_guard=getattr(guard, "lock_write", None)
+            )
         elif value.action == "create":
             assert value.create
-            proposal = service.propose(owner, value.create, receipts)
+            proposal = service.propose(
+                owner,
+                value.create,
+                receipts,
+                check=guard.check,
+                write_guard=getattr(guard, "lock_write", None),
+            )
             return Envelope(
                 status="ok" if proposal.snapshot.report.status == "validated" else "partial",
                 data={
@@ -257,6 +304,8 @@ class Tools:
                 "agent-"
                 + fingerprint({"run": str(guard.run_id), "edit": value.model_dump(mode="json")}),
                 receipts,
+                check=guard.check,
+                write_guard=getattr(guard, "lock_write", None),
             )
         return Envelope(
             status="ok" if result.snapshot.report.status == "validated" else "partial",

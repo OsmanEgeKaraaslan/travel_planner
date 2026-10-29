@@ -1,6 +1,8 @@
 """Catalogue-backed planning/persistence. No provider calls or client-authored facts."""
 
 import uuid
+from collections.abc import Callable
+from contextlib import nullcontext
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -8,6 +10,7 @@ from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
 from app.budgets import fingerprint
+from app.execution import check_if
 from app.models import Destination, Principal
 from app.planning import PlanningConflict, generate, revise, validate
 from app.planning_contracts import (
@@ -39,6 +42,8 @@ class PlanningService:
     @staticmethod
     def owner(db: Session, owner_id: uuid.UUID) -> Principal:
         # Serialize owned mutations/quotas and check authority at the actual write boundary.
+        db.execute(text("SET LOCAL lock_timeout = '1500ms'"))
+        db.execute(text("SET LOCAL statement_timeout = '3000ms'"))
         owner = db.scalar(select(Principal).where(Principal.id == owner_id).with_for_update())
         if not owner or owner.revoked_at or owner.expires_at <= datetime.now(UTC):
             raise PlanError(401, "UNAUTHENTICATED")
@@ -102,7 +107,10 @@ class PlanningService:
         owner: uuid.UUID,
         request: GenerateRequest,
         receipts: list[dict[str, Any]] | None = None,
+        check: Callable[[], None] | None = None,
+        write_guard: Callable[[Session], None] | None = None,
     ) -> ProposalView:
+        check_if(check)
         with self.sessions() as db:
             self.city(db, request.constraints.destination_id)
         ids = list(
@@ -117,8 +125,11 @@ class PlanningService:
         candidates = self.candidates(request.constraints.destination_id, ids, request.query)
         routes = apply_receipts(candidates, request.constraints, receipts or [])
         snapshot = generate(request.constraints, candidates, routes)
+        check_if(check)
         with self.sessions.begin() as db:
             self.owner(db, owner)
+            if write_guard:
+                write_guard(db)
             count = (
                 db.scalar(
                     select(func.count())
@@ -138,8 +149,10 @@ class PlanningService:
                 snapshot=snapshot.model_dump(mode="json"),
                 expires_at=datetime.now(UTC) + timedelta(hours=24),
             )
+            check_if(check)
             db.add(proposal)
             db.flush()
+            check_if(check)
             return ProposalView(id=proposal.id, snapshot=snapshot, expires_at=proposal.expires_at)
 
     @staticmethod
@@ -193,10 +206,22 @@ class PlanningService:
             return PlanningService.view(previous)
         return None
 
-    def save(self, owner: uuid.UUID, request: SaveRequest) -> ItineraryView:
+    def save(
+        self,
+        owner: uuid.UUID,
+        request: SaveRequest,
+        *,
+        session: Session | None = None,
+        expected_hash: str | None = None,
+        check: Callable[[], None] | None = None,
+        write_guard: Callable[[Session], None] | None = None,
+    ) -> ItineraryView:
+        check_if(check)
         digest = fingerprint(request.model_dump(mode="json"))
-        with self.sessions.begin() as db:
+        with nullcontext(session) if session is not None else self.sessions.begin() as db:
             self.owner(db, owner)
+            if write_guard:
+                write_guard(db)
             replay = self.replay(db, owner, request.idempotency_key, digest)
             if replay:
                 return replay
@@ -225,6 +250,9 @@ class PlanningService:
                 raise PlanError(429, "ITINERARY_LIMIT")
             snapshot = Snapshot.model_validate(proposal.snapshot)
             self.accepted(snapshot, request.accept_provisional)
+            if expected_hash and fingerprint(snapshot.model_dump(mode="json")) != expected_hash:
+                raise PlanError(409, "REVIEW_STALE")
+            check_if(check)
             trip = Itinerary(
                 id=snapshot.trip_id,
                 principal_id=owner,
@@ -246,6 +274,7 @@ class PlanningService:
             )
             db.add(version)
             db.flush()
+            check_if(check)
             return self.view(version)
 
     def load(
@@ -270,17 +299,25 @@ class PlanningService:
         request: EditRequest,
         key: str,
         receipts: list[dict[str, Any]] | None = None,
+        *,
+        session: Session | None = None,
+        reviewed: tuple[Snapshot, TripDiff] | None = None,
+        check: Callable[[], None] | None = None,
+        write_guard: Callable[[Session], None] | None = None,
     ) -> ItineraryView:
+        check_if(check)
         # Fetch replacement only from the current permitted London catalogue.
-        old = self.load(owner, identifier)
         replacement = None
-        if request.replacement_place_id:
+        old = self.load(owner, identifier) if reviewed is None else None
+        if old and request.replacement_place_id:
             replacement = self.candidates(
                 old.snapshot.constraints.destination_id, [request.replacement_place_id]
             )[0]
         digest = fingerprint({"id": str(identifier), "edit": request.model_dump(mode="json")})
-        with self.sessions.begin() as db:
+        with nullcontext(session) if session is not None else self.sessions.begin() as db:
             self.owner(db, owner)
+            if write_guard:
+                write_guard(db)
             replay = self.replay(db, owner, key, digest)
             if replay:
                 return replay
@@ -299,11 +336,27 @@ class PlanningService:
             assert latest
             try:
                 current = Snapshot.model_validate(latest.snapshot)
-                facts = current.candidates + ([replacement] if replacement else [])
-                routes = apply_receipts(facts, current.constraints, receipts or [])
-                snapshot, diff = revise(current, request, replacement, routes)
+                if reviewed:
+                    snapshot, diff = reviewed
+                    snapshot = snapshot.model_copy(deep=True)
+                    if (
+                        snapshot.trip_id != current.trip_id
+                        or diff.base_revision != request.base_revision
+                        or snapshot.constraints != current.constraints
+                    ):
+                        raise PlanError(409, "REVIEW_STALE")
+                    self.accepted(snapshot, request.accept_provisional)
+                    if fingerprint(snapshot.model_dump(mode="json")) != fingerprint(
+                        reviewed[0].model_dump(mode="json")
+                    ):
+                        raise PlanError(409, "REVIEW_STALE")
+                else:
+                    facts = current.candidates + ([replacement] if replacement else [])
+                    routes = apply_receipts(facts, current.constraints, receipts or [])
+                    snapshot, diff = revise(current, request, replacement, routes)
             except PlanningConflict as exc:
                 raise PlanError(409, exc.code) from exc
+            check_if(check)
             trip.latest_revision += 1
             version = ItineraryVersion(
                 itinerary_id=identifier,
@@ -318,4 +371,31 @@ class PlanningService:
             )
             db.add(version)
             db.flush()
+            check_if(check)
             return self.view(version)
+
+    def preview_edit(
+        self,
+        owner: uuid.UUID,
+        identifier: uuid.UUID,
+        request: EditRequest,
+        check: Callable[[], None],
+    ) -> tuple[Snapshot, TripDiff]:
+        check()
+        old = self.load(owner, identifier)
+        if old.revision != request.base_revision:
+            raise PlanError(409, "REVISION_CONFLICT")
+        replacement = None
+        if request.replacement_place_id:
+            replacement = self.candidates(
+                old.snapshot.constraints.destination_id, [request.replacement_place_id]
+            )[0]
+        try:
+            # This allows *previewing* uncertainty, never committing it without consent.
+            result = revise(
+                old.snapshot, request.model_copy(update={"accept_provisional": True}), replacement
+            )
+        except PlanningConflict as exc:
+            raise PlanError(409, exc.code) from exc
+        check()
+        return result

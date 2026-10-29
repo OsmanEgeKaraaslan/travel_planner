@@ -116,4 +116,10 @@ Record scope, changed files, actual verification commands/results, migration imp
 
 ## Next authorized step
 
+Audit remediation **Batch 2 is complete** under the user's explicit approval: exact mutation scope, persisted reviews, repeated-action termination and deadline/cancellation controls. Local schema is `0006_execution`; 354 backend tests, 34 frontend tests and all 16 distinct browser checks passed across the matrix and focused rerun. See [Batch 2](BATCH_2.md). **Stop before Batch 3.** Cloud provisioning, live-provider activation, commits and pushes remain unauthorized. The earlier scope notes below are historical.
+
+Audit remediation Batch 1 was explicitly approved on 29 October 2026. Its contract changes and verification status are recorded in [Batch 1](BATCH_1.md). Stop before Batch 2; no cloud provisioning, provider activation, commit or push is authorized by this batch. The earlier phase evidence below remains historical.
+
+Batch 1 is now complete: 324 real-PostgreSQL backend tests passed, with all 16 distinct browser checks passing across the matrix and one targeted launch rerun. The local app runs with placeholder providers; the storage blocker is resolved. The next remediation batch remains unapproved.
+
 Stop here: Phase 6 is implemented and verified; Phase 7 public deployment/release hardening requires explicit approval. Keep external APIs as placeholders, `ALLOW_LIVE=false`, and the operator kill switch off. Provider activation requires credentials, reviewed rights/privacy/pricing/storage policies and bounded real smoke tests. Do not commit or push without user authorization.

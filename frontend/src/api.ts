@@ -1,9 +1,12 @@
 import type {
+  Review,
+  ReviewDecision,
+  ReviewRequest,
   Capabilities,
   Edit,
   Generate,
   History,
-  Place,
+  DetailsResponse,
   Proposal,
   Quota,
   Run,
@@ -23,6 +26,22 @@ export class ApiError extends Error {
   }
 }
 export function errorMessage(error: unknown): string {
+  if (error instanceof ApiError) {
+    if (error.code === "REPEATED_ACTION")
+      return "The request stopped after a repeated action. Completed results are kept.";
+    if (error.code === "REVIEW_EXPIRED")
+      return "This review expired. Prepare a fresh change before applying it.";
+    if (
+      [
+        "REVIEW_STALE",
+        "REVIEW_HASH_MISMATCH",
+        "REVIEW_DECISION_CONFLICT",
+      ].includes(error.code)
+    )
+      return "This review no longer matches the saved change. Reload the trip and prepare a fresh review.";
+    if (error.code === "REVIEW_CANCELLED")
+      return "This request was cancelled or interrupted. Prepare a fresh review.";
+  }
   if (!(error instanceof ApiError))
     return "The local service could not be reached. Your current plan is preserved. Reconnect or try the saved demo.";
   if (error.status === 401 || error.status === 403)
@@ -125,10 +144,12 @@ export class Api {
       limit: 8,
     });
   async details(id: string) {
-    const response = await this.request<{ data: { places: Place[] } }>(
+    const response = await this.request<DetailsResponse>(
       "/api/v1/places/" + id,
     );
-    return response.data.places[0];
+    const place = response.data?.places[0];
+    if (!place) throw new ApiError(502, "INVALID_TOOL_RESULT");
+    return place;
   }
   history = (id: string) =>
     this.request<History>("/api/v1/conversations/" + id);
@@ -158,6 +179,12 @@ export class Api {
     );
   edit = (id: string, edit: Edit, key: string) =>
     this.request<Trip>(`/api/v1/itineraries/${id}/edits`, edit, key);
+  prepareReview = (body: ReviewRequest) =>
+    this.request<Review>("/api/v1/mutation-reviews", body);
+  review = (id: string) =>
+    this.request<Review>(`/api/v1/mutation-reviews/${id}`);
+  decideReview = (id: string, body: ReviewDecision) =>
+    this.request<Review>(`/api/v1/mutation-reviews/${id}/decision`, body);
 }
 export const api = new Api();
 export const uuid = () => crypto.randomUUID();

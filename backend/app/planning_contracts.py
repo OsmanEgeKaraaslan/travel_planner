@@ -4,7 +4,7 @@ import uuid
 from datetime import date, datetime, time
 from typing import Literal
 
-from pydantic import AwareDatetime, Field, model_validator
+from pydantic import AwareDatetime, Field, StrictBool, model_validator
 
 from app.agent_contracts import Point
 from app.search_contracts import Citation, Contract
@@ -89,29 +89,29 @@ class TripConstraints(Contract):
     destination_id: uuid.UUID
     timezone: Literal["Europe/London"] = "Europe/London"
     date_from: date
-    days: int = Field(default=1, ge=1, le=5)
+    days: int = Field(strict=True, default=1, ge=1, le=5)
     daily_window: LocalWindow = Field(
         default_factory=lambda: LocalWindow(start=time(9), end=time(18))
     )
     start: Point | None = None
     end: Point | None = None
     mode: Literal["walk", "drive", "transit"] = "walk"
-    allow_estimated_walking: bool = False
-    require_checked_hours: bool = False
-    require_verified_budget: bool = False
-    accessibility_required: bool = False
-    max_walk_m_day: int = Field(default=8000, ge=0, le=40000)
-    max_walk_m_leg: int = Field(default=2000, ge=0, le=10000)
+    allow_estimated_walking: StrictBool = False
+    require_checked_hours: StrictBool = False
+    require_verified_budget: StrictBool = False
+    accessibility_required: StrictBool = False
+    max_walk_m_day: int = Field(strict=True, default=8000, ge=0, le=40000)
+    max_walk_m_leg: int = Field(strict=True, default=2000, ge=0, le=10000)
     pace: Literal["slow", "normal", "fast"] = "normal"
     currency: Literal["GBP"] = "GBP"
-    adults: int = Field(default=1, ge=1, le=8)
-    budget_pence: int | None = Field(default=None, ge=0, le=10000000)
-    day_budget_pence: int | None = Field(default=None, ge=0, le=10000000)
+    adults: int = Field(strict=True, default=1, ge=1, le=8)
+    budget_pence: int | None = Field(strict=True, default=None, ge=0, le=10000000)
+    day_budget_pence: int | None = Field(strict=True, default=None, ge=0, le=10000000)
     meal_window: LocalWindow | None = Field(
         default_factory=lambda: LocalWindow(start=time(12, 30), end=time(14))
     )
-    meal_minutes: int = Field(default=45, ge=15, le=120)
-    meal_allowance_pence: int | None = Field(default=None, ge=0, le=100000)
+    meal_minutes: int = Field(strict=True, default=45, ge=15, le=120)
+    meal_allowance_pence: int | None = Field(strict=True, default=None, ge=0, le=100000)
     excluded_place_ids: list[uuid.UUID] = Field(default_factory=list, max_length=100)
     excluded_categories: list[str] = Field(default_factory=list, max_length=8)
     must_see_ids: list[uuid.UUID] = Field(default_factory=list, max_length=30)
@@ -227,14 +227,14 @@ class GenerateRequest(Contract):
 
 
 class EditRequest(Contract):
-    base_revision: int = Field(ge=1)
+    base_revision: int = Field(strict=True, ge=1)
     action: Literal["replace", "reorder", "remove", "lock"]
     day_id: uuid.UUID
     item_id: uuid.UUID | None = None
     replacement_place_id: uuid.UUID | None = None
     ordered_item_ids: list[uuid.UUID] = Field(default_factory=list, max_length=6)
     reason: str = Field(default="User requested a narrow edit", min_length=1, max_length=240)
-    accept_provisional: bool = False
+    accept_provisional: StrictBool = False
 
     @model_validator(mode="after")
     def targets(self) -> "EditRequest":
@@ -266,13 +266,13 @@ class PlanCommand(Contract):
 class SaveRequest(Contract):
     proposal_id: uuid.UUID
     idempotency_key: str = Field(min_length=8, max_length=100, pattern=r"^[A-Za-z0-9_-]+$")
-    accept_provisional: bool = False
+    accept_provisional: StrictBool = False
 
 
 class LoadRequest(Contract):
     itinerary_id: uuid.UUID
-    revision: int | None = Field(default=None, ge=1)
-    day: int = Field(default=1, ge=1, le=5)
+    revision: int | None = Field(strict=True, default=None, ge=1)
+    day: int = Field(strict=True, default=1, ge=1, le=5)
 
 
 class ChangedItem(Contract):

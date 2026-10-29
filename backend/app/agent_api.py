@@ -15,7 +15,7 @@ from app.agent_contracts import (
     ConversationHistory,
     ConversationInput,
     ConversationView,
-    Envelope,
+    DetailsEnvelope,
     MessageView,
     RunView,
     Submission,
@@ -150,7 +150,7 @@ def install_agent_api(app: FastAPI, service: AgentService, principal: Any) -> No
             )
             if not run:
                 raise AgentError(404, "NOT_FOUND")
-            if run.status not in TERMINAL:
+            if run.status not in TERMINAL or run.result.get("review_ids"):
                 run.cancel_requested = True
             return run_view(run)
 
@@ -259,8 +259,8 @@ def install_agent_api(app: FastAPI, service: AgentService, principal: Any) -> No
                 "budgets": budgets,
             }
 
-    @app.get("/api/v1/places/{place_id}", response_model=Envelope)
-    def place_details(place_id: uuid.UUID, request: Request) -> Envelope:
+    @app.get("/api/v1/places/{place_id}", response_model=DetailsEnvelope)
+    def place_details(place_id: uuid.UUID, request: Request) -> DetailsEnvelope:
         if not app.state.search_admission.admit(
             request.client.host if request.client else "unknown"
         ):
@@ -268,7 +268,7 @@ def install_agent_api(app: FastAPI, service: AgentService, principal: Any) -> No
         places = service.tools.details([place_id])
         if not places:
             raise AgentError(404, "NOT_FOUND")
-        return Envelope(status="ok", data={"places": places})
+        return DetailsEnvelope.model_validate({"status": "ok", "data": {"places": places}})
 
     @app.get("/api/v1/demo/scenarios")
     def demo_scenarios() -> dict[str, Any]:
