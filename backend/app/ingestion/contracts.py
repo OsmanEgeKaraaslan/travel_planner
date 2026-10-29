@@ -81,7 +81,7 @@ class IngestionConfig(BaseModel):
     max_bytes: int = Field(default=500_000_000, ge=1000, le=500_000_000)
     refresh_days: int = Field(default=30, ge=1, le=365)
     maxlag: int = Field(default=5, ge=1, le=10)
-    template_version: str = "evidence-v2"
+    template_version: str = "evidence-v3"
     embedding_profile: str = "bge-small-en-v1.5-cls-v1"
     model_revision: str = MODEL_REVISION
     categories: dict[str, str] = Field(default_factory=lambda: dict(CATEGORIES))

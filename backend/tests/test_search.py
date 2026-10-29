@@ -71,7 +71,17 @@ def test_filters_apply_to_both_branches_and_keep_citations(db, catalogue, strate
     assert hit.category == "museum" and hit.country_code == "GB"
     assert hit.coverage == "cultural_knowledge_only"
     assert hit.evidence[0].citations[0].revision
-    assert hit.evidence[0].citations[1].attribution["history_url"]
+    # A chunk now cites only the assertions it actually renders. An unrelated
+    # Wikipedia article must not be attached to a Wikidata-only overview.
+    excerpt = catalogue.search(
+        PlaceSearch(query="fictional collection", categories=["museum"]), "lexical_only"
+    )
+    assert any(
+        c.attribution.get("history_url")
+        for h in excerpt.results
+        for item in h.evidence
+        for c in item.citations
+    )
     assert not catalogue.search(
         request.model_copy(update={"exclude_ids": [hit.id]}), strategy
     ).results

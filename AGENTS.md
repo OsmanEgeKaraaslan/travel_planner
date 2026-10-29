@@ -2,6 +2,8 @@
 
 ## Current authorization
 
+The user explicitly approved **Batch 3**: enforceable retrieval thresholds, positive/negative metric separation, MRR/precision, additional negative/ambiguous cases, and improved chunk context/evidence linkage. Keep APIs as placeholders, `ALLOW_LIVE=false`, and do not commit or push. Stop before **Batch 4** (observability/caching). Local rebuilding from stored permitted source revisions and zero-paid-API evaluation are within this approval; cloud provisioning and live-provider activation remain unauthorized. Batch 3 is complete: final built image passed 386 backend tests; 34 frontend tests, the real browser journey and all 56-query/three-strategy retrieval gates passed. Schema remains `0006_execution`. See `docs/BATCH_3.md`. Earlier completion boundaries below are historical.
+
 The user explicitly approved **Batch 2**: deterministic repeated-action control, exact server-side mutation scope, persisted review/approval transitions, deadline/cancellation safeguards and relevant tests. Keep external APIs as placeholders, do not commit or push, and **stop before Batch 3**. The additive `0006_execution` migration and local verification are within this approval; cloud provisioning and live-provider activation remain unauthorized. See `docs/BATCH_2.md`.
 
 Batch 2 is complete and verified: 354 backend tests, 34 frontend tests and all 16 distinct browser checks pass across the matrix and focused rerun. Current local schema is `0006_execution`. Do not repeat the batch or start Batch 3 without approval. Earlier authorization/status notes below are historical.

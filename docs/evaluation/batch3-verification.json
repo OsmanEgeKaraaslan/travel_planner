@@ -1,0 +1,141 @@
+{
+  "date": "2026-10-29",
+  "batch": 3,
+  "status": "complete",
+  "database_schema": "0006_execution",
+  "schema_migration_required": false,
+  "backend": {
+    "passed": 386,
+    "failed": 0,
+    "skipped": 0,
+    "seconds": 70.21,
+    "real_postgresql": true,
+    "source": "final built image"
+  },
+  "focused_metrics_gate_chunks": {
+    "passed": 25,
+    "seconds": 5.72
+  },
+  "frontend_unit": {
+    "passed": 34,
+    "failed": 0,
+    "seconds": 6.63
+  },
+  "browser": {
+    "focused_real_journey_passed": 1,
+    "failed": 0,
+    "seconds": 13.5,
+    "full_matrix_rerun": false
+  },
+  "static_checks": {
+    "ruff": true,
+    "mypy_modules": 47,
+    "typescript": true,
+    "api_type_drift": false
+  },
+  "benchmark": {
+    "queries": 56,
+    "positive_queries": 46,
+    "negative_queries": 10,
+    "retrievals": 168,
+    "original_labels_unchanged": true,
+    "all_gates_passed": true,
+    "gate_version": "retrieval-gates-v1",
+    "held_out_hybrid": {
+      "queries": 28,
+      "positive_queries": 23,
+      "negative_queries": 5,
+      "p95_ms": 541.2401159992442,
+      "median_ms": 75.95757849958318,
+      "filter_violations": 0,
+      "evidence_violations": 0,
+      "mode_fallbacks": 0,
+      "recall_at_10": 0.9565217391304348,
+      "ndcg_at_10": 0.9871510441610404,
+      "mrr_at_10": 1.0,
+      "hit_rate_at_10": 1.0,
+      "precision_at_10": 0.10434782608695653,
+      "returned_precision": 0.5362146307798482,
+      "abstention_accuracy": 1.0
+    },
+    "all_hybrid": {
+      "queries": 56,
+      "positive_queries": 46,
+      "negative_queries": 10,
+      "p95_ms": 584.0628949990787,
+      "median_ms": 86.87234299941338,
+      "filter_violations": 0,
+      "evidence_violations": 0,
+      "mode_fallbacks": 0,
+      "recall_at_10": 0.9565217391304348,
+      "ndcg_at_10": 0.9718363916457375,
+      "mrr_at_10": 0.9782608695652174,
+      "hit_rate_at_10": 0.9782608695652174,
+      "precision_at_10": 0.10217391304347827,
+      "returned_precision": 0.5344116632160111,
+      "abstention_accuracy": 1.0
+    },
+    "original_hybrid": {
+      "queries": 40,
+      "positive_queries": 40,
+      "negative_queries": 0,
+      "p95_ms": 584.0628949990787,
+      "median_ms": 94.61621349964844,
+      "filter_violations": 0,
+      "evidence_violations": 0,
+      "mode_fallbacks": 0,
+      "recall_at_10": 0.95,
+      "ndcg_at_10": 0.9676118503925982,
+      "mrr_at_10": 0.975,
+      "hit_rate_at_10": 0.975,
+      "precision_at_10": 0.0975,
+      "returned_precision": 0.5457242063492064,
+      "abstention_accuracy": null
+    },
+    "human_review_status": "pending",
+    "independent_held_out_validation": false,
+    "valid_report_check_exit": 0,
+    "negative_report_check_exit": 2
+  },
+  "catalogue": {
+    "active_places": 422,
+    "active_destinations": 20,
+    "published_documents": 729,
+    "current_and_historical_embeddings": 3181
+  },
+  "rebuild": {
+    "network_source_requests": 0,
+    "trip_rows_and_versions_preserved": true,
+    "source_freshness_preserved": true,
+    "idempotent_replay": true,
+    "backup_archive_directory_checked": true,
+    "full_restore_drill": false
+  },
+  "local_http": {
+    "root_status": 200,
+    "openapi_matches_source_and_saved_batch2_schema": true,
+    "search_mode": "hybrid",
+    "live_ai": false
+  },
+  "privacy": {
+    "known_private_values_absent_from_git_visible_files_and_build": true,
+    "files_scanned": 200,
+    "env_ignored": true,
+    "backups_ignored": true,
+    "provider_keys_placeholders": true
+  },
+  "live_runs": 0,
+  "provider_dispatches": 0,
+  "commits_created": 0,
+  "pushes": 0,
+  "cloud_resources_created": 0,
+  "scope": "Batch 3 only; stop before Batch 4; APIs remain placeholders",
+  "limitations": [
+    "Assistant-reviewed incomplete relevance judgments; human review remains pending.",
+    "Frozen held-out cases were reused for chunk diagnosis; not an untouched independent evaluation.",
+    "Warmed Docker/WSL timings are not a purchased-host SLA; final browser smoke overlapped evaluation startup.",
+    "Assertion-level provenance is not sentence-level entailment or answer faithfulness.",
+    "The context300 trial exposed original-query regressions; context160 recovered them and passed the stricter guard.",
+    "GitHub release CI, telemetry, caching, provider activation and cloud deployment are not implemented in this batch."
+  ]
+}

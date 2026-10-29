@@ -69,6 +69,9 @@ class LocalBGE:
             ):
                 raise ValueError("Model artifact integrity check failed")
         self.tokenizer = Tokenizer.from_file(str(directory / "tokenizer.json"))
+        self.counter = Tokenizer.from_str(self.tokenizer.to_str())
+        self.counter.no_truncation()
+        self.counter.no_padding()
         self.tokenizer.enable_truncation(max_length=512)
         self.tokenizer.enable_padding()
         options = ort.SessionOptions()
@@ -78,6 +81,9 @@ class LocalBGE:
             str(directory / "onnx/model.onnx"), options, providers=["CPUExecutionProvider"]
         )
 
+    def token_count(self, value: str) -> int:
+        return len(self.counter.encode(value).ids)
+
     def encode(self, texts: list[str]) -> list[list[float]]:
         import numpy as np
 
@@ -85,7 +91,7 @@ class LocalBGE:
             raise ValueError("Embedding batches must contain 1..8 documents")
         # Do not silently truncate evidence. Pipeline chunks before this boundary.
         for text in texts:
-            if len(self.tokenizer.encode(text).ids) >= 512:
+            if self.token_count(text) >= 512:
                 raise ValueError("Document must be chunked below model token limit")
         encoded = self.tokenizer.encode_batch(texts)
         arrays: dict[str, Any] = {

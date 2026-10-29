@@ -9,6 +9,7 @@ from typing import Any
 from sqlalchemy import delete, select, text
 from sqlalchemy.orm import Session, sessionmaker
 
+from app.ingestion.chunking import sourced_chunks
 from app.ingestion.contracts import (
     Candidate,
     Embeddings,
@@ -17,7 +18,7 @@ from app.ingestion.contracts import (
     SourceFailure,
     digest,
 )
-from app.ingestion.normalize import cultural_support, document_text, normalize
+from app.ingestion.normalize import cultural_support, normalize
 from app.ingestion.sources import Wikimedia, entity_ids, statement_values
 from app.knowledge import (
     DocumentEmbedding,
@@ -329,7 +330,8 @@ class Pipeline:
         if candidate.kind == "place" and not cultural_support(candidate.sources[0].claims, excerpt):
             self.quarantine_existing(candidate.qid)
             raise ValueError("Insufficient supported cultural depth; not published")
-        new_texts = chunks(document_text(candidate))
+        prepared = sourced_chunks(candidate, getattr(self.encoder, "token_count", None))
+        new_texts = [chunk.text for chunk in prepared]
         fingerprint = digest(
             {
                 "texts": new_texts,
@@ -478,7 +480,8 @@ class Pipeline:
                 else SemanticDocument.destination_id == owner.id
             )
             assertions, manifest = [], []
-            for data in candidate.sources:
+            assertion_map = {}
+            for source_index, data in enumerate(candidate.sources):
                 src = db.scalar(
                     select(SourceRecord).where(
                         SourceRecord.provider == data.provider,
@@ -537,6 +540,7 @@ class Pipeline:
                             "Source revision reused with conflicting assertion content"
                         )
                     assertions.append(assertion)
+                    assertion_map[source_index, key] = assertion
                 manifest.append(
                     {
                         "source_id": str(src.id),
@@ -569,13 +573,16 @@ class Pipeline:
                 )
                 db.add(profile)
                 db.flush()
-            for text_value, vector in zip(new_texts, vectors, strict=True):
+            for chunk, vector in zip(prepared, vectors, strict=True):
+                text_value = chunk.text
+                linked = [assertion_map[ref] for ref in sorted(chunk.references)]
+                source_ids = {str(a.source_id) for a in linked}
                 doc = SemanticDocument(
                     **owner_fields,
                     text=text_value,
                     content_hash=digest(text_value),
                     template_version=self.config.template_version,
-                    manifest=manifest,
+                    manifest=[m for m in manifest if m["source_id"] in source_ids],
                     published=True,
                 )
                 db.add(doc)
@@ -589,7 +596,7 @@ class Pipeline:
                     )
                 )
                 db.add_all(
-                    [DocumentEvidence(document_id=doc.id, assertion_id=a.id) for a in assertions]
+                    [DocumentEvidence(document_id=doc.id, assertion_id=a.id) for a in linked]
                 )
             tag_condition = (
                 EntityTag.place_id == owner.id
@@ -745,7 +752,13 @@ class Pipeline:
                     {
                         "qid": src.external_id,
                         "text": "\n".join(d.text for d in docs),
-                        "sources": docs[0].manifest if docs else [],
+                        "sources": list(
+                            {
+                                (m["source_id"], m["revision"]): m
+                                for doc in docs
+                                for m in doc.manifest
+                            }.values()
+                        ),
                     }
                 )
             return {
@@ -828,7 +841,14 @@ def rebuild_publications(pipeline: Pipeline) -> dict[str, Any]:
                         )
                     )
                 )
-                owners = {(d.place_id, d.destination_id): d.manifest for d in documents}
+                # Individual chunks now cite only their own sources. Rebuilding
+                # requires the union for the whole owner, never the last chunk.
+                owners: dict[tuple[Any, Any], list[dict[str, Any]]] = {}
+                for document in documents:
+                    entries = owners.setdefault((document.place_id, document.destination_id), [])
+                    for entry in document.manifest:
+                        if entry not in entries:
+                            entries.append(entry)
                 configuration = {
                     "operation": "local-rebuild",
                     "template_version": pipeline.config.template_version,

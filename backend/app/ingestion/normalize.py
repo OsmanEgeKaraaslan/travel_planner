@@ -219,12 +219,12 @@ def normalize(
     )
 
 
-def document_text(candidate: Candidate) -> str:
+def document_parts(candidate: Candidate) -> list[tuple[str, int, str]]:
     """Only selected stable descriptive assertions; never hours, prices or inventory."""
     wd = candidate.sources[0].claims
-    lines = [candidate.name]
+    lines = [(candidate.name, 0, "name")]
     if wd.get("description"):
-        lines.append(str(wd["description"]))
+        lines.append((str(wd["description"]), 0, "description"))
     for prop, label in {
         "P149": "Architecture",
         "P135": "Movement",
@@ -233,13 +233,17 @@ def document_text(candidate: Candidate) -> str:
         "P921": "Subject",
     }.items():
         if wd.get(prop):
-            lines.append(label + ": " + ", ".join(v["label"] for v in wd[prop]))
+            lines.append((label + ": " + ", ".join(v["label"] for v in wd[prop]), 0, prop))
     if wd.get("P571"):
         dates = [date for value in wd["P571"] if (date := format_source_date(value))]
         # Preserve source date precision; do not invent month/day for year-only values.
         if dates:
-            lines.append("Inception: " + ", ".join(dates))
-    for source in candidate.sources:
+            lines.append(("Inception: " + ", ".join(dates), 0, "P571"))
+    for index, source in enumerate(candidate.sources):
         if source.provider == "wikipedia":
-            lines.append(source.claims["excerpt"])
-    return "\n".join(lines)
+            lines.append((source.claims["excerpt"], index, "excerpt"))
+    return lines
+
+
+def document_text(candidate: Candidate) -> str:
+    return "\n".join(value for value, _, _ in document_parts(candidate))

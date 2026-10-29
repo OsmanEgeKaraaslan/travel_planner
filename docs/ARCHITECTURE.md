@@ -1,5 +1,7 @@
 # Architecture
 
+Audit Batch 3 adds offline enforced retrieval quality gates, expanded frozen evaluation data, independent filter/evidence audits, parent-prefixed contextual chunks and assertion-scoped citation manifests. No database migration or public API change is required; schema remains `0006_execution`. [Batch 3](BATCH_3.md) records measured results and limitations. Stop before Batch 4. Earlier batch boundaries below are historical.
+
 Audit Batch 2 adds exact initiating-request mutation scopes, durable canonical action keys and owned frozen mutation reviews. An out-of-scope saved-trip write stops the graph and settles its reservation; approval is a separate authenticated local transaction, never a model/provider resume. Review decisions bind owner, action hash, snapshot/diff, base revision and expiry, with cancellation serialized at the write boundary. Current local schema is `0006_execution`. See [Batch 2](BATCH_2.md) for tests and cooperative-deadline limits. Stop before Batch 3.
 
 ## Runtime and boundaries

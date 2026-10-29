@@ -105,7 +105,7 @@ services:
       - ./docs/evaluation:/reports
     depends_on:
       db: {condition: service_healthy}
-    command: ["python", "-m", "app.search_evaluation", "--dataset", "/reports/phase3-queries-v1.json", "--model-dir", "/models/bge-small", "--report", "/reports/phase3-results-v1.json"]
+    command: ["python", "-m", "app.search_evaluation", "--dataset", "/reports/batch3-queries-v2.json", "--model-dir", "/models/bge-small", "--report", "/reports/batch3-results-v2.json"]
 volumes:
   postgres_data:
   ingestion_models:

@@ -116,6 +116,10 @@ Record scope, changed files, actual verification commands/results, migration imp
 
 ## Next authorized step
 
+Audit remediation **Batch 3 is complete**: enforceable retrieval gates, positive/negative metric separation, MRR/precision, a frozen 56-query benchmark, and parent-prefixed chunks with narrower assertion/citation linkage. Verification: 386 backend tests, 34 frontend tests, the actual browser journey and all real-model benchmark gates passed. See [Batch 3](BATCH_3.md) and the [label review table](evaluation/BATCH_3_QUERY_REVIEW.md). **Stop before Batch 4.** APIs remain placeholders; no commit, push or cloud provisioning was performed by this batch.
+
+Earlier batch authorization boundaries below are historical.
+
 Audit remediation **Batch 2 is complete** under the user's explicit approval: exact mutation scope, persisted reviews, repeated-action termination and deadline/cancellation controls. Local schema is `0006_execution`; 354 backend tests, 34 frontend tests and all 16 distinct browser checks passed across the matrix and focused rerun. See [Batch 2](BATCH_2.md). **Stop before Batch 3.** Cloud provisioning, live-provider activation, commits and pushes remain unauthorized. The earlier scope notes below are historical.
 
 Audit remediation Batch 1 was explicitly approved on 29 October 2026. Its contract changes and verification status are recorded in [Batch 1](BATCH_1.md). Stop before Batch 2; no cloud provisioning, provider activation, commit or push is authorized by this batch. The earlier phase evidence below remains historical.

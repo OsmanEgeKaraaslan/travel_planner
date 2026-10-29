@@ -91,6 +91,17 @@ def eligible_sql(request: PlaceSearch | DestinationSearch) -> tuple[str, dict[st
         "wd.status = 'active'",
         "jsonb_array_length(d.manifest)>0",
         "EXISTS (SELECT 1 FROM document_evidence de WHERE de.document_id=d.id)",
+        """NOT EXISTS (
+            SELECT 1 FROM document_evidence de
+            JOIN source_assertions a ON a.id=de.assertion_id
+            JOIN source_records s ON s.id=a.source_id
+            WHERE de.document_id=d.id AND (
+                s.place_id IS DISTINCT FROM d.place_id OR
+                s.destination_id IS DISTINCT FROM d.destination_id OR
+                NOT EXISTS (SELECT 1 FROM jsonb_array_elements(d.manifest) m
+                  WHERE m->>'source_id'=s.id::text AND m->>'revision'=a.revision)
+            )
+        )""",
     ]
     params: dict[str, Any] = {"language": request.language, "query": request.query}
     if place:

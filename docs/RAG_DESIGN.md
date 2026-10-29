@@ -1,5 +1,7 @@
 # Retrieval and semantic knowledge
 
+Audit Batch 3 implements the enforceable retrieval gates and contextual `evidence-v3` publications described in [Batch 3](BATCH_3.md). The active benchmark has 56 frozen assistant-reviewed cases, separate positive/negative metrics, and required original-query regression guards. Chunks repeat the sourced parent identity under a 160-token total budget and link only their rendered assertions. The current publication count is 729; independent human review and sentence-level entailment remain pending. Stop before Batch 4 (telemetry/caching). The Phase 3 measurements and future design notes below are historical/target specifications where superseded.
+
 Phase 3 implementation and measured behavior are recorded in [Phase 3](PHASE_3.md). The design below remains the target specification where it describes future tuning, optional cache/diversity or generated-answer validation. The current exact hybrid APIs passed the fixed 40-query assistant-reviewed benchmark; the user authorized later label review. No independent human evaluation or generated-answer entailment score is claimed.
 
 ## Two logical datasets
