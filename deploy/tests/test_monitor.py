@@ -71,6 +71,24 @@ def test_offsite_age_reads_the_newest_verified_archive_name(tmp_path):
     assert monitor.offsite_age(state, made, 26)["status"] == "critical"
 
 
+def test_catalogue_refresh_warns_on_failure_age_or_missing_status(tmp_path):
+    status = tmp_path / "catalogue-status.json"
+    assert monitor.catalogue_refresh(status, 0, 40)["detail"] == "no refresh recorded"
+    made = monitor.datetime(2027, 1, 1, tzinfo=monitor.UTC)
+    status.write_text(json.dumps({"finished_at": made.isoformat(), "passed": True}))
+    assert (
+        monitor.catalogue_refresh(status, made.timestamp() + 86400, 40)["status"]
+        == "ok"
+    )
+    late = monitor.catalogue_refresh(status, made.timestamp() + 41 * 86400, 40)
+    assert late["status"] == "warn"
+    status.write_text(
+        json.dumps({"finished_at": made.isoformat(), "passed": False, "ingest_exit": 0})
+    )
+    failed = monitor.catalogue_refresh(status, made.timestamp(), 40)
+    assert failed["status"] == "warn" and "retrieval gates failed" in failed["detail"]
+
+
 def test_alerts_on_change_reminds_after_six_hours_and_reports_recovery():
     bad = [monitor.check("disk:/", "warn", 0.85, "fraction used")]
     alert, recovered, state = monitor.transitions({}, bad, 100)
@@ -142,6 +160,7 @@ def test_run_alerts_once_retries_failed_delivery_and_never_sends_secrets(
         "DISK_PATHS": str(tmp_path),
         "BACKUP_REQUIRED": "false",
         "OFFSITE_REQUIRED": "false",
+        "CATALOGUE_REQUIRED": "false",
         "ALERT_WEBHOOK_FILE": str(webhook),
     }
     checks = {

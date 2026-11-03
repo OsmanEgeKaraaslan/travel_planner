@@ -279,7 +279,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     def run_search(body: PlaceSearch | DestinationSearch, request: Request) -> SearchResponse:
         admission = application.state.search_admission
-        # Ignore forwarded headers; trust the direct connection until a proxy is configured.
+        # The direct peer. In the release, uvicorn's --proxy-headers rewrites it from
+        # X-Forwarded-For only for connections from the private proxy subnet (Caddy).
         address = request.client.host if request.client else "unknown"
         if not admission.admit(address) or not admission.slots.acquire(blocking=False):
             raise HTTPException(429, "Search rate or concurrency limit reached")

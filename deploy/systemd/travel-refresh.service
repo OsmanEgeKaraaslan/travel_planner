@@ -1,0 +1,16 @@
+[Unit]
+Description=Monthly Cultural Travel catalogue refresh and retrieval gates
+Requires=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+# The pre-refresh backup is copied offsite like any other archive.
+OnSuccess=travel-offsite.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/srv/travel
+UMask=0077
+ExecStart=/srv/travel/deploy/refresh.sh
+TimeoutStartSec=3h
+Nice=10
+NoNewPrivileges=true

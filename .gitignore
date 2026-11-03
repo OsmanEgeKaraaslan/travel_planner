@@ -8,6 +8,8 @@ __pycache__/
 *.env
 *.env.*
 !.env.example
+# Placeholder-only deployment templates; the real files live under /srv/travel/.local.
+!deploy/*.env.example
 # Private operational files and local backups must never enter Git.
 secrets/
 credentials/

@@ -152,6 +152,28 @@ def offsite_age(state_file: Path, now: float, max_hours: float) -> Check:
     return check("offsite_age_hours", status, round(hours, 1), f"limit {max_hours} h")
 
 
+def catalogue_refresh(status_file: Path, now: float, max_days: float) -> Check:
+    """Last monthly refresh (app.catalogue_refresh). A failure degrades quality, not uptime."""
+    name = "catalogue_refresh"
+    try:
+        status = json.loads(status_file.read_text(encoding="utf-8"))
+        finished = datetime.fromisoformat(str(status["finished_at"])).timestamp()
+    except (OSError, ValueError, KeyError, TypeError):
+        return check(name, "warn", None, "no refresh recorded")
+    days = round((now - finished) / 86400, 1)
+    if not status.get("passed"):
+        reason = status.get("error_type") or (
+            "retrieval gates failed"
+            if status.get("ingest_exit") in (0, 2)
+            else "ingestion failed"
+        )
+        return check(name, "warn", days, f"last refresh failed: {reason}")
+    status_name = "warn" if days > max_days else "ok"
+    return check(
+        name, status_name, days, f"days since a passing refresh, limit {max_days}"
+    )
+
+
 def transitions(
     previous: dict[str, Any], current: list[Check], now: float
 ) -> tuple[list[Check], list[str], dict[str, Any]]:
@@ -300,6 +322,12 @@ def run(env: dict[str, str], send: Callable[[str], None] | None = None) -> int:
             env.get("OFFSITE_STATE", "/var/lib/travel-offsite/state.json")
         )
         results.append(offsite_age(state_file, time.time(), hours))
+    if env.get("CATALOGUE_REQUIRED", "true") == "true":
+        days = float(env.get("CATALOGUE_MAX_AGE_DAYS", "40"))
+        status_file = Path(
+            env.get("CATALOGUE_STATUS", "/srv/travel/catalogue/catalogue-status.json")
+        )
+        results.append(catalogue_refresh(status_file, time.time(), days))
     results += database(compose)
 
     alert, recovered, state = transitions(previous, results, time.time())

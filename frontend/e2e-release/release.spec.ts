@@ -80,6 +80,49 @@ test("HTTPS static demo works with the API blocked", async ({ page }) => {
   expect(calls).toBe(0);
 });
 
+test("legal pages load without the API and Delete my data revokes the session", async ({
+  page,
+}) => {
+  const violations: string[] = [];
+  page.on("console", (message) => {
+    if (message.type() === "error") violations.push(message.text());
+  });
+  for (const [path, heading] of [
+    ["/privacy", "Privacy notice"],
+    ["/terms", "Terms of use"],
+    ["/credits", "Data sources and credits"],
+  ]) {
+    const apiCalls: string[] = [];
+    page.on("request", (request) => {
+      if (new URL(request.url()).pathname.startsWith("/api/"))
+        apiCalls.push(request.url());
+    });
+    const response = await page.goto(path);
+    expect(response?.status()).toBe(200);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(heading);
+    expect(apiCalls).toEqual([]);
+  }
+
+  await page.goto("/");
+  await page.getByRole("button", { name: "Plan your days" }).click();
+  await page.getByLabel(/Allow estimated walking connections/).check();
+  await page.getByRole("button", { name: "Build a London proposal" }).click();
+  await page.getByLabel(/I have reviewed and accept/).check();
+  await page.getByRole("button", { name: "Save to this browser" }).click();
+  await expect(page.getByText("Revision 1", { exact: true })).toBeVisible();
+
+  await page.getByRole("button", { name: "Delete my data" }).click();
+  await page.getByRole("button", { name: "Yes, delete" }).click();
+  await expect(page.getByRole("status")).toContainText("Session deleted");
+  expect(
+    await page.evaluate(() => localStorage.getItem("fieldtrip:ids:v1")),
+  ).toBeNull();
+  await page.reload();
+  await expect(page.locator(".place-card").first()).toBeVisible();
+  await expect(page.getByText("Revision 1", { exact: true })).toHaveCount(0);
+  expect(violations).toEqual([]);
+});
+
 test("saved owner session and revision survive a real API restart", async ({
   browser,
 }) => {

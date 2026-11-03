@@ -61,6 +61,10 @@ Prepared in [Batch 6 preparation](BATCH_6_PREP.md); install during the approved 
 2. Host, before Docker is started: create a non-root sudo user with an SSH key, install `deploy/host/sshd-travel.conf` as `/etc/ssh/sshd_config.d/99-travel.conf`, then run `sshd -t` and test a second login before closing the first. Install `deploy/host/20auto-upgrades` (with `unattended-upgrades`) and `deploy/host/docker-daemon.json` as `/etc/docker/daemon.json`. Run `sh deploy/host/firewall.sh <your-ip>/32`.
 3. After migration: run `release --profile operations run --rm ops purge` and `... ops check` once by hand. Both must print JSON without `MAINTENANCE_FAILED`. Then install the purge and monitor units following [Monitoring](MONITORING.md) and test that alerts are delivered.
 
+## Monthly catalogue refresh
+
+`deploy/refresh.sh` (installed as `travel-refresh.{service,timer}` during an approved deployment) takes an encrypted backup, then runs the `catalogue` service: Wikimedia ingestion under the migration role, followed by the frozen retrieval gates. Set `WIKIMEDIA_USER_AGENT` with a real contact and `CATALOGUE_REPORT_DIR` (mode 0700, UID 10001) in `production.env`. Run it once by hand, check `catalogue-status.json`, then set `CATALOGUE_REQUIRED=true` in `monitor.env`. If the gates fail, read the retrieval report beside the status file. If the catalogue is degraded, restore the pre-refresh backup into a new database as below. Details: [Batch 7](BATCH_7.md).
+
 ## Backup and restore
 
 For an initialized database with runtime grants:

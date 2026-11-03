@@ -14,6 +14,7 @@ Prepared on 3 November 2026 and tested locally only. Nothing is installed on a s
 | `memory_available`: `MemAvailable / MemTotal` | < 15 % | < 7 % |
 | `container:db/api/caddy`: Compose containers | restarted since the last run | missing, not running, unhealthy or OOM-killed |
 | `backup_age_hours`: newest `*.ctpb` archive (only when `BACKUP_REQUIRED=true`) | — | older than 26 h, or none |
+| `catalogue_refresh`: last monthly refresh status (only when `CATALOGUE_REQUIRED=true`; see [Batch 7](BATCH_7.md)) | failed, missing, or no passing refresh for 40 days | — |
 | `offsite_age_hours`: newest archive verified offsite by `offsite.py` (only when `OFFSITE_REQUIRED=true`; see [Backups](BACKUPS.md)) | — | older than 26 h, or none recorded |
 | `ops check`: database checks below | per check | per check, or the check itself fails |
 
@@ -27,7 +28,7 @@ Prepared on 3 November 2026 and tested locally only. Nothing is installed on a s
 | `stuck_reservations` | open reservations more than 15 minutes past their lease |
 | `failed_runs_hour` | warn when at least 3 runs and 25 % of the last hour's runs failed or were interrupted |
 | `erasure_backlog` | ended sessions still holding content more than 48 h later, which means the purge timer is not working |
-| `catalogue_age_days` | warn when the newest source record is more than 90 days old (no refresh timer exists yet) |
+| `catalogue_age_days` | warn when the newest source record is more than 90 days old |
 
 ## Alerts
 

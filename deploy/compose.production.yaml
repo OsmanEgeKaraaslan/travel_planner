@@ -108,7 +108,32 @@ services:
     depends_on:
       db: {condition: service_healthy}
     logging: *logs
+  catalogue:
+    # Monthly refresh (deploy/refresh.sh): Wikimedia ingestion, then the retrieval gates.
+    # The only release job with internet egress; it holds no backup key or runtime secret.
+    image: ${OPS_IMAGE:?Set a reviewed operations image}
+    profiles: [catalogue]
+    entrypoint: [python, -m, app.catalogue_refresh]
+    cpus: 1.0
+    mem_limit: ${CATALOGUE_MEMORY:-512m}  # measured peak ~390 MiB
+    pids_limit: 64
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    tmpfs: ["/tmp:rw,noexec,nosuid,size=64m"]
+    environment:
+      MIGRATION_DATABASE_URL_FILE: /run/secrets/migration_url
+      WIKIMEDIA_USER_AGENT: ${WIKIMEDIA_USER_AGENT:-}
+    secrets: [migration_url]
+    volumes:
+      - models:/models:ro
+      - "${CATALOGUE_REPORT_DIR:-/srv/travel/catalogue}:/reports"
+    networks: [database, egress]
+    depends_on:
+      db: {condition: service_healthy}
+    logging: *logs
 networks:
+  egress: {}
   proxy:
     ipam:
       config: [{subnet: "${PROXY_SUBNET}"}]

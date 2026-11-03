@@ -1,5 +1,7 @@
 # Phased development roadmap
 
+**Batch 7 (local readiness) is complete**: gated catalogue refresh, search latency root cause fixed, CI fixes and HTTPS release journeys. See [Batch 7](BATCH_7.md). **Stop before Batch 8** (real-model gates, which need provider keys). Nothing deployed.
+
 The additionally approved **Gemini 2.5 Flash support** is implemented alongside Mistral, selected only by server configuration. All keys remain placeholders and live execution is off; Turnstile and existing spending/security limits remain enforced. Verification: 480 backend tests, 38 frontend tests and four desktop browser checks passed. See [Gemini setup and limits](GEMINI.md). No commit, push or Batch 6 launch.
 
 The additionally approved **Turnstile live-AI guard** is implemented with placeholder keys and existing quotas unchanged. Verification: 448 backend tests, 38 frontend tests and four desktop browser checks passed. See [Turnstile setup and limits](TURNSTILE.md). Live execution remains off; no commit, push or Batch 6 launch.

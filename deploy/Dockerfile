@@ -8,6 +8,8 @@ COPY backend/app ./app
 COPY backend/migrations ./migrations
 COPY backend/alembic.ini ./
 COPY backend/data/demo ./data/demo
+# Frozen retrieval benchmark: the catalogue refresh re-runs its gates after ingestion.
+COPY docs/evaluation/batch3-queries-v2.json ./data/evaluation/
 ENV PATH="/app/.venv/bin:$PATH" PYTHONPATH="/app" PYTHONDONTWRITEBYTECODE=1
 RUN useradd --uid 10001 --create-home travel
 USER 10001:10001

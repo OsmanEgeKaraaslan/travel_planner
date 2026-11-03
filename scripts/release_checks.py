@@ -24,6 +24,8 @@ def findings(path: str, contents: bytes, known: list[bytes]) -> list[str]:
     if (basename.startswith(".env") or ".env" in basename) and basename not in {
         ".env.example",
         "production.env.example",
+        "monitor.env.example",
+        "offsite.env.example",
     }:
         problems.append("private_environment_file")
     if any(

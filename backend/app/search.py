@@ -221,17 +221,22 @@ def eligible_sql(request: PlaceSearch | DestinationSearch) -> tuple[str, dict[st
             "power(sin(radians(o.longitude - :lon)/2),2)))))"
         )
         conditions.append(f"({distance}) <= :km")
-    # Validate current permissions as well as the immutable attribution manifest.
+    # Validate current permissions as well as the immutable attribution manifest: every
+    # manifest entry needs a currently permitted source; a missing source or any NULL
+    # field fails closed. The scalar subquery forces one primary-key lookup per entry:
+    # join forms let the planner scan every source record once per document (Batch 7).
     conditions.append("""NOT EXISTS (
         SELECT 1 FROM jsonb_array_elements(d.manifest) m
-        LEFT JOIN source_records s ON s.id=CAST(m->>'source_id' AS uuid)
-        WHERE s.id IS NULL OR s.status<>'active'
-          OR s.licence NOT IN ('CC0-1.0','CC-BY-SA-4.0')
-          OR coalesce(s.permissions->>'display','false')<>'true'
-          OR coalesce(s.permissions->>'cache','false')<>'true'
-          OR coalesce(s.permissions->>'embed','false')<>'true'
-          OR s.place_id IS DISTINCT FROM d.place_id
-          OR s.destination_id IS DISTINCT FROM d.destination_id
+        WHERE NOT coalesce((
+          SELECT s.status='active'
+            AND s.licence IN ('CC0-1.0','CC-BY-SA-4.0')
+            AND coalesce(s.permissions->>'display','false')='true'
+            AND coalesce(s.permissions->>'cache','false')='true'
+            AND coalesce(s.permissions->>'embed','false')='true'
+            AND s.place_id IS NOT DISTINCT FROM d.place_id
+            AND s.destination_id IS NOT DISTINCT FROM d.destination_id
+          FROM source_records s WHERE s.id=CAST(m->>'source_id' AS uuid)
+        ), false)
     )""")
     membership = (
         """LEFT JOIN LATERAL (

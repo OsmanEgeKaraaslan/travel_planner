@@ -2,6 +2,8 @@
 
 ## Current authorization
 
+On 3 November 2026 the user approved **Batch 7 (local readiness)**: a gated catalogue refresh job and timer template, browser journeys against the local release stack, fixes for CI problems found, and investigation of the Batch 4 concurrent-latency failure, with tests and documentation. Still no deployment, real keys, installed timers or `ALLOW_LIVE=true`. The user pushed commit `0d87564` themselves; further commits or pushes need their approval. Stop before Batch 8 (real-model gates). Batch 7 is complete; see `docs/BATCH_7.md`.
+
 On 3 November 2026 the user additionally approved building the **offsite backup transport** (upload, verification, retention, restore drill, monitoring) and testing it locally. Same limits as below: no deployment, storage account, real credentials, installed timers or `ALLOW_LIVE=true`; no commit or push.
 
 On 3 November 2026 the user approved the **pre-deployment part of Batch 6 only**: legal pages and data erasure, security hardening, and monitoring/alerting, with relevant tests and documentation. **Do not deploy**: no VPS, DNS, cloud account, public listener, installed timers, real keys or `ALLOW_LIVE=true`. Backup offsite transport was then approved separately (above). No commit or push. See `docs/BATCH_6_PREP.md`.
