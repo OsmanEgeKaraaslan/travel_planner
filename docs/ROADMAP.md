@@ -1,5 +1,12 @@
 # Phased development roadmap
 
+The additionally approved **Gemini 2.5 Flash support** is implemented alongside Mistral, selected only by server configuration. All keys remain placeholders and live execution is off; Turnstile and existing spending/security limits remain enforced. Verification: 480 backend tests, 38 frontend tests and four desktop browser checks passed. See [Gemini setup and limits](GEMINI.md). No commit, push or Batch 6 launch.
+
+The additionally approved **Turnstile live-AI guard** is implemented with placeholder keys and existing quotas unchanged. Verification: 448 backend tests, 38 frontend tests and four desktop browser checks passed. See [Turnstile setup and limits](TURNSTILE.md). Live execution remains off; no commit, push or Batch 6 launch.
+
+Audit remediation **Batch 5 is complete locally**: portable HTTPS release images/Compose, restricted DB roles, encrypted backup/restore, secret/dependency checks and CI preparation. Verification: 421 backend tests, 34 frontend tests, two actual HTTPS browser checks, 37-table encrypted restore equivalence and local resource-cap tests passed. See [Batch 5](BATCH_5.md) and the [release runbook](RELEASE_RUNBOOK.md). **Stop before Batch 6.** APIs remain placeholders; no commit, push, cloud provisioning or public launch. Earlier batch boundaries below are historical.
+
+
 Phase 0 documentation and Phases 1–6 are delivered in their documented modes. The user approved Phase 6 while retaining placeholder APIs and the prohibition on commits/pushes. The local React/Leaflet app now uses the tested search/planning/revision backend and static API-independent demo. Verification: 279 backend tests, 27 frontend unit tests and 16 browser checks passed; four viewport-duplicate browser cases are intentionally skipped. The local schema remains `0005_planning`; no UI migration is needed. See [Phase 6 evidence and limits](PHASE_6.md), [Phase 5](PHASE_5.md), [provider gates](PHASE_4.md) and [labels for later review](evaluation/PHASE_3_QUERY_REVIEW.md). The 422 London places and 20 destinations remain intact. Phase 7 has not started. Do not commit or push without subsequent user authorization.
 
 The requested order is retained. Small refinements: identity and spending invariants start in Phase 1; minimal quotas/security must work before any live AI in Phase 4; the free demo is prepared alongside backend scenarios, then integrated in Phase 6. Phase 7 is release hardening, not the first security implementation. Intermediate phases are testable through APIs/CLI before the UI exists.
@@ -115,6 +122,8 @@ The requested order is retained. Small refinements: identity and spending invari
 Record scope, changed files, actual verification commands/results, migration implications, known limitations and unresolved provider gates. Keep earlier accepted behavior working. CI must be free of paid external calls. Do not mark numerical targets achieved merely because tests were written. A failed acceptance gate requires correction or an explicit documented scope decision before claiming completion.
 
 ## Next authorized step
+
+Audit remediation **Batch 4 is complete**: local privacy-safe OpenTelemetry spans/JSON diagnostics, separate reported token usage and conservative limits, and a bounded process-local query-vector cache. Verification: 413 backend tests, 27 packaged feature checks, 34 frontend tests, the actual browser journey and warmed single-client retrieval gates passed; the failed concurrent latency trial is retained. See [Batch 4](BATCH_4.md). **Stop before Batch 5.** APIs remain placeholders; no commit, push, hosted telemetry or cloud provisioning was performed.
 
 Audit remediation **Batch 3 is complete**: enforceable retrieval gates, positive/negative metric separation, MRR/precision, a frozen 56-query benchmark, and parent-prefixed chunks with narrower assertion/citation linkage. Verification: 386 backend tests, 34 frontend tests, the actual browser journey and all real-model benchmark gates passed. See [Batch 3](BATCH_3.md) and the [label review table](evaluation/BATCH_3_QUERY_REVIEW.md). **Stop before Batch 4.** APIs remain placeholders; no commit, push or cloud provisioning was performed by this batch.
 

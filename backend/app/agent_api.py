@@ -118,6 +118,9 @@ def install_agent_api(app: FastAPI, service: AgentService, principal: Any) -> No
         request: Request,
         idempotency_key: str = Header(alias="Idempotency-Key"),
         owner: Principal = Depends(principal),
+        turnstile_token: str | None = Header(
+            default=None, alias="X-Turnstile-Token", max_length=2048
+        ),
     ) -> Submission:
         run_id, created = service.admit(
             owner.id,
@@ -125,6 +128,7 @@ def install_agent_api(app: FastAPI, service: AgentService, principal: Any) -> No
             idempotency_key,
             body,
             request.client.host if request.client else "unknown",
+            turnstile_token=turnstile_token,
         )
         if created:
             service.launch(run_id)

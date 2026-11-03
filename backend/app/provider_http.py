@@ -16,9 +16,12 @@ from sqlalchemy.orm import Session, sessionmaker
 from app.agent_models import AgentRun, ProviderMinute
 from app.agent_policy import ProviderSettings
 from app.budgets import BudgetError, Budgets, Conflict
+from app.model_usage import ModelUsage
 from app.models import Allocation, BudgetAccount, Dispatch, RuntimeControl
+from app.telemetry import DISABLED, Telemetry, observed
 
 ENDPOINTS = {
+    "gemini": "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
     "mistral": "https://api.mistral.ai/v1/chat/completions",
     "brave": "https://api.search.brave.com/res/v1/web/search",
     "geoapify": "https://api.geoapify.com/v2/places",
@@ -56,13 +59,17 @@ class PaidHTTP:
         sessions: sessionmaker[Session],
         settings: ProviderSettings,
         client: httpx.Client | None = None,
+        *,
+        telemetry: Telemetry = DISABLED,
     ):
         self.sessions, self.settings = sessions, settings
+        self.telemetry = telemetry
         self.budgets = Budgets(sessions)
         self.client = client or httpx.Client(follow_redirects=False, trust_env=False)
         for logger in ("httpx", "httpcore"):
             logging.getLogger(logger).addFilter(RedactedHTTP())
 
+    @observed("provider.call")
     def call(
         self,
         guard: Guard,
@@ -72,7 +79,10 @@ class PaidHTTP:
         params: dict[str, Any] | None = None,
         body: dict[str, Any] | None = None,
         actual_model_cost: Callable[[dict[str, Any]], int | None] | None = None,
+        model_usage: ModelUsage | None = None,
     ) -> dict[str, Any]:
+        span = self.telemetry.current()
+        span.set(provider=provider)
         guard.check()
         if not self.settings.available(provider):
             raise ProviderFault("UNSUPPORTED")
@@ -195,15 +205,21 @@ class PaidHTTP:
             remaining = (run.deadline - datetime.now(UTC)).total_seconds()
             if remaining <= 0:
                 raise ProviderFault("TIMEOUT")
+        span.set(dispatch_recorded=True, reserved_cost_micro=policy.maximum_cost_micro)
+        if model_usage:
+            model_usage.dispatch_recorded = True
         headers = {"Accept-Encoding": "identity"}
         query = dict(params or {})
         if provider in {"mistral", "ors"}:
             headers["Authorization"] = f"Bearer {key}" if provider == "mistral" else str(key)
+        elif provider == "gemini":
+            headers["x-goog-api-key"] = str(key)
         elif provider == "brave":
             headers["X-Subscription-Token"] = str(key)
         else:
             query["apiKey"] = key
         actuals = None
+        cost: int | None = None
         try:
             guard.check()
             # Admission/locking time does not extend the original run deadline.
@@ -211,6 +227,9 @@ class PaidHTTP:
             if remaining <= 0:
                 raise ProviderFault("TIMEOUT")
             deadline = time.monotonic() + min(remaining, 12)
+            span.set(http_attempted=True)
+            if model_usage:
+                model_usage.http_attempted = True
             with self.client.stream(
                 "POST" if body is not None else "GET",
                 ENDPOINTS[endpoint],
@@ -276,7 +295,15 @@ class PaidHTTP:
         except (httpx.HTTPError, ValueError) as exc:
             raise ProviderFault("BAD_PROVIDER_RESPONSE") from exc
         finally:
-            self.budgets.settle_dispatch(dispatch, actuals)
+            with self.telemetry.span(
+                "budget.settle",
+                accounting_status=("usage_priced" if actual_model_cost else "policy_priced")
+                if actuals is not None
+                else "maximum_exposure",
+                reserved_cost_micro=policy.maximum_cost_micro,
+                settled_cost_micro=cost if actuals is not None else policy.maximum_cost_micro,
+            ):
+                self.budgets.settle_dispatch(dispatch, actuals)
             if actuals is None:
                 with self.sessions.begin() as db:
                     db.execute(

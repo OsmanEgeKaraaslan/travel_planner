@@ -80,3 +80,10 @@ export function remember(
     /* Session still works without storage. */
   }
 }
+export function forgetStorage() {
+  try {
+    localStorage.removeItem("fieldtrip:ids:v1");
+  } catch {
+    /* Nothing stored. */
+  }
+}

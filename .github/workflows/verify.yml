@@ -1,0 +1,71 @@
+name: Offline-safe verification
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+concurrency:
+  group: verify-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@f548e57e544e1ff5a4c46bf1e1b8685f8e4a348a
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12.15'
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '24.22.1'
+      - name: Secret checks
+        run: python scripts/release_checks.py
+      - name: Host monitor and offsite backup checks (standard library scripts)
+        working-directory: deploy
+        run: |
+          sudo apt-get install -y --no-install-recommends rclone
+          python -m pip install pytest==9.1.1
+          RCLONE_BIN="$(command -v rclone)" python -m pytest -q -p no:cacheprovider tests
+          sh -n backup.sh purge.sh host/firewall.sh
+      - name: Ephemeral synthetic test configuration
+        run: |
+          python - <<'PY'
+          import secrets
+          from pathlib import Path
+          Path('.env').write_text('DATABASE_PASSWORD='+secrets.token_urlsafe(32)+'\nSESSION_SECRET='+secrets.token_urlsafe(48)+'\nALLOW_LIVE=false\n')
+          PY
+      - name: Backend checks against disposable PostgreSQL
+        run: |
+          docker compose build test
+          docker compose --profile test run --rm test ruff check app tests migrations
+          docker compose --profile test run --rm test ruff format --check app tests migrations
+          docker compose --profile test run --rm test mypy --no-incremental --cache-dir=/tmp/mypy app
+          docker compose --profile test run --rm test pytest -q -p no:cacheprovider
+      - name: Locked Python runtime dependency audit
+        run: |
+          python -m pip install uv==0.13.5 pip-audit==2.10.1
+          uv export --project backend --frozen --no-dev --extra embeddings --extra operations --no-emit-project --output-file /tmp/runtime-requirements.txt
+          pip-audit --disable-pip --require-hashes -r /tmp/runtime-requirements.txt
+      - name: Frontend checks and public artifact build
+        working-directory: frontend
+        run: |
+          npm ci
+          npm audit --audit-level=high
+          npm run test
+          npm run build
+          npm run format:check
+      - name: Network-independent demo/browser checks
+        working-directory: frontend
+        env:
+          PHASE6_BROWSER: /usr/bin/google-chrome
+        run: npm run test:browser -- --grep 'static demo and edit|server outage|320px|live AI waits' --reporter=line
+      - name: Validate portable release images and proxy configuration
+        run: |
+          docker build -f deploy/Dockerfile --target api -t travel-api:verify .
+          docker build -f deploy/Dockerfile --target operations -t travel-ops:verify .
+          docker build -f deploy/Dockerfile --target web -t travel-web:verify .
+          docker run --rm --network none -e PUBLIC_HOST=release.example.invalid --entrypoint caddy travel-web:verify validate --config /etc/caddy/Caddyfile --adapter caddyfile
+      - name: Stop disposable services
+        if: always()
+        run: docker compose --profile test down

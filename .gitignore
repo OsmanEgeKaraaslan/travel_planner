@@ -17,6 +17,8 @@ backups/
 *.p12
 *.pfx
 *.dump
+*.ctpb
+*.ctpb.part
 *.backup
 *.sql.gz
 *.log
@@ -38,3 +40,4 @@ ingestion-report*.json
 frontend/test-results/
 frontend/playwright-report/
 frontend/.vite/
+!deploy/production.env.example

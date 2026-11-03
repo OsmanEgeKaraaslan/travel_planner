@@ -1,0 +1,16 @@
+{
+    admin off
+    persist_config off
+    skip_install_trust
+    auto_https disable_redirects
+    log default {
+        exclude http.log.access http.log.error
+    }
+}
+http://localhost {
+    redir https://localhost:18443{uri} 308
+}
+https://localhost {
+    tls internal
+    import /etc/caddy/routes.caddy
+}

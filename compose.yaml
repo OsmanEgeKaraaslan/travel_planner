@@ -16,6 +16,9 @@ services:
       timeout: 3s
       retries: 30
   api:
+    logging:
+      driver: json-file
+      options: {max-size: "5m", max-file: "2"}
     cpus: 1
     mem_limit: 2g
     build:
@@ -29,7 +32,14 @@ services:
       APP_ENV: development
       SEARCH_MODEL_DIR: /models/bge-small
       FRONTEND_DIR: /app/frontend
+      TELEMETRY_ENABLED: ${TELEMETRY_ENABLED:-true}
+      EMBEDDING_CACHE_CAPACITY: ${EMBEDDING_CACHE_CAPACITY:-256}
+      EMBEDDING_CACHE_TTL_SECONDS: ${EMBEDDING_CACHE_TTL_SECONDS:-600}
+      TURNSTILE_SITE_KEY: ${TURNSTILE_SITE_KEY:-placeholder-not-configured}
+      TURNSTILE_SECRET_KEY: ${TURNSTILE_SECRET_KEY:-placeholder-not-configured}
       ALLOW_LIVE: ${ALLOW_LIVE:-false}
+      LLM_PROVIDER: ${LLM_PROVIDER:-mistral}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-placeholder-not-configured}
       MISTRAL_API_KEY: ${MISTRAL_API_KEY:-placeholder-not-configured}
       BRAVE_API_KEY: ${BRAVE_API_KEY:-placeholder-not-configured}
       GEOAPIFY_API_KEY: ${GEOAPIFY_API_KEY:-placeholder-not-configured}
@@ -43,7 +53,7 @@ services:
     ports: ["127.0.0.1:8000:8000"]
     depends_on:
       db: {condition: service_healthy}
-    command: ["uvicorn", "app.main:app", "--factory", "--host", "0.0.0.0", "--port", "8000"]
+    command: ["uvicorn", "app.main:app", "--factory", "--host", "0.0.0.0", "--port", "8000", "--no-access-log"]
   migrate:
     build:
       context: ./backend
@@ -105,7 +115,7 @@ services:
       - ./docs/evaluation:/reports
     depends_on:
       db: {condition: service_healthy}
-    command: ["python", "-m", "app.search_evaluation", "--dataset", "/reports/batch3-queries-v2.json", "--model-dir", "/models/bge-small", "--report", "/reports/batch3-results-v2.json"]
+    command: ["python", "-m", "app.search_evaluation", "--dataset", "/reports/batch3-queries-v2.json", "--model-dir", "/models/bge-small", "--report", "/reports/batch4-retrieval-results.json"]
 volumes:
   postgres_data:
   ingestion_models:

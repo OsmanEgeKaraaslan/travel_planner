@@ -27,6 +27,7 @@ from app.planning_facts import apply_receipts
 from app.planning_models import Itinerary, ItineraryVersion, PlanProposal
 from app.search import SearchService, eligible_sql
 from app.search_contracts import PlaceSearch
+from app.telemetry import observed
 
 
 class PlanError(Exception):
@@ -38,6 +39,7 @@ class PlanError(Exception):
 class PlanningService:
     def __init__(self, search: SearchService):
         self.search, self.sessions = search, search.sessions
+        self.telemetry = search.telemetry
 
     @staticmethod
     def owner(db: Session, owner_id: uuid.UUID) -> Principal:
@@ -102,6 +104,7 @@ class PlanningService:
             raise PlanError(422, "CANDIDATE_UNAVAILABLE_OR_OUTSIDE_DESTINATION")
         return [by_id[i] for i in ids]
 
+    @observed("planning.propose")
     def propose(
         self,
         owner: uuid.UUID,
@@ -206,6 +209,7 @@ class PlanningService:
             return PlanningService.view(previous)
         return None
 
+    @observed("planning.save")
     def save(
         self,
         owner: uuid.UUID,
@@ -277,6 +281,7 @@ class PlanningService:
             check_if(check)
             return self.view(version)
 
+    @observed("planning.load")
     def load(
         self, owner: uuid.UUID, identifier: uuid.UUID, revision: int | None = None
     ) -> ItineraryView:
@@ -292,6 +297,7 @@ class PlanningService:
                 raise PlanError(404, "NOT_FOUND")
             return self.view(version)
 
+    @observed("planning.edit")
     def edit(
         self,
         owner: uuid.UUID,

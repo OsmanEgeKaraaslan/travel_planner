@@ -9,7 +9,7 @@ from ingestion_fixtures import FixtureEncoder, FixtureSource
 from app.agent import AgentService
 from app.agent_contracts import TurnInput
 from app.agent_models import Conversation
-from app.agent_policy import ProviderPolicy
+from app.agent_policy import MODEL, MODELS, ProviderPolicy
 from app.config import Settings
 from app.ingestion.contracts import IngestionConfig
 from app.ingestion.pipeline import Pipeline
@@ -98,7 +98,17 @@ def configure_live(service, db, provider="mistral", maximum=3000):
         provider + "_api_key" if provider != "ors" else "ors_api_key",
         SecretStr("synthetic-provider-key"),
     )
+    # Existing provider/accounting tests isolate the separate bot-verification seam.
+    service.settings.turnstile_site_key = "synthetic-turnstile-site"
+    service.settings.turnstile_secret_key = SecretStr("synthetic-turnstile-secret")
+    service.turnstile.verify = lambda *_: None
+    if provider == "gemini":
+        from app.gemini_model import GeminiActions
+
+        service.settings.llm_provider = "gemini"
+        service.model = GeminiActions(service.http)
     service.providers.policies[provider] = ProviderPolicy(
+        model=MODELS.get(provider, MODEL),
         review_version="synthetic-v1",
         verified_until=datetime.now(UTC) + timedelta(days=1),
         privacy_reviewed=True,

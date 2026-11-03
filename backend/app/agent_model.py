@@ -3,12 +3,15 @@
 import json
 import math
 import re
+from collections.abc import Callable
 from functools import lru_cache
 from typing import Any
 
 from app.agent_contracts import FinishChoice, ToolChoice
 from app.agent_policy import MODEL
+from app.model_usage import ModelUsage
 from app.provider_http import Guard, PaidHTTP, ProviderFault
+from app.telemetry import DISABLED, observed
 from app.tool_registry import SCHEMAS, TOOL_PROVIDERS, action_schema, compact
 
 INSTRUCTION = """Select necessary tools, then finish. Return one select_tool or finish call;
@@ -61,7 +64,9 @@ def redact(value: str) -> str:
 class MistralActions:
     def __init__(self, http: PaidHTTP):
         self.http = http
+        self.telemetry = getattr(http, "telemetry", DISABLED)
 
+    @observed("model.choose")
     def choose(
         self,
         guard: Guard,
@@ -70,6 +75,7 @@ class MistralActions:
         remaining_input: int,
         remaining_output: int,
     ) -> tuple[ToolChoice | FinishChoice, int, int]:
+        self.telemetry.current().set(model=MODEL)
         if not self.http.settings.available("mistral"):
             raise ProviderFault("UNSUPPORTED")
         context = [{"role": "system", "content": INSTRUCTION}]
@@ -131,9 +137,12 @@ class MistralActions:
                 return None
             prompt, completion = usage.get("prompt_tokens"), usage.get("completion_tokens")
             if type(prompt) is not int or type(completion) is not int:
+                observation.invalid = True
                 return None
             if not (0 <= prompt <= upper_input and 0 <= completion <= body["max_tokens"]):
+                observation.invalid = True
                 raise ProviderFault("ACCOUNTING_ANOMALY")
+            observation.reported_input, observation.reported_output = prompt, completion
             return math.ceil(
                 (
                     prompt * policy.input_micro_per_million
@@ -143,7 +152,25 @@ class MistralActions:
                 * 1.2
             )
 
-        payload = self.http.call(guard, "mistral", "mistral", body=body, actual_model_cost=cost)
+        observation = ModelUsage(upper_input, int(body["max_tokens"]))
+        try:
+            return self.selected_action(guard, body, cost, observation)
+        finally:
+            self.telemetry.current().set(**observation.attributes())
+            records = getattr(guard, "model_usage", None)
+            if records is not None:
+                records.append(observation)
+
+    def selected_action(
+        self,
+        guard: Guard,
+        body: dict[str, Any],
+        cost: Callable[[dict[str, Any]], int | None],
+        observation: ModelUsage,
+    ) -> tuple[ToolChoice | FinishChoice, int, int]:
+        payload = self.http.call(
+            guard, "mistral", "mistral", body=body, actual_model_cost=cost, model_usage=observation
+        )
         try:
             message = payload["choices"][0]["message"]
             calls = message["tool_calls"]
@@ -163,4 +190,4 @@ class MistralActions:
         except (ValueError, KeyError, IndexError, TypeError) as exc:
             raise ProviderFault("INVALID_MODEL_ACTION") from exc
         # Consume conservative bounds even if billed usage was lower, to enforce run token ceilings.
-        return action, upper_input, int(body["max_tokens"])
+        return action, observation.input_upper_bound, observation.output_upper_bound

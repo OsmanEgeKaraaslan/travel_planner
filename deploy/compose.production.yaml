@@ -1,0 +1,132 @@
+services:
+  db:
+    image: pgvector/pgvector:pg17@sha256:ac08538c6f8b9904c33c8224c5e5706dbe760aca29db1d096972b4052c22a75d
+    restart: unless-stopped
+    cpus: 0.75
+    mem_limit: 448m
+    shm_size: 128m
+    environment:
+      POSTGRES_USER: travel_admin
+      POSTGRES_DB: travel
+      POSTGRES_PASSWORD_FILE: /run/secrets/admin_password
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256
+    secrets: [admin_password]
+    volumes: [database:/var/lib/postgresql/data]
+    networks: [database]
+    command: [postgres, -c, shared_buffers=96MB, -c, work_mem=4MB, -c, maintenance_work_mem=64MB, -c, max_connections=40, -c, log_statement=none, -c, log_min_error_statement=panic]
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U travel_admin -d travel]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+    logging: &logs
+      driver: json-file
+      options: {max-size: "5m", max-file: "2"}
+  api:
+    image: ${API_IMAGE:?Set a reviewed local image ID or registry digest}
+    restart: unless-stopped
+    cpus: 1
+    mem_limit: 896m
+    pids_limit: 128
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    tmpfs: ["/tmp:rw,noexec,nosuid,size=64m"]
+    stop_grace_period: 110s
+    environment:
+      APP_ENV: production
+      DATABASE_URL_FILE: /run/secrets/runtime_url
+      SESSION_SECRET_FILE: /run/secrets/session_secret
+      ALLOWED_ORIGIN: ${PUBLIC_ORIGIN:?Set the exact HTTPS origin}
+      COOKIE_SECURE: "true"
+      SEARCH_MODEL_DIR: /models/bge-small
+      DB_POOL_SIZE: "3"
+      DB_MAX_OVERFLOW: "3"
+      TURNSTILE_SITE_KEY: ${TURNSTILE_SITE_KEY:-placeholder-not-configured}
+      TURNSTILE_SECRET_KEY_FILE: /run/secrets/turnstile_secret
+      ALLOW_LIVE: "false"
+      LLM_PROVIDER: ${LLM_PROVIDER:-mistral}
+      GEMINI_API_KEY: placeholder-not-configured
+      MISTRAL_API_KEY: placeholder-not-configured
+      BRAVE_API_KEY: placeholder-not-configured
+      GEOAPIFY_API_KEY: placeholder-not-configured
+      ORS_API_KEY: placeholder-not-configured
+      TELEMETRY_ENABLED: "true"
+      EMBEDDING_CACHE_CAPACITY: "256"
+      EMBEDDING_CACHE_TTL_SECONDS: "600"
+    secrets: [runtime_url, session_secret, turnstile_secret]
+    volumes: [models:/models:ro]
+    networks: [proxy, database]
+    depends_on:
+      db: {condition: service_healthy}
+    command: [uvicorn, app.main:app, --factory, --host, 0.0.0.0, --port, "8000", --no-access-log, --proxy-headers, --forwarded-allow-ips, "${PROXY_SUBNET:?Set a dedicated private proxy subnet}", --timeout-graceful-shutdown, "100"]
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready',timeout=3).close()"]
+      interval: 15s
+      timeout: 5s
+      start_period: 15s
+      retries: 5
+    logging: *logs
+  caddy:
+    image: ${WEB_IMAGE:?Set a reviewed local image ID or registry digest}
+    restart: unless-stopped
+    cpus: 0.25
+    mem_limit: 64m
+    pids_limit: 64
+    read_only: true
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    security_opt: [no-new-privileges:true]
+    tmpfs: ["/tmp:rw,noexec,nosuid,size=16m"]
+    environment:
+      PUBLIC_HOST: ${PUBLIC_HOST:?Set the approved public hostname}
+    ports: ["${BIND_ADDRESS:-0.0.0.0}:${HTTP_PORT:-80}:80", "${BIND_ADDRESS:-0.0.0.0}:${HTTPS_PORT:-443}:443"]
+    volumes: [certificates:/data, proxy_config:/config]
+    networks: [proxy]
+    depends_on:
+      api: {condition: service_healthy}
+    logging: *logs
+  ops:
+    image: ${OPS_IMAGE:?Set a reviewed operations image}
+    profiles: [operations]
+    cpus: 0.5
+    mem_limit: 192m
+    pids_limit: 64
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    tmpfs: ["/tmp:rw,noexec,nosuid,size=64m"]
+    environment:
+      ADMIN_DATABASE_URL_FILE: /run/secrets/admin_url
+      MIGRATION_DATABASE_URL_FILE: /run/secrets/migration_url
+      BACKUP_DATABASE_URL_FILE: /run/secrets/backup_url
+      RUNTIME_DATABASE_URL_FILE: /run/secrets/runtime_url
+      BACKUP_KEY_FILE: /run/secrets/backup_key
+    secrets: [admin_url, migration_url, backup_url, runtime_url, backup_key]
+    volumes: ["${BACKUP_DIR:?Set a private backup directory}:/backups"]
+    networks: [database]
+    depends_on:
+      db: {condition: service_healthy}
+    logging: *logs
+networks:
+  proxy:
+    ipam:
+      config: [{subnet: "${PROXY_SUBNET}"}]
+  database:
+    internal: true
+volumes:
+  database:
+  certificates:
+  proxy_config:
+  models:
+    external: true
+    name: ${MODEL_VOLUME:?Prepopulate a verified model volume}
+secrets:
+  admin_password: {file: "${SECRETS_DIR:?Set a private secret directory}/admin_password"}
+  admin_url: {file: "${SECRETS_DIR}/admin_url"}
+  migration_url: {file: "${SECRETS_DIR}/migration_url"}
+  backup_url: {file: "${SECRETS_DIR}/backup_url"}
+  runtime_url: {file: "${SECRETS_DIR}/runtime_url"}
+  session_secret: {file: "${SECRETS_DIR}/session_secret"}
+  backup_key: {file: "${SECRETS_DIR}/backup_key"}
+  turnstile_secret: {file: "${SECRETS_DIR}/turnstile_secret"}

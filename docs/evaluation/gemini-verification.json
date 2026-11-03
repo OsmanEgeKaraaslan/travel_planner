@@ -1,0 +1,63 @@
+{
+  "date": "2026-10-29",
+  "feature": "Server-selectable Gemini 2.5 Flash alongside Mistral",
+  "models": {
+    "gemini": "gemini-2.5-flash",
+    "mistral": "mistral-small-2603"
+  },
+  "default_provider": "mistral",
+  "automatic_fallback": false,
+  "automatic_http_retry": false,
+  "backend_full_passed": 480,
+  "backend_full_seconds": 111.38,
+  "initial_focused_passed": 80,
+  "frontend_passed": 38,
+  "browser_distinct_passed": 4,
+  "gemini_responses": "synthetic MockTransport only",
+  "real_provider_smoke": false,
+  "all_keys": "placeholders",
+  "allow_live": false,
+  "turnstile_required": true,
+  "limits_changed": false,
+  "schema": "0006_execution",
+  "migration": null,
+  "dependency_added": false,
+  "public_openapi_unchanged": true,
+  "quality_checks": {
+    "ruff": true,
+    "format": true,
+    "mypy_modules": 55,
+    "frontend_build": true,
+    "typecheck": true,
+    "generated_api_equality": true,
+    "secret_scan": true,
+    "production_compose_live_off_placeholder": true
+  },
+  "local_maintenance": {
+    "action": "ANALYZE",
+    "tables": [
+      "places",
+      "destinations",
+      "destination_places",
+      "semantic_documents",
+      "document_embeddings",
+      "document_evidence",
+      "source_records",
+      "source_assertions",
+      "entity_tags",
+      "embedding_profiles"
+    ],
+    "purpose": "Refresh stale planner statistics after measured hybrid-query statement timeouts",
+    "data_rows_changed": false,
+    "statement_timeout_relaxed": false,
+    "jit_config_changed": false
+  },
+  "ci_executed_remotely": false,
+  "cloud_provisioned": false,
+  "commit_or_push": false,
+  "limitations": [
+    "Google documents account-based access restrictions for Gemini 2.5 models",
+    "No real keys: account access/native schema behavior/model quality/billing remain unverified",
+    "Initial clock-fixture and browser failures were corrected and rerun; details in docs/GEMINI.md"
+  ]
+}

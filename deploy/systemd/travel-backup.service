@@ -1,0 +1,14 @@
+[Unit]
+Description=Encrypted Cultural Travel database backup
+Requires=docker.service
+After=docker.service
+# Copy the new archive offsite at once; the hourly timer retries failures.
+OnSuccess=travel-offsite.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/srv/travel
+UMask=0077
+ExecStart=/srv/travel/deploy/backup.sh
+TimeoutStartSec=300
+NoNewPrivileges=true

@@ -22,7 +22,7 @@ Default: `BAAI/bge-small-en-v1.5`, 384 dimensions, normalized vectors and cosine
 
 The [model card](https://huggingface.co/BAAI/bge-small-en-v1.5) is the source for the selected model family; measured local resource usage and relevance are in the Phase 3 report. A hosted embedding adapter may return a different dimension/model and requires a new physical vector representation and complete reindex, never mixed-model comparisons. Pin/hash model files in build or controlled cache to avoid surprise runtime downloads.
 
-Index only changed semantic hashes. Switching profile uses shadow embeddings, coverage validation, comparative evaluation and atomic active-profile change. Query embeddings may be cached for one day by normalized query+profile in a bounded cache; queries containing sensitive data should bypass persistent caching. Optional hosted embeddings count against the same global spending admission as LLMs.
+Index only changed semantic hashes. Switching profile uses shadow embeddings, coverage validation, comparative evaluation and atomic active-profile change. Batch 4 caches query vectors in a bounded process-local LRU with a default 600-second absolute TTL. HMAC keys include the normalized query, loaded model/profile/revision and query instruction; sensitive-looking inputs bypass caching. Search results/permissions are never cached. See [Batch 4](BATCH_4.md) for invalidation and privacy limits. Optional hosted embeddings count against the same global spending admission as LLMs.
 
 ## Hybrid retrieval algorithm
 

@@ -10,7 +10,7 @@ export default defineConfig({
     ["json", { outputFile: "../.local/phase6-browser-results.json" }],
   ],
   use: {
-    baseURL: "http://127.0.0.1:4173",
+    baseURL: process.env.PHASE6_BASE_URL ?? "http://127.0.0.1:4173",
     headless: true,
     launchOptions: {
       executablePath:
@@ -33,9 +33,11 @@ export default defineConfig({
       },
     },
   ],
-  webServer: {
-    command: "npm run preview",
-    url: "http://127.0.0.1:4173",
-    reuseExistingServer: true,
-  },
+  webServer: process.env.PHASE6_BASE_URL
+    ? undefined
+    : {
+        command: "npm run preview",
+        url: "http://127.0.0.1:4173",
+        reuseExistingServer: true,
+      },
 });

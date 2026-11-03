@@ -1,0 +1,5 @@
+// Template for /etc/apt/apt.conf.d/20auto-upgrades (Debian/Ubuntu). Security
+// updates install daily; reboots stay manual so the operator can drain runs.
+APT::Periodic::Update-Package-Lists "1";
+APT::Periodic::Unattended-Upgrade "1";
+APT::Periodic::AutocleanInterval "7";

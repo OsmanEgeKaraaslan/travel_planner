@@ -13,6 +13,7 @@ def public_schema() -> dict[str, object]:
         database_url="postgresql+psycopg://schema:synthetic@localhost/schema_export",
         session_secret="synthetic-schema-export-secret-only-" * 2,
         allow_live=False,
+        telemetry_enabled=False,
         _env_file=None,
     )
     return create_app(settings).openapi()

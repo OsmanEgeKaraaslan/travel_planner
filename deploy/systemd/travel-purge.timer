@@ -1,0 +1,10 @@
+[Unit]
+Description=Erase ended-session content every 6 hours (privacy notice promises 24 hours)
+
+[Timer]
+OnCalendar=*-*-* 00/6:40:00 UTC
+Persistent=true
+RandomizedDelaySec=10m
+
+[Install]
+WantedBy=timers.target

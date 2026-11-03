@@ -18,6 +18,7 @@ from app.planning_service import PlanError, PlanningService
 from app.review_contracts import ReviewDecision, ReviewView
 from app.search import eligible_sql
 from app.search_contracts import PlaceSearch
+from app.telemetry import observed
 
 
 def bound_hash(row: MutationReview) -> str:
@@ -38,6 +39,7 @@ def bound_hash(row: MutationReview) -> str:
 class MutationReviews:
     def __init__(self, planning: PlanningService):
         self.planning, self.sessions = planning, planning.sessions
+        self.telemetry = planning.telemetry
 
     @staticmethod
     def view(db: Session, row: MutationReview) -> ReviewView:
@@ -64,6 +66,7 @@ class MutationReviews:
             result=ItineraryView.model_validate(row.result) if row.result else None,
         )
 
+    @observed("review.get")
     def get(self, owner: uuid.UUID, identifier: uuid.UUID) -> ReviewView:
         with self.sessions.begin() as db:
             self.planning.owner(db, owner)
@@ -76,6 +79,7 @@ class MutationReviews:
                 raise PlanError(404, "NOT_FOUND")
             return self.view(db, row)
 
+    @observed("review.prepare")
     def prepare(
         self,
         owner: uuid.UUID,
@@ -195,6 +199,7 @@ class MutationReviews:
         if current != ids:
             raise PlanError(409, "REVIEW_STALE")
 
+    @observed("review.decide")
     def decide(
         self, owner: uuid.UUID, identifier: uuid.UUID, decision: ReviewDecision
     ) -> ReviewView:

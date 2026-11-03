@@ -22,6 +22,7 @@ from starlette.exceptions import HTTPException
 from app.agent import AgentError, AgentService
 from app.agent_api import install_agent_api
 from app.agent_models import AgentRun
+from app.agent_policy import MODELS
 from app.config import Settings
 from app.db import create_database
 from app.demo import load as load_demo
@@ -32,6 +33,7 @@ from app.planning_service import PlanningService
 from app.search import QueryEncoder, SearchService
 from app.search_contracts import DestinationSearch, PlaceSearch, SearchResponse
 from app.search_limits import SearchAdmission
+from app.telemetry import Telemetry
 
 log = logging.getLogger(__name__)
 SCHEMA_REVISION = "0006_execution"
@@ -54,13 +56,22 @@ class SessionOutput(BaseModel):
 
 def create_app(settings: Settings | None = None) -> FastAPI:
     config = settings or Settings()
-    engine, sessions = create_database(config.database_url)
+    telemetry = Telemetry(config.telemetry_enabled)
+    engine, sessions = create_database(
+        config.database_url, pool_size=config.db_pool_size, max_overflow=config.db_max_overflow
+    )
 
     @asynccontextmanager
     async def lifespan(application: FastAPI) -> Any:
         if config.search_model_dir:
             try:
-                application.state.search.encoder = QueryEncoder(config.search_model_dir)
+                with telemetry.span("model.load"):
+                    application.state.search.encoder = QueryEncoder(
+                        config.search_model_dir,
+                        telemetry=telemetry,
+                        cache_capacity=config.embedding_cache_capacity,
+                        cache_ttl_seconds=config.embedding_cache_ttl_seconds,
+                    )
             except Exception:
                 log.warning("Local search model unavailable; lexical fallback enabled")
         application.state.agent.start()
@@ -80,12 +91,27 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             await cleanup
         application.state.agent.close()
         engine.dispose()
+        telemetry.close()
 
-    application = FastAPI(title="AI Cultural Travel Planner", version="0.1.0", lifespan=lifespan)
+    # Caddy also hides these paths; production disables them in the app as well.
+    public_docs = config.app_env != "production"
+    application = FastAPI(
+        title="AI Cultural Travel Planner",
+        version="0.1.0",
+        lifespan=lifespan,
+        docs_url="/docs" if public_docs else None,
+        redoc_url="/redoc" if public_docs else None,
+        openapi_url="/openapi.json" if public_docs else None,
+    )
     application.state.engine = engine
     application.state.sessions = sessions
-    application.state.search = SearchService(sessions, None)
+    application.state.telemetry = telemetry
+    application.state.search = SearchService(sessions, None, telemetry)
     application.state.search_admission = SearchAdmission(config.session_secret.get_secret_value())
+    # Each new session inserts rows; bound anonymous identity creation per client address.
+    application.state.session_admission = SearchAdmission(
+        config.session_secret.get_secret_value(), per_minute=10
+    )
     application.state.agent = AgentService(config, application.state.search)
     application.state.demo = load_demo()
 
@@ -126,6 +152,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return owner
 
     def error(request: Request, status: int, code: str, message: str) -> JSONResponse:
+        request.state.trace_error_code = code
         return JSONResponse(
             status_code=status,
             content={
@@ -168,30 +195,38 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @application.middleware("http")
     async def boundary(request: Request, call_next: Any) -> Response:
         request.state.request_id = str(uuid.uuid4())
-        if request.method not in {"GET", "HEAD", "OPTIONS"} and (
-            request.headers.get("origin") != config.allowed_origin
+        with (
+            telemetry.bind(request_id=request.state.request_id),
+            telemetry.span("http.request", method=request.method) as span,
         ):
-            response: Response = error(request, 403, "FORBIDDEN", "Origin is not allowed")
-        else:
-            # Bound streaming bodies as well as Content-Length, before parsing JSON.
-            body = bytearray()
-            async for chunk in request.stream():
-                body.extend(chunk)
-                if len(body) > 32768:
-                    break
-            if len(body) > 32768:
-                response = error(request, 413, "TOO_LARGE", "Request body exceeds 32 KB")
+            if request.method not in {"GET", "HEAD", "OPTIONS"} and (
+                request.headers.get("origin") != config.allowed_origin
+            ):
+                response: Response = error(request, 403, "FORBIDDEN", "Origin is not allowed")
             else:
-                request._body = bytes(body)
-                try:
-                    response = await call_next(request)
-                except Exception:
-                    log.error("Unhandled error request_id=%s", request.state.request_id)
-                    response = error(request, 500, "INTERNAL_ERROR", "Unexpected server error")
-        response.headers["X-Request-ID"] = request.state.request_id
-        response.headers["X-Content-Type-Options"] = "nosniff"
-        response.headers["Cache-Control"] = "no-store"
-        return response
+                # Bound streaming bodies as well as Content-Length, before parsing JSON.
+                body = bytearray()
+                async for chunk in request.stream():
+                    body.extend(chunk)
+                    if len(body) > 32768:
+                        break
+                if len(body) > 32768:
+                    response = error(request, 413, "TOO_LARGE", "Request body exceeds 32 KB")
+                else:
+                    request._body = bytes(body)
+                    try:
+                        response = await call_next(request)
+                    except Exception:
+                        log.error("Unhandled error request_id=%s", request.state.request_id)
+                        response = error(request, 500, "INTERNAL_ERROR", "Unexpected server error")
+            response.headers["X-Request-ID"] = request.state.request_id
+            response.headers["X-Content-Type-Options"] = "nosniff"
+            response.headers["Cache-Control"] = "no-store"
+            route = request.scope.get("route")
+            span.set(route=getattr(route, "path", "unmatched"), status_code=response.status_code)
+            if response.status_code >= 400:
+                span.fail(getattr(request.state, "trace_error_code", "INTERNAL_ERROR"))
+            return response
 
     @application.get("/health/live")
     def live() -> dict[str, str]:
@@ -222,7 +257,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "search": True,
             "search_mode": "hybrid" if application.state.search.encoder else "lexical_only",
             "live_ai": application.state.agent.live_enabled()
-            and application.state.agent.providers.available("mistral"),
+            and application.state.agent.providers.available(config.llm_provider),
+            "turnstile": {
+                "required_for_live": True,
+                "site_key": config.turnstile_site_key
+                if application.state.agent.turnstile.configured
+                else None,
+                "action": "live_ai",
+            },
+            "llm_provider": config.llm_provider,
+            "llm_model": MODELS[config.llm_provider],
             "agent_runs": application.state.agent.running,
             "demo": application.state.demo is not None,
             "tools": application.state.agent.tools.capabilities(),
@@ -258,7 +302,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @application.post("/api/v1/sessions", response_model=SessionOutput, status_code=201)
     def new_session(
         request: Request, response: Response, db: Session = Depends(db_session)
-    ) -> SessionOutput:
+    ) -> SessionOutput | JSONResponse:
         # Reuse a valid session to avoid orphaning owned resources on reload.
         old_token = request.cookies.get("travel_session", "")
         now = datetime.now(UTC)
@@ -283,6 +327,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 csrf_token=csrf_for(old_token),
                 expires_at=old.expires_at,
             )
+        address = request.client.host if request.client else "unknown"
+        if not application.state.session_admission.admit(address):
+            return error(request, 429, "SESSION_LIMIT", "Too many new sessions; retry shortly")
         token = secrets.token_urlsafe(32)
         expires = now + timedelta(days=config.session_days)
         owner = Principal(expires_at=expires)
@@ -354,6 +401,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         application.mount(
             "/", StaticFiles(directory=config.frontend_dir, html=True), name="frontend"
         )
+    telemetry.exporter.routes = frozenset(
+        route.path for route in application.routes if hasattr(route, "path")
+    )
     return application
 
 

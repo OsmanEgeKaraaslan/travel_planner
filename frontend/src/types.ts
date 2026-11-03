@@ -29,6 +29,13 @@ export type Diff = Schemas["TripDiff"];
 export interface Capabilities {
   phase: number;
   live_ai: boolean;
+  llm_provider?: "mistral" | "gemini";
+  llm_model?: string;
+  turnstile?: {
+    required_for_live: boolean;
+    site_key: string | null;
+    action: string;
+  };
   agent_runs: boolean;
   planning: boolean;
   tools: Record<string, string>;

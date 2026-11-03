@@ -8,9 +8,11 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.config import Settings
 
-ProviderName = Literal["mistral", "brave", "geoapify", "ors"]
-CALL_CAPS = {"mistral": 4, "brave": 2, "geoapify": 13, "ors": 2}
+ProviderName = Literal["mistral", "gemini", "brave", "geoapify", "ors"]
+CALL_CAPS = {"mistral": 4, "gemini": 4, "brave": 2, "geoapify": 13, "ors": 2}
 MODEL = "mistral-small-2603"
+GEMINI_MODEL = "gemini-2.5-flash"
+MODELS = {"mistral": MODEL, "gemini": GEMINI_MODEL}
 
 
 class ProviderPolicy(BaseModel):
@@ -49,14 +51,17 @@ class ProviderPolicy(BaseModel):
             return False
         if (self.verified_until - now).days > 31:
             return False
-        if provider == "mistral":
+        if provider in MODELS:
             bound = math.ceil(
-                (8000 * self.input_micro_per_million + 1500 * self.output_micro_per_million)
+                (
+                    (16000 if provider == "gemini" else 8000) * self.input_micro_per_million
+                    + 1500 * self.output_micro_per_million
+                )
                 / 1000000
                 * 1.2
             )
             return (
-                self.model == MODEL
+                self.model == MODELS[provider]
                 and self.bounded_model_billing
                 and bound > 0
                 and self.maximum_cost_micro >= bound
@@ -91,6 +96,8 @@ class ProviderSettings:
         return value.get_secret_value() if value else None
 
     def available(self, provider: str) -> bool:
+        if provider in MODELS and provider != self.settings.llm_provider:
+            return False
         policy = self.policies.get(provider)
         key = self.key(provider)
         return bool(

@@ -850,6 +850,50 @@ small {
   font-size: 9px;
   color: #5d6e60;
 }
+.legal-links {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.legal-links .text-button {
+  font-size: inherit;
+}
+.legal-page {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 32px 16px 64px;
+  line-height: 1.6;
+}
+.legal-page nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  font-size: 13px;
+  margin-bottom: 28px;
+}
+.legal-page nav [aria-current] {
+  font-weight: 600;
+}
+.legal-page h1 {
+  font-size: 30px;
+  color: var(--ink);
+  margin: 0 0 4px;
+}
+.legal-page h2 {
+  font-size: 17px;
+  color: var(--ink);
+  margin: 28px 0 8px;
+}
+.legal-page ul {
+  padding-left: 20px;
+}
+.legal-page li + li {
+  margin-top: 6px;
+}
+.legal-effective {
+  color: var(--muted);
+  margin: 0;
+}
 .mobile-tabs {
   display: none;
 }
@@ -1884,6 +1928,14 @@ input[type="radio"] {
     padding: 0 16px;
   }
   .app-footer > span:nth-child(2) {
+    display: none;
+  }
+  .legal-links {
+    gap: 10px;
+  }
+  /* Give the deletion confirmation the whole bar on phones. */
+  .app-footer:has([aria-label="Confirm data deletion"]) > span:first-child,
+  .app-footer:has([aria-label="Confirm data deletion"]) .legal-links > a {
     display: none;
   }
   .plan-title h1 {

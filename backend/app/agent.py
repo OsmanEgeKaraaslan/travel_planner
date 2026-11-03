@@ -9,6 +9,7 @@ import re
 import time
 import uuid
 from concurrent.futures import ThreadPoolExecutor
+from contextvars import copy_context
 from datetime import UTC, datetime, timedelta
 from typing import Any, TypedDict, cast
 
@@ -29,9 +30,13 @@ from app.checkpoints import saver
 from app.config import Settings
 from app.db import create_database
 from app.execution import ExecutionTimeout
+from app.gemini_model import GeminiActions
+from app.model_usage import ModelUsage, summarize_usage
 from app.models import BudgetAccount, Principal, RuntimeControl
 from app.provider_http import PaidHTTP, ProviderFault
 from app.search import SearchService
+from app.telemetry import observed
+from app.turnstile import Turnstile, TurnstileError
 
 log = logging.getLogger(__name__)
 TERMINAL = {"completed", "partial", "failed", "cancelled", "interrupted"}
@@ -61,6 +66,7 @@ class RunGuard:
         self.service, self.run_id, self.live = service, run_id, live
         self.external_count = 0
         self.tool_counts: dict[str, int] = {}
+        self.model_usage: list[ModelUsage] = []
         with service.sessions() as db:
             run = db.get(AgentRun, run_id)
             seconds = (run.deadline - datetime.now(UTC)).total_seconds() if run else 0
@@ -102,12 +108,22 @@ class RunGuard:
 class AgentService:
     def __init__(self, settings: Settings, search: SearchService):
         self.settings = settings
-        self.engine, self.sessions = create_database(settings.database_url)
+        self.telemetry = search.telemetry
+        self.engine, self.sessions = create_database(
+            settings.database_url,
+            pool_size=settings.db_pool_size,
+            max_overflow=settings.db_max_overflow,
+        )
+        self.turnstile = Turnstile(settings)
         self.budgets = Budgets(self.sessions)
         self.providers = ProviderSettings(settings)
-        self.http = PaidHTTP(self.sessions, self.providers)
+        self.http = PaidHTTP(self.sessions, self.providers, telemetry=self.telemetry)
         self.tools = Tools(search, self.http)
-        self.model = MistralActions(self.http)
+        self.model = (
+            GeminiActions(self.http)
+            if settings.llm_provider == "gemini"
+            else MistralActions(self.http)
+        )
         self.executor = ThreadPoolExecutor(max_workers=2, thread_name_prefix="cultural-agent")
         self.worker_connection: Any = None
         self.running = False
@@ -151,6 +167,7 @@ class AgentService:
             )
             self.worker_connection.close()
             self.worker_connection = None
+        self.turnstile.close()
         self.http.client.close()
         self.engine.dispose()
         self.running = False
@@ -173,7 +190,13 @@ class AgentService:
     def live_enabled(self) -> bool:
         with self.sessions() as db:
             control = db.get(RuntimeControl, "live_enabled")
-            return bool(self.running and self.settings.allow_live and control and control.enabled)
+            return bool(
+                self.running
+                and self.settings.allow_live
+                and self.turnstile.configured
+                and control
+                and control.enabled
+            )
 
     @staticmethod
     def owned(db: Any, model: Any, identifier: uuid.UUID, owner: uuid.UUID) -> Any:
@@ -267,6 +290,7 @@ class AgentService:
         except BudgetError as exc:
             raise AgentError(429, "BUDGET_DENIED") from exc
 
+    @observed("agent.admit")
     def admit(
         self,
         owner_id: uuid.UUID,
@@ -274,6 +298,8 @@ class AgentService:
         key: str,
         payload: TurnInput,
         address: str,
+        *,
+        turnstile_token: str | None = None,
     ) -> tuple[uuid.UUID, bool]:
         if not re.fullmatch(r"[A-Za-z0-9_.:-]{1,96}", key):
             raise AgentError(422, "INVALID_IDEMPOTENCY_KEY")
@@ -281,6 +307,30 @@ class AgentService:
             {"conversation": str(conversation_id), "turn": payload.model_dump(mode="json")}
         )
         network = self.network(address)
+        if payload.mode == "live":
+            # Cheap ownership/replay checks first. Never hold the global admission
+            # lock or a DB transaction open during external verification.
+            with self.sessions() as db:
+                self.owned(db, Conversation, conversation_id, owner_id)
+                owner = db.get(Principal, owner_id)
+                if not owner or owner.revoked_at or owner.expires_at <= datetime.now(UTC):
+                    raise AgentError(401, "UNAUTHENTICATED")
+                existing = db.scalar(
+                    select(AgentRun).where(
+                        AgentRun.principal_id == owner_id, AgentRun.request_key == key
+                    )
+                )
+                if existing:
+                    if existing.request_hash != digest:
+                        raise AgentError(409, "IDEMPOTENCY_CONFLICT")
+                    return existing.id, False
+                control = db.get(RuntimeControl, "live_enabled")
+                if not self.settings.allow_live or not control or not control.enabled:
+                    raise AgentError(503, "LIVE_DISABLED")
+            try:
+                self.turnstile.verify(turnstile_token, network)
+            except TurnstileError as exc:
+                raise AgentError(exc.status, exc.code) from None
         with self.sessions.begin() as db:
             db.execute(text("SELECT pg_advisory_xact_lock(:key)"), {"key": ADMISSION_LOCK})
             self.owned(db, Conversation, conversation_id, owner_id)
@@ -342,7 +392,9 @@ class AgentService:
                 )
                 if not self.settings.allow_live or not control or not control.enabled:
                     raise AgentError(503, "LIVE_DISABLED")
-                if payload.task == "auto" and not self.providers.available("mistral"):
+                if payload.task == "auto" and not self.providers.available(
+                    self.settings.llm_provider
+                ):
                     raise AgentError(503, "UNSUPPORTED")
                 used = (
                     db.scalar(
@@ -387,7 +439,8 @@ class AgentService:
             return run.id, True
 
     def launch(self, run_id: uuid.UUID) -> None:
-        self.executor.submit(self.execute, run_id)
+        context = copy_context()
+        self.executor.submit(context.run, self.execute, run_id)
 
     def event(self, run_id: uuid.UUID, kind: str, data: dict[str, Any]) -> None:
         with self.sessions.begin() as db:
@@ -489,6 +542,20 @@ class AgentService:
         return result
 
     def execute(self, run_id: uuid.UUID) -> None:
+        with self.telemetry.bind(run_id=str(run_id)), self.telemetry.span("agent.run") as span:
+            self._execute(run_id)
+            with self.sessions() as db:
+                run = db.get(AgentRun, run_id)
+                if run:
+                    span.set(status=run.status)
+                    if run.result.get("code"):
+                        span.set(code=run.result["code"])
+                    if run.status in {"failed", "cancelled", "interrupted"} or (
+                        run.status == "partial" and run.result.get("code") != "APPROVAL_REQUIRED"
+                    ):
+                        span.fail(run.result.get("code") or "EXECUTION_FAILED")
+
+    def _execute(self, run_id: uuid.UUID) -> None:
         with self.sessions.begin() as db:
             run = db.scalar(select(AgentRun).where(AgentRun.id == run_id).with_for_update())
             if not run or run.status != "queued":
@@ -665,7 +732,8 @@ class AgentService:
             log.warning("Agent execution failed run_id=%s", run_id)
         finally:
             if run.reservation_id:
-                self.budgets.finish(run.reservation_id)
+                with self.telemetry.span("budget.finish"):
+                    self.budgets.finish(run.reservation_id)
         # Receipts persisted before a cancellation/checkpoint failure are still useful evidence.
         with self.sessions() as db:
             receipts = list(
@@ -728,23 +796,25 @@ class AgentService:
                 "input_token_upper_bound": state["input_tokens"],
                 "output_token_upper_bound": state["output_tokens"],
             },
+            "model_usage": summarize_usage(guard.model_usage, state["llm_calls"]),
         }
-        with self.sessions.begin() as db:
-            row = db.scalar(select(AgentRun).where(AgentRun.id == run_id).with_for_update())
-            if not row or row.status in TERMINAL:
-                return
-            row.status = status
-            row.result = result
-            row.finished_at = datetime.now(UTC)
-            db.add(
-                Message(
-                    conversation_id=run.conversation_id,
-                    run_id=run_id,
-                    role="assistant",
-                    text=summary,
+        with self.telemetry.span("agent.persist"):
+            with self.sessions.begin() as db:
+                row = db.scalar(select(AgentRun).where(AgentRun.id == run_id).with_for_update())
+                if not row or row.status in TERMINAL:
+                    return
+                row.status = status
+                row.result = result
+                row.finished_at = datetime.now(UTC)
+                db.add(
+                    Message(
+                        conversation_id=run.conversation_id,
+                        run_id=run_id,
+                        role="assistant",
+                        text=summary,
+                    )
                 )
-            )
-            self.event_in(db, run_id, status, {"code": state.get("stop")})
+                self.event_in(db, run_id, status, {"code": state.get("stop")})
         try:
             from app.agent_maintenance import purge_revoked
 

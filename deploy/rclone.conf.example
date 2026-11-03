@@ -1,0 +1,22 @@
+# Placeholder-only template for /srv/travel/secrets/rclone.conf (mode 0600, root).
+# Keep exactly one [offsite] section. Never commit the real file.
+
+# Option A: Backblaze B2. Create an application key limited to this one bucket with
+# listBuckets, listFiles, readFiles and writeFiles, but NOT deleteFiles, so a
+# compromised server cannot remove its own backups. Old copies are removed by the
+# bucket lifecycle rule (see docs/BACKUPS.md).
+[offsite]
+type = b2
+account = REPLACE_WITH_KEY_ID
+key = REPLACE_WITH_APPLICATION_KEY
+hard_delete = false
+
+# Option B: any S3-compatible store (for example Hetzner Object Storage or Cloudflare R2).
+# Use a key scoped to one bucket without delete permission where the provider allows it.
+# [offsite]
+# type = s3
+# provider = Other
+# endpoint = https://REPLACE_WITH_ENDPOINT
+# access_key_id = REPLACE_WITH_ACCESS_KEY
+# secret_access_key = REPLACE_WITH_SECRET
+# no_check_bucket = true

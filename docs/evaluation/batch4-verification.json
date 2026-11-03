@@ -1,0 +1,157 @@
+{
+  "date": "2026-10-29",
+  "batch": 4,
+  "status": "complete",
+  "database_schema": "0006_execution",
+  "schema_migration_required": false,
+  "backend": {
+    "passed": 413,
+    "failed": 0,
+    "skipped": 0,
+    "seconds": 79.62,
+    "real_postgresql": true,
+    "execution": "read-only current source/test mounts over pinned test image"
+  },
+  "focused_integration": {
+    "passed": 132,
+    "failed": 0,
+    "seconds": 17.2
+  },
+  "final_packaged_features": {
+    "passed": 27,
+    "failed": 0,
+    "seconds": 4.23
+  },
+  "frontend_unit": {
+    "passed": 34,
+    "failed": 0,
+    "seconds": 5.92
+  },
+  "browser": {
+    "real_journey_passed": 1,
+    "failed": 0,
+    "seconds": 10.9,
+    "full_matrix_rerun": false
+  },
+  "static_checks": {
+    "ruff": true,
+    "mypy_modules": 51,
+    "typescript": true,
+    "api_type_drift": false,
+    "frontend_build": true,
+    "prettier": true
+  },
+  "telemetry": {
+    "sdk": "OpenTelemetry SDK 1.45.1",
+    "export": "local allowlisted JSON only",
+    "remote_exporters": 0,
+    "queue_bound_spans": 256,
+    "batch_bound_spans": 32,
+    "docker_log_files": 2,
+    "docker_log_file_size": "5m",
+    "captured_spans": 107,
+    "captured_traces": 39,
+    "raw_logs_ignored": true,
+    "operator_aggregate_report_verified": true,
+    "request_executor_correlation_verified": true,
+    "synthetic_provider_usage_and_failure_tests": true,
+    "live_provider_usage_tested": false
+  },
+  "cache": {
+    "identical_http_results": true,
+    "mode": "hybrid",
+    "result_count": 2,
+    "cold_encoding_ms": 17.138065,
+    "warm_encoding_ms": 0.073204,
+    "statuses": [
+      "miss",
+      "hit"
+    ],
+    "trace_correlation_verified": true,
+    "permission_revalidation_integration_test": true,
+    "raw_logs_ignored": true,
+    "default_capacity": 256,
+    "default_ttl_seconds": 600,
+    "default_vector_storage_bytes": 786432,
+    "raw_query_storage": false,
+    "results_cached": false,
+    "current_permissions_rechecked": true
+  },
+  "benchmark": {
+    "queries": 56,
+    "measured_retrievals": 168,
+    "cache_enabled": false,
+    "all_controlled_single_client_gates_passed": true,
+    "rankings_identical_to_batch3": true,
+    "held_out_hybrid": {
+      "queries": 28,
+      "positive_queries": 23,
+      "negative_queries": 5,
+      "p95_ms": 373.9461850000225,
+      "median_ms": 83.96750250085461,
+      "filter_violations": 0,
+      "evidence_violations": 0,
+      "mode_fallbacks": 0,
+      "recall_at_10": 0.9565217391304348,
+      "ndcg_at_10": 0.9871510441610404,
+      "mrr_at_10": 1.0,
+      "hit_rate_at_10": 1.0,
+      "precision_at_10": 0.10434782608695653,
+      "returned_precision": 0.5362146307798482,
+      "abstention_accuracy": 1.0
+    },
+    "all_hybrid": {
+      "queries": 56,
+      "positive_queries": 46,
+      "negative_queries": 10,
+      "p95_ms": 396.6494539999985,
+      "median_ms": 91.65042499989795,
+      "filter_violations": 0,
+      "evidence_violations": 0,
+      "mode_fallbacks": 0,
+      "recall_at_10": 0.9565217391304348,
+      "ndcg_at_10": 0.9718363916457375,
+      "mrr_at_10": 0.9782608695652174,
+      "hit_rate_at_10": 0.9782608695652174,
+      "precision_at_10": 0.10217391304347827,
+      "returned_precision": 0.5344116632160111,
+      "abstention_accuracy": 1.0
+    },
+    "initial_concurrent_latency_trial_failed_and_preserved": true,
+    "human_review_status": "pending"
+  },
+  "catalogue": {
+    "active_places": 422,
+    "active_destinations": 20,
+    "published_documents": 729,
+    "current_and_historical_embeddings": 3181
+  },
+  "local_http": {
+    "root_status": 200,
+    "openapi_matches_source_and_saved_batch4_snapshot": true,
+    "search_mode": "hybrid",
+    "live_ai": false
+  },
+  "privacy": {
+    "known_private_values_and_operator_email_absent_from_git_visible_files_build_and_captured_logs": true,
+    "files_scanned": 217,
+    "env_ignored": true,
+    "raw_logs_ignored": true,
+    "provider_keys_placeholders": true
+  },
+  "live_runs": 0,
+  "provider_dispatches": 0,
+  "commits_created": 0,
+  "pushes": 0,
+  "cloud_resources_created": 0,
+  "scope": "Batch 4 only; stop before Batch 5; APIs remain placeholders",
+  "limitations": [
+    "Spans are bounded best-effort telemetry, not a durable financial audit or guaranteed time-based retention.",
+    "No hosted dashboard/collector or remote telemetry is configured.",
+    "Reported token amounts may be partial/unknown and are not provider invoice guarantees; spending caps still use conservative bounds.",
+    "Only query vectors are cached; paid LLM calls are not cached.",
+    "Sensitive-input cache bypass heuristics are not comprehensive PII detection.",
+    "Single-client warmed retrieval gates passed; the preserved concurrent trial failed the latency guard and capacity testing remains Batch 5.",
+    "Human relevance review and live provider compatibility remain pending."
+  ]
+}

@@ -1,6 +1,9 @@
 import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import artifact from "../src/generated/demo.json" with { type: "json" };
+const screenshotDirectory =
+  process.env.PHASE6_SCREENSHOT_DIR ??
+  `../.local/browser-screenshots/${Date.now()}`;
 const baseSnapshot = artifact.scenarios.find(
   (s) => s.slug === "london-provisional-plan",
 )!.result.snapshot!;
@@ -129,7 +132,7 @@ test("real local discovery → proposal → save → narrow edit → reload", as
       "I accept the unverified facts and estimates in this reviewed change.",
     )
     .check();
-  await page.screenshot({ path: "../docs/evaluation/batch2-review.png" });
+  await page.screenshot({ path: `${screenshotDirectory}/batch2-review.png` });
   await page.getByRole("button", { name: "Approve this exact change" }).click();
   await expect(page.getByText("Revision 2", { exact: true })).toBeVisible();
   await page.getByRole("tab", { name: /Day 2/ }).click();
@@ -197,7 +200,7 @@ test("static demo and edit playback work with every API request blocked", async 
     page.locator(".leaflet-overlay-pane path[stroke-dasharray]").first(),
   ).toBeAttached();
   await page.screenshot({
-    path: `../docs/evaluation/phase6-${info.project.name}-map.png`,
+    path: `${screenshotDirectory}/phase6-${info.project.name}-map.png`,
     fullPage: true,
   });
   expect(
@@ -327,11 +330,27 @@ test("provider denial retries the same request key and never silently falls back
     info.project.name === "mobile",
     "Provider transport contract is viewport independent.",
   );
+  await page.addInitScript(() => {
+    let proofs = 0;
+    window.turnstile = {
+      render: (_element, options) => {
+        queueMicrotask(() => options.callback("synthetic-proof-" + ++proofs));
+        return "synthetic-widget";
+      },
+      remove: () => {},
+      reset: () => {},
+    };
+  });
   await page.route("**/api/v1/capabilities", (route) =>
     route.fulfill({
       json: {
         phase: 6,
         live_ai: true,
+        turnstile: {
+          required_for_live: true,
+          site_key: "synthetic-public-key",
+          action: "live_ai",
+        },
         planning: true,
         agent_runs: true,
         tools: {},
@@ -352,6 +371,9 @@ test("provider denial retries the same request key and never silently falls back
   const keys: string[] = [];
   await page.route("**/api/v1/conversations/*/messages", (route) => {
     keys.push(route.request().headers()["idempotency-key"]);
+    expect(route.request().headers()["x-turnstile-token"]).toMatch(
+      /^synthetic-proof-/,
+    );
     expect(route.request().postDataJSON().mode).toBe("live");
     return route.fulfill({ status: 503, json: { code: "PROVIDER_DENIED" } });
   });

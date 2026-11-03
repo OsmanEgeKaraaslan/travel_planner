@@ -35,6 +35,7 @@ from app.planning_service import PlanError, PlanningService
 from app.provider_http import Guard, PaidHTTP, ProviderFault
 from app.search import SearchService, eligible_sql
 from app.search_contracts import DestinationSearch, PlaceSearch
+from app.telemetry import DISABLED, observed
 from app.tool_registry import SCHEMAS, TOOL_PROVIDERS
 
 RECEIPTS: TypeAdapter[ToolReceipt] = TypeAdapter(ToolReceipt)
@@ -118,6 +119,7 @@ def distance(a: tuple[float, float], b: tuple[float, float]) -> float:
 class Tools:
     def __init__(self, search: SearchService, http: PaidHTTP):
         self.search, self.http = search, http
+        self.telemetry = getattr(search, "telemetry", DISABLED)
 
     def capabilities(self) -> dict[str, str]:
         return {
@@ -133,6 +135,7 @@ class Tools:
             for name in SCHEMAS
         }
 
+    @observed("agent.tool")
     def invoke(self, name: str, arguments: dict[str, Any], guard: Guard) -> Envelope:
         result = self._invoke(name, arguments, guard)
         if name not in SCHEMAS:

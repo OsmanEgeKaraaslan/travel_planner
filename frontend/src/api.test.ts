@@ -70,6 +70,37 @@ describe("Owned request boundary", () => {
     await expect(new Api().save("proposal", true, "one-key")).rejects.toThrow();
     expect(fetcher).toHaveBeenCalledTimes(1);
   });
+  it("sends the proof only as a live submission header, never in the stored body", async () => {
+    const fetcher = vi
+      .fn()
+      .mockImplementation(
+        async () => new Response(JSON.stringify({ run_id: "synthetic-run" })),
+      );
+    vi.stubGlobal("fetch", fetcher);
+    const client = new Api();
+    const live = {
+      message: "synthetic",
+      mode: "live" as const,
+      task: "auto" as const,
+      allow_estimated_walking: false,
+      accept_provisional: false,
+    };
+    await client.submit("conversation", live, "stable-key", "synthetic-proof");
+    expect(fetcher.mock.calls[0][1].headers["X-Turnstile-Token"]).toBe(
+      "synthetic-proof",
+    );
+    expect(fetcher.mock.calls[0][1].body).not.toContain("synthetic-proof");
+    await client.submit(
+      "conversation",
+      { ...live, mode: "local" },
+      "local-key",
+      "discard-proof",
+    );
+    expect(
+      fetcher.mock.calls[1][1].headers["X-Turnstile-Token"],
+    ).toBeUndefined();
+    expect(localStorage.length).toBe(0);
+  });
   it("fails closed on an arbitrary URL", async () => {
     const fetcher = vi.fn();
     vi.stubGlobal("fetch", fetcher);

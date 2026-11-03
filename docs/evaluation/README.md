@@ -12,3 +12,12 @@ Wikidata structured facts credit Wikidata contributors under CC0. Wikipedia-deri
 
 
 Batch 3 uses [56 frozen queries](batch3-queries-v2.json), a [source-linked review table](BATCH_3_QUERY_REVIEW.md), [enforced final results](batch3-results-v2.json), [rebuild evidence](batch3-rebuild.json) and [sanitized verification](batch3-verification.json). The original Phase 3 dataset/report remain unchanged. The initial context300 trial is retained with its original-slice regression failure. Labels remain assistant-reviewed, with independent human review pending. Current commands and limitations are in [Batch 3](../BATCH_3.md).
+
+
+Batch 4 preserves Batch 3 labels/baseline and adds [controlled retrieval results](batch4-retrieval-results.json), the [failed concurrent trial](batch4-retrieval-concurrent-trial.json), [actual cache smoke](batch4-cache-smoke.json), [sanitized telemetry aggregates](batch4-telemetry-summary.json), [API contract](batch4-openapi.json) and [verification](batch4-verification.json). Raw operational logs/UUIDs remain ignored in `.local`. See [Batch 4](../BATCH_4.md).
+
+Batch 5: `batch5-verification.json` records local release/TLS/resource-cap/restore evidence; `batch5-https.png` shows the synthetic HTTPS browser journey. Private archives, keys and raw operational logs remain ignored under `.local`. No public deployment or live-provider verification is claimed.
+
+Turnstile: `turnstile-openapi.json` is the current API snapshot including the proof header; `turnstile-verification.json` records placeholder-only, mocked verification evidence. Historical schemas remain unchanged.
+
+Gemini: `gemini-verification.json` records server-selectable Gemini/Mistral support and synthetic provider/real-PostgreSQL tests. Public request contracts still match `turnstile-openapi.json`; no historical snapshot was overwritten.

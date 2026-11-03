@@ -64,7 +64,7 @@ def evaluate(dataset: Path, model_dir: Path, split: str) -> dict[str, Any]:
     if not queries:
         raise ValueError("Empty evaluation split")
     started = time.perf_counter()
-    encoder = QueryEncoder(model_dir)
+    encoder = QueryEncoder(model_dir, cache_capacity=0)
     load_seconds = time.perf_counter() - started
     engine, sessions = create_database(os.environ["DATABASE_URL"])
     service = SearchService(sessions, encoder)
@@ -135,6 +135,7 @@ def evaluate(dataset: Path, model_dir: Path, split: str) -> dict[str, Any]:
                 platform=platform.platform(),
                 python=platform.python_version(),
                 model_threads=2,
+                embedding_cache_enabled=False,
                 model_load_and_warmup_seconds=load_seconds,
                 cpu_limit=read_limit("/sys/fs/cgroup/cpu.max"),
                 memory_limit=read_limit("/sys/fs/cgroup/memory.max"),

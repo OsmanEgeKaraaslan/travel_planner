@@ -1,0 +1,19 @@
+[Unit]
+Description=Cultural Travel host and database monitor
+Requires=docker.service
+After=docker.service network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/srv/travel
+UMask=0077
+EnvironmentFile=/srv/travel/.local/monitor.env
+Environment=DOCKER_CONFIG=/var/lib/travel-monitor/docker
+StateDirectory=travel-monitor
+StateDirectoryMode=0700
+ExecStart=/usr/bin/python3 -I /srv/travel/deploy/monitor.py
+TimeoutStartSec=200
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true

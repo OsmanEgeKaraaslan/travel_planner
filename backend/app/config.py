@@ -1,5 +1,5 @@
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 from urllib.parse import urlsplit
 
 from pydantic import Field, SecretStr, model_validator
@@ -11,18 +11,49 @@ class Settings(BaseSettings):
 
     database_url: str = Field(repr=False)
     session_secret: SecretStr
+    database_url_file: Path | None = Field(default=None, repr=False)
+    session_secret_file: Path | None = Field(default=None, repr=False)
     app_env: Literal["development", "production"] = "development"
     allowed_origin: str = "http://localhost:8000"
     cookie_secure: bool = True
     session_days: int = 30
     search_model_dir: Path | None = None
     frontend_dir: Path | None = None
+    turnstile_secret_key_file: Path | None = Field(default=None, repr=False)
+    turnstile_site_key: str | None = None
+    turnstile_secret_key: SecretStr | None = None
     allow_live: bool = False
     provider_policy_path: Path | None = None
+    llm_provider: Literal["mistral", "gemini"] = "mistral"
+    gemini_api_key: SecretStr | None = None
     mistral_api_key: SecretStr | None = None
     brave_api_key: SecretStr | None = None
     geoapify_api_key: SecretStr | None = None
     ors_api_key: SecretStr | None = None
+    telemetry_enabled: bool = True
+    embedding_cache_capacity: int = Field(default=256, ge=0, le=1024)
+    embedding_cache_ttl_seconds: int = Field(default=600, ge=1, le=3600)
+    db_pool_size: int = Field(default=5, ge=1, le=10)
+    db_max_overflow: int = Field(default=20, ge=0, le=20)
+
+    @model_validator(mode="before")
+    @classmethod
+    def mounted_secrets(cls, values: Any) -> Any:
+        if isinstance(values, dict):
+            values = dict(values)
+            for name in ("database_url", "session_secret", "turnstile_secret_key"):
+                path = values.get(name + "_file")
+                if path:
+                    if values.get(name):
+                        raise ValueError("Choose a mounted secret or an inline value, not both")
+                    try:
+                        data = Path(path).read_bytes()
+                        if not 1 <= len(data) <= 4096:
+                            raise ValueError("Invalid mounted secret length")
+                        values[name] = data.decode("utf-8").strip()
+                    except (OSError, UnicodeError) as exc:
+                        raise ValueError("Mounted secret unavailable") from exc
+        return values
 
     @model_validator(mode="after")
     def validate_security(self) -> "Settings":

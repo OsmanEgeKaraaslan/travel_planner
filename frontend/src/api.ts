@@ -27,6 +27,8 @@ export class ApiError extends Error {
 }
 export function errorMessage(error: unknown): string {
   if (error instanceof ApiError) {
+    if (error.code.startsWith("TURNSTILE_"))
+      return "Complete a fresh security check and retry the same request. Local discovery and the saved demo remain available.";
     if (error.code === "REPEATED_ACTION")
       return "The request stopped after a repeated action. Completed results are kept.";
     if (error.code === "REVIEW_EXPIRED")
@@ -79,6 +81,7 @@ export class Api {
     body?: unknown,
     key?: string,
     method?: string,
+    turnstileToken?: string,
   ): Promise<T> {
     if (
       !path.startsWith("/api/v1/") ||
@@ -96,6 +99,7 @@ export class Api {
           ...(body === undefined ? {} : { "Content-Type": "application/json" }),
           ...(this.csrf ? { "X-CSRF-Token": this.csrf } : {}),
           ...(key ? { "Idempotency-Key": key } : {}),
+          ...(turnstileToken ? { "X-Turnstile-Token": turnstileToken } : {}),
         },
         body: body === undefined ? undefined : JSON.stringify(body),
         signal: controller.signal,
@@ -129,6 +133,11 @@ export class Api {
         });
     return this.identity;
   }
+  async forget() {
+    await this.session();
+    await this.request<void>("/api/v1/session", undefined, undefined, "DELETE");
+    this.reset();
+  }
   capabilities = () => this.request<Capabilities>("/api/v1/capabilities");
   quota = () => this.request<Quota>("/api/v1/quota");
   destinations = (query: string) =>
@@ -157,11 +166,13 @@ export class Api {
     this.request<{ id: string }>("/api/v1/conversations", {
       title: "Cultural field notes",
     });
-  submit = (conversationId: string, body: Turn, key: string) =>
+  submit = (conversationId: string, body: Turn, key: string, token?: string) =>
     this.request<Submission>(
       `/api/v1/conversations/${conversationId}/messages`,
       body,
       key,
+      undefined,
+      body.mode === "live" ? token : undefined,
     );
   run = (id: string) => this.request<Run>("/api/v1/runs/" + id);
   cancel = (id: string) => this.request<Run>(`/api/v1/runs/${id}/cancel`, {});

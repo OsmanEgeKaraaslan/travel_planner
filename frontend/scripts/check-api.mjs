@@ -10,7 +10,7 @@ const pkg = JSON.parse(
 const entry =
   typeof pkg.bin === "string" ? pkg.bin : pkg.bin["openapi-typescript"];
 const schema = new URL(
-  "../../docs/evaluation/batch2-openapi.json",
+  "../../docs/evaluation/turnstile-openapi.json",
   import.meta.url,
 );
 const output = new URL("../../.local/current-api-check.d.ts", import.meta.url);
@@ -37,5 +37,5 @@ if (expected.replaceAll("\r\n", "\n") !== actual.replaceAll("\r\n", "\n"))
     "API types drifted. Run npm run generate:api, then inspect the generated contracts.",
   );
 console.log(
-  "Generated API contracts match the saved public Batch 2 OpenAPI schema.",
+  "Generated API contracts match the saved public Turnstile OpenAPI schema.",
 );

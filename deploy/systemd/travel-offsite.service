@@ -1,0 +1,25 @@
+[Unit]
+Description=Copy encrypted Cultural Travel backups offsite and apply retention
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/srv/travel
+UMask=0077
+EnvironmentFile=/srv/travel/.local/offsite.env
+Environment=RCLONE_CACHE_DIR=/var/cache/travel-offsite
+StateDirectory=travel-offsite
+StateDirectoryMode=0700
+CacheDirectory=travel-offsite
+# Prune only after a successful push; a failed push leaves every archive in place.
+ExecStart=/usr/bin/python3 -I /srv/travel/deploy/offsite.py push
+ExecStart=/usr/bin/python3 -I /srv/travel/deploy/offsite.py prune
+TimeoutStartSec=3600
+Nice=10
+IOSchedulingClass=idle
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/srv/travel/backups

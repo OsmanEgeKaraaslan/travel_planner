@@ -11,7 +11,7 @@ ENV PATH="/app/.venv/bin:$PATH"
 ENV PYTHONPATH="/app" PYTHONDONTWRITEBYTECODE=1
 RUN useradd --create-home travel
 USER travel
-CMD ["uvicorn", "app.main:app", "--factory", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["uvicorn", "app.main:app", "--factory", "--host", "0.0.0.0", "--port", "8000", "--no-access-log"]
 
 FROM base AS test
 USER root
@@ -29,4 +29,4 @@ ENTRYPOINT ["python", "-m", "app.ingestion.cli"]
 
 FROM ingest AS search
 ENTRYPOINT []
-CMD ["uvicorn", "app.main:app", "--factory", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["uvicorn", "app.main:app", "--factory", "--host", "0.0.0.0", "--port", "8000", "--no-access-log"]

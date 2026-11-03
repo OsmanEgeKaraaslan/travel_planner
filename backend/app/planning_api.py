@@ -64,7 +64,10 @@ def install_planning_api(
             slots.release()
 
     @app.post("/api/v1/itineraries", response_model=ItineraryView, status_code=201)
-    def save(body: SaveRequest, owner: Principal = Depends(principal)) -> ItineraryView:
+    def save(
+        body: SaveRequest, request: Request, owner: Principal = Depends(principal)
+    ) -> ItineraryView:
+        admission(request)
         return service.save(owner.id, body, check=Deadline(5).check)
 
     @app.get("/api/v1/itinerary-proposals/{proposal_id}", response_model=ProposalView)

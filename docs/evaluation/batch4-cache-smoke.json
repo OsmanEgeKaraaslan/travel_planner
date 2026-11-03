@@ -1,0 +1,14 @@
+{
+  "identical_http_results": true,
+  "mode": "hybrid",
+  "result_count": 2,
+  "cold_encoding_ms": 17.138065,
+  "warm_encoding_ms": 0.073204,
+  "statuses": [
+    "miss",
+    "hit"
+  ],
+  "trace_correlation_verified": true,
+  "permission_revalidation_integration_test": true,
+  "raw_logs_ignored": true
+}

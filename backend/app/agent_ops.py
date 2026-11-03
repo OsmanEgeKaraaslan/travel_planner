@@ -31,9 +31,9 @@ def main() -> None:
     try:
         if args.command in {"enable-live", "disable-live"}:
             enabled = args.command == "enable-live"
-            if enabled and not service.providers.enabled():
+            if enabled and (not service.providers.enabled() or not service.turnstile.configured):
                 raise ValueError(
-                    "No credentialed, reviewed provider is configured; live remains disabled"
+                    "A reviewed provider and Turnstile are required; live remains disabled"
                 )
             with service.sessions.begin() as db:
                 control = db.scalar(
@@ -67,7 +67,9 @@ def main() -> None:
                     {
                         "live_switch": bool(control and control.enabled),
                         "allow_live": settings.allow_live,
+                        "llm_provider": settings.llm_provider,
                         "configured_providers": list(service.providers.enabled()),
+                        "turnstile_ready": service.turnstile.configured,
                         "tools": service.tools.capabilities(),
                     },
                     indent=2,

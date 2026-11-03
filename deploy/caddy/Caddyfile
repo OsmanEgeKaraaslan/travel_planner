@@ -1,0 +1,10 @@
+{
+    admin off
+    persist_config off
+    log default {
+        exclude http.log.access http.log.error
+    }
+}
+{$PUBLIC_HOST} {
+    import /etc/caddy/routes.caddy
+}

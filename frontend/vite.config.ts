@@ -31,5 +31,11 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   server: { host: "127.0.0.1", cors: false, proxy: proxy() },
   preview: { host: "127.0.0.1", cors: false, proxy: proxy() },
-  build: { sourcemap: false },
+  build: {
+    sourcemap: false,
+    rollupOptions: {
+      // Legal pages are separate static documents so they survive API outages.
+      input: ["index.html", "privacy.html", "terms.html", "credits.html"],
+    },
+  },
 });

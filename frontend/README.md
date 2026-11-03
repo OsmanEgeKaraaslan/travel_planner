@@ -47,3 +47,10 @@ Street tiles load only when **Load street map** is selected. Standard OSM tiles 
 Optional browser-public tile settings are in `.env.example`; another service requires its own correct credit text, HTTPS credit URL and policy review. Do not put Mistral, Brave, Geoapify, ORS keys, session secrets or private operator contact into browser configuration. Provider keys remain in the ignored root `.env` on the server. CSRF stays in memory; localStorage contains only validated resource UUIDs. Search text and conversation history come from the owned backend.
 
 See [the Phase 6 report](../docs/PHASE_6.md) for actual test results, policy sources, screenshots and limitations. Phase 7 has not started; no commit or push is authorized.
+
+
+Batch 4 adds optional structured `model_usage` metadata to owned run responses. Generated frontend contracts now use `docs/evaluation/batch4-openapi.json`; no user-flow change or browser API key is required. See [Batch 4](../docs/BATCH_4.md) for local observability/cache controls. Stop before Batch 5.
+
+Turnstile loads only when live AI is selected; its public key comes from backend capabilities, and proofs stay in memory/header transport. See [setup and verification](../docs/TURNSTILE.md). Current generated contracts use `turnstile-openapi.json`. For direct-app browser checks, set `PHASE6_BASE_URL=http://localhost:8000`; the default remains Vite preview.
+
+The live-AI toggle displays the server-selected model when capabilities provide it. Model selection is an operator setting, never an arbitrary browser model ID; see [Gemini support](../docs/GEMINI.md). Screenshots from journey tests now default to ignored `.local/browser-screenshots/<run timestamp>`; set `PHASE6_SCREENSHOT_DIR` only for deliberate artifact exports.

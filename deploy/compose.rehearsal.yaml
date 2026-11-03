@@ -1,0 +1,16 @@
+# Explicit local-only override: no ACME, no public listener, no persistent DB volume.
+services:
+  db:
+    volumes: !reset []
+    tmpfs: ["/var/lib/postgresql/data:rw,size=384m"]
+  ops:
+    environment:
+      BATCH5_REHEARSAL: "true"
+  caddy:
+    networks: [proxy, loopback]
+    command: [caddy, run, --config, /etc/caddy/local.Caddyfile, --adapter, caddyfile]
+networks:
+  proxy:
+    internal: true
+
+  loopback: {}

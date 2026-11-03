@@ -1,0 +1,131 @@
+{
+  "version": 1,
+  "spans": 107,
+  "max_spans": 50000,
+  "ignored_lines": 4,
+  "trace_count": 39,
+  "operations": {
+    "agent.admit": {
+      "count": 1,
+      "median_ms": 24.82167,
+      "p95_ms": 24.82167,
+      "errors": 0
+    },
+    "agent.persist": {
+      "count": 1,
+      "median_ms": 7.701242,
+      "p95_ms": 7.701242,
+      "errors": 0
+    },
+    "agent.run": {
+      "count": 1,
+      "median_ms": 753.760769,
+      "p95_ms": 753.760769,
+      "errors": 0
+    },
+    "agent.tool": {
+      "count": 1,
+      "median_ms": 459.987667,
+      "p95_ms": 459.987667,
+      "errors": 0
+    },
+    "http.request": {
+      "count": 38,
+      "median_ms": 25.111494,
+      "p95_ms": 575.955149,
+      "errors": 0
+    },
+    "model.load": {
+      "count": 1,
+      "median_ms": 1868.415567,
+      "p95_ms": 1868.415567,
+      "errors": 0
+    },
+    "planning.edit": {
+      "count": 1,
+      "median_ms": 10.396971,
+      "p95_ms": 10.396971,
+      "errors": 0
+    },
+    "planning.load": {
+      "count": 5,
+      "median_ms": 11.303747,
+      "p95_ms": 14.248294,
+      "errors": 0
+    },
+    "planning.propose": {
+      "count": 1,
+      "median_ms": 571.444372,
+      "p95_ms": 571.444372,
+      "errors": 0
+    },
+    "planning.save": {
+      "count": 1,
+      "median_ms": 40.83232,
+      "p95_ms": 40.83232,
+      "errors": 0
+    },
+    "retrieval.encode": {
+      "count": 9,
+      "median_ms": 5.694875,
+      "p95_ms": 43.783151,
+      "errors": 0
+    },
+    "retrieval.evidence": {
+      "count": 8,
+      "median_ms": 3.2262195,
+      "p95_ms": 38.334498,
+      "errors": 0
+    },
+    "retrieval.fusion": {
+      "count": 8,
+      "median_ms": 0.338124,
+      "p95_ms": 8.657622,
+      "errors": 0
+    },
+    "retrieval.lexical": {
+      "count": 8,
+      "median_ms": 186.405476,
+      "p95_ms": 352.556105,
+      "errors": 0
+    },
+    "retrieval.search": {
+      "count": 8,
+      "median_ms": 404.53621150000004,
+      "p95_ms": 656.045419,
+      "errors": 0
+    },
+    "retrieval.vector": {
+      "count": 8,
+      "median_ms": 178.382288,
+      "p95_ms": 280.066559,
+      "errors": 0
+    },
+    "review.decide": {
+      "count": 2,
+      "median_ms": 23.774741499999998,
+      "p95_ms": 28.942424,
+      "errors": 0
+    },
+    "review.get": {
+      "count": 3,
+      "median_ms": 9.149567,
+      "p95_ms": 20.572024,
+      "errors": 0
+    },
+    "review.prepare": {
+      "count": 2,
+      "median_ms": 35.8705045,
+      "p95_ms": 42.850489,
+      "errors": 0
+    }
+  },
+  "errors": {},
+  "embedding_cache": {
+    "miss": 4,
+    "hit": 5
+  },
+  "model_usage": {},
+  "settlements": {},
+  "note": "Inclusive sampled-span timings; missing spans/usage are not zero-cost evidence."
+}

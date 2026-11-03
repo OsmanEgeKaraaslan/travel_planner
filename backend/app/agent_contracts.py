@@ -284,6 +284,19 @@ ToolReceipt = Annotated[
 ]
 
 
+class ModelUsageSummary(Contract):
+    reported_input_tokens: int = Field(ge=0, le=64000, strict=True)
+    reported_output_tokens: int = Field(ge=0, le=6000, strict=True)
+    reported_calls: int = Field(ge=0, le=4, strict=True)
+    unknown_calls: int = Field(ge=0, le=4, strict=True)
+    invalid_calls: int = Field(ge=0, le=4, strict=True)
+    http_attempted_calls: int = Field(ge=0, le=4, strict=True)
+    dispatch_recorded_calls: int = Field(ge=0, le=4, strict=True)
+    attempted_input_upper_bound: int = Field(ge=0, le=64000, strict=True)
+    attempted_output_upper_bound: int = Field(ge=0, le=6000, strict=True)
+    complete: StrictBool
+
+
 class RunResult(Contract):
     status: str
     summary: str | None = None
@@ -292,6 +305,7 @@ class RunResult(Contract):
     warnings: list[str] = Field(default_factory=list)
     counters: Counters | None = None
     review_ids: list[uuid.UUID] = Field(default_factory=list, max_length=1)
+    model_usage: ModelUsageSummary | None = None
 
 
 class RunView(Contract):

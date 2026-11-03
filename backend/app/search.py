@@ -12,10 +12,12 @@ from typing import Any, Literal, Protocol
 from sqlalchemy import text
 from sqlalchemy.orm import Session, sessionmaker
 
+from app.embedding_cache import EmbeddingCache
 from app.execution import Deadline, ExecutionTimeout
 from app.ingestion.contracts import MODEL_REVISION
 from app.ingestion.embeddings import REPOSITORY, LocalBGE
 from app.search_contracts import DestinationSearch, Evidence, PlaceSearch, SearchHit, SearchResponse
+from app.telemetry import DISABLED, Telemetry, observed
 
 QUERY_PREFIX = "Represent this sentence for searching relevant passages: "
 PROFILE = "bge-small-en-v1.5-cls-v1"
@@ -33,7 +35,14 @@ class QueryEncoder:
     name = PROFILE
     revision = MODEL_REVISION
 
-    def __init__(self, directory: Path):
+    def __init__(
+        self,
+        directory: Path,
+        *,
+        telemetry: Telemetry = DISABLED,
+        cache_capacity: int = 256,
+        cache_ttl_seconds: int = 600,
+    ):
         from tokenizers import Tokenizer
 
         self.model = LocalBGE(directory)
@@ -41,11 +50,12 @@ class QueryEncoder:
         self.counter.no_truncation()
         self.counter.no_padding()
         self.lock = threading.Lock()
+        self.telemetry = telemetry
+        self.cache = EmbeddingCache(cache_capacity, cache_ttl_seconds)
         self.encode_query("cultural history")  # Explicit warm-up, no downloads.
 
     def encode_query(self, query: str) -> list[float]:
-        with self.lock:
-            return self.model.encode([QUERY_PREFIX + query])[0]
+        return self.encode_checked(query, lambda: None)
 
     @contextmanager
     def guarded_lock(self, check: Callable[[], None]) -> Iterator[None]:
@@ -59,8 +69,39 @@ class QueryEncoder:
             self.lock.release()
 
     def encode_checked(self, query: str, check: Callable[[], None]) -> list[float]:
-        with self.guarded_lock(check):
-            return self.model.encode([QUERY_PREFIX + query])[0]
+        telemetry = getattr(self, "telemetry", DISABLED)
+        cache: EmbeddingCache | None = getattr(self, "cache", None)
+        with telemetry.span(
+            "retrieval.encode", profile=self.name, model_revision=self.revision
+        ) as span:
+            check()
+            namespace = (
+                f"{self.name}:{self.revision}:{QUERY_PREFIX}:{id(getattr(self, 'model', None))}"
+            )
+            key, status = cache.key(query, namespace) if cache else (None, "disabled")
+            cached = cache.get(key) if cache else None
+            if cached is not None:
+                check()
+                span.set(
+                    cache_status="hit", cache_entries=cache.snapshot()["entries"] if cache else 0
+                )
+                return cached
+            with self.guarded_lock(check):
+                # Concurrent identical misses share the already-serialized encoder.
+                cached = cache.get(key) if cache else None
+                if cached is not None:
+                    span.set(cache_status="wait_hit")
+                    return cached
+                vector = self.model.encode([QUERY_PREFIX + " ".join(query.split())])[0]
+                check()
+                if not valid_vector(vector):
+                    raise ValueError("Invalid query embedding")
+                if cache:
+                    cache.put(key, vector)
+                span.set(
+                    cache_status=status, cache_entries=cache.snapshot()["entries"] if cache else 0
+                )
+                return vector
 
     def count_checked(self, value: str, check: Callable[[], None]) -> int:
         with self.guarded_lock(check):
@@ -218,9 +259,16 @@ def eligible_sql(request: PlaceSearch | DestinationSearch) -> tuple[str, dict[st
 
 
 class SearchService:
-    def __init__(self, sessions: sessionmaker[Session], encoder: QueryVectors | None):
+    def __init__(
+        self,
+        sessions: sessionmaker[Session],
+        encoder: QueryVectors | None,
+        telemetry: Telemetry = DISABLED,
+    ):
         self.sessions, self.encoder = sessions, encoder
+        self.telemetry = telemetry
 
+    @observed("retrieval.search")
     def search(
         self,
         request: PlaceSearch | DestinationSearch,
@@ -291,129 +339,138 @@ class SearchService:
                 warnings.append("Compatible local embeddings unavailable; using lexical_only mode.")
             if strategy != "vector_only" or vector is None:
                 check()
-                lexical = list(
-                    db.execute(
-                        text(
-                            sql
-                            + """, scored AS (
-                    SELECT e.*, (lower(name)=lower(:query) OR EXISTS (
-                        SELECT 1 FROM jsonb_array_elements_text(aliases) alias
-                        WHERE lower(alias)=lower(:query))) AS exact,
-                        2*ts_rank_cd(to_tsvector('english',name),websearch_to_tsquery('english',:query))
-                        +2*ts_rank_cd(to_tsvector('english',aliases::text),
-                            websearch_to_tsquery('english',:query))
-                        +ts_rank_cd(search_vector,websearch_to_tsquery('english',:query))
-                            AS lexical_score
-                    FROM eligible e WHERE search_vector @@ websearch_to_tsquery('english',:query)
-                       OR to_tsvector('english',name) @@ websearch_to_tsquery('english',:query)
-                       OR to_tsvector('english',aliases::text) @@
+                with self.telemetry.span("retrieval.lexical"):
+                    lexical = list(
+                        db.execute(
+                            text(
+                                sql
+                                + """, scored AS (
+                        SELECT e.*, (lower(name)=lower(:query) OR EXISTS (
+                            SELECT 1 FROM jsonb_array_elements_text(aliases) alias
+                            WHERE lower(alias)=lower(:query))) AS exact,
+                            2*ts_rank_cd(to_tsvector('english',name),websearch_to_tsquery('english',:query))
+                            +2*ts_rank_cd(to_tsvector('english',aliases::text),
+                                websearch_to_tsquery('english',:query))
+                            +ts_rank_cd(search_vector,websearch_to_tsquery('english',:query))
+                                AS lexical_score
+                        FROM eligible e WHERE search_vector @@
                             websearch_to_tsquery('english',:query)
-                       OR lower(name)=lower(:query) OR EXISTS (
-                         SELECT 1 FROM jsonb_array_elements_text(aliases) alias
-                         WHERE lower(alias)=lower(:query))
-                ), ranked AS (SELECT *,row_number() OVER (
-                    PARTITION BY entity_id ORDER BY exact DESC,lexical_score DESC,doc_id)
-                    AS rn FROM scored)
-                SELECT * FROM ranked WHERE rn=1
-                    ORDER BY exact DESC,lexical_score DESC,entity_id LIMIT 50
-                """
-                        ),
-                        params,
-                    ).mappings()
-                )
+                           OR to_tsvector('english',name) @@ websearch_to_tsquery('english',:query)
+                           OR to_tsvector('english',aliases::text) @@
+                                websearch_to_tsquery('english',:query)
+                           OR lower(name)=lower(:query) OR EXISTS (
+                             SELECT 1 FROM jsonb_array_elements_text(aliases) alias
+                             WHERE lower(alias)=lower(:query))
+                    ), ranked AS (SELECT *,row_number() OVER (
+                        PARTITION BY entity_id ORDER BY exact DESC,lexical_score DESC,doc_id)
+                        AS rn FROM scored)
+                    SELECT * FROM ranked WHERE rn=1
+                        ORDER BY exact DESC,lexical_score DESC,entity_id LIMIT 50
+                    """
+                            ),
+                            params,
+                        ).mappings()
+                    )
             if vector is not None:
                 check()
                 dense_params = params | {
                     "profile": profile_id,
                     "vector": "[" + ",".join(str(v) for v in vector) + "]",
                 }
-                dense = list(
-                    db.execute(
-                        text(
-                            sql
-                            + """, scored AS (
-                    SELECT e.*,v.vector <=> CAST(:vector AS vector) AS cosine_distance
-                    FROM eligible e JOIN document_embeddings v ON v.document_id=e.doc_id
-                      AND v.content_hash=e.content_hash AND v.profile_id=:profile
-                ), ranked AS (SELECT *,row_number() OVER (
-                    PARTITION BY entity_id ORDER BY cosine_distance,doc_id) AS rn FROM scored)
-                SELECT * FROM ranked WHERE rn=1 ORDER BY cosine_distance,entity_id LIMIT 50
-                """
-                        ),
-                        dense_params,
-                    ).mappings()
-                )
-            # Chunk ranks never accumulate into multiple votes for a single entity.
-            scores: dict[uuid.UUID, float] = {}
-            rows: dict[uuid.UUID, Any] = {}
-            evidence_docs: dict[uuid.UUID, list[Any]] = {}
-            exact: set[uuid.UUID] = set()
-            for branch in (lexical, dense):
-                check()
-                for rank, row in enumerate(branch, 1):
-                    eid = row["entity_id"]
-                    scores[eid] = scores.get(eid, 0) + 1 / (60 + rank)
-                    rows[eid] = row
-                    if row.get("exact"):
-                        exact.add(eid)
-                    evidence_docs.setdefault(eid, [])
-                    if all(d["doc_id"] != row["doc_id"] for d in evidence_docs[eid]):
-                        evidence_docs[eid].append(row)
-            # Dense-only tails may be unrelated. The global floor is calibrated on tuning queries.
-            dense_distances = {r["entity_id"]: r["cosine_distance"] for r in dense}
-            lexical_ids = {r["entity_id"] for r in lexical}
-            chosen = [
-                eid for eid in scores if eid in lexical_ids or dense_distances.get(eid, 1) <= 0.36
-            ]
-            chosen.sort(key=lambda eid: (-scores[eid], eid not in exact, str(eid)))
-            results = []
-            used_tokens = 0
-            for eid in chosen[: request.limit]:
-                check()
-                evidence = []
-                for doc in evidence_docs[eid][:2]:
-                    # UTF-8 bytes is a conservative token upper bound when no tokenizer is loaded.
-                    payload = doc["text"] + json.dumps(doc["manifest"], ensure_ascii=False)
-                    try:
-                        tokens = (
-                            (
-                                self.encoder.count_checked(payload, check)
-                                if isinstance(self.encoder, QueryEncoder)
-                                else self.encoder.token_count(payload)
+                with self.telemetry.span("retrieval.vector"):
+                    dense = list(
+                        db.execute(
+                            text(
+                                sql
+                                + """, scored AS (
+                        SELECT e.*,v.vector <=> CAST(:vector AS vector) AS cosine_distance
+                        FROM eligible e JOIN document_embeddings v ON v.document_id=e.doc_id
+                          AND v.content_hash=e.content_hash AND v.profile_id=:profile
+                    ), ranked AS (SELECT *,row_number() OVER (
+                        PARTITION BY entity_id ORDER BY cosine_distance,doc_id) AS rn FROM scored)
+                    SELECT * FROM ranked WHERE rn=1 ORDER BY cosine_distance,entity_id LIMIT 50
+                    """
+                            ),
+                            dense_params,
+                        ).mappings()
+                    )
+            with self.telemetry.span("retrieval.fusion"):
+                # Chunk ranks never accumulate into multiple votes for a single entity.
+                scores: dict[uuid.UUID, float] = {}
+                rows: dict[uuid.UUID, Any] = {}
+                evidence_docs: dict[uuid.UUID, list[Any]] = {}
+                exact: set[uuid.UUID] = set()
+                for branch in (lexical, dense):
+                    check()
+                    for rank, row in enumerate(branch, 1):
+                        eid = row["entity_id"]
+                        scores[eid] = scores.get(eid, 0) + 1 / (60 + rank)
+                        rows[eid] = row
+                        if row.get("exact"):
+                            exact.add(eid)
+                        evidence_docs.setdefault(eid, [])
+                        if all(d["doc_id"] != row["doc_id"] for d in evidence_docs[eid]):
+                            evidence_docs[eid].append(row)
+                # Dense-only tails use the floor calibrated on tuning queries.
+                dense_distances = {r["entity_id"]: r["cosine_distance"] for r in dense}
+                lexical_ids = {r["entity_id"] for r in lexical}
+                chosen = [
+                    eid
+                    for eid in scores
+                    if eid in lexical_ids or dense_distances.get(eid, 1) <= 0.36
+                ]
+                chosen.sort(key=lambda eid: (-scores[eid], eid not in exact, str(eid)))
+            with self.telemetry.span("retrieval.evidence"):
+                results = []
+                used_tokens = 0
+                for eid in chosen[: request.limit]:
+                    check()
+                    evidence = []
+                    for doc in evidence_docs[eid][:2]:
+                        # UTF-8 bytes conservatively bound tokens without a tokenizer.
+                        payload = doc["text"] + json.dumps(doc["manifest"], ensure_ascii=False)
+                        try:
+                            tokens = (
+                                (
+                                    self.encoder.count_checked(payload, check)
+                                    if isinstance(self.encoder, QueryEncoder)
+                                    else self.encoder.token_count(payload)
+                                )
+                                if self.encoder
+                                else len(payload.encode())
                             )
-                            if self.encoder
-                            else len(payload.encode())
+                        except ExecutionTimeout:
+                            raise
+                        except Exception:
+                            tokens = len(payload.encode())
+                        if used_tokens + tokens > 6000:
+                            continue
+                        evidence.append(
+                            Evidence(
+                                document_id=doc["doc_id"],
+                                text=doc["text"],
+                                citations=doc["manifest"],
+                            )
                         )
-                    except ExecutionTimeout:
-                        raise
-                    except Exception:
-                        tokens = len(payload.encode())
-                    if used_tokens + tokens > 6000:
+                        used_tokens += tokens
+                    if not evidence:
                         continue
-                    evidence.append(
-                        Evidence(
-                            document_id=doc["doc_id"], text=doc["text"], citations=doc["manifest"]
+                    row = rows[eid]
+                    results.append(
+                        SearchHit(
+                            id=eid,
+                            wikidata_id=row["wikidata_id"],
+                            name=row["name"],
+                            category=row["category"],
+                            latitude=row["latitude"],
+                            longitude=row["longitude"],
+                            country_code=row["country_code"],
+                            coverage=row["coverage"],
+                            score=scores[eid],
+                            distance_km=row["distance_km"],
+                            evidence=evidence,
                         )
                     )
-                    used_tokens += tokens
-                if not evidence:
-                    continue
-                row = rows[eid]
-                results.append(
-                    SearchHit(
-                        id=eid,
-                        wikidata_id=row["wikidata_id"],
-                        name=row["name"],
-                        category=row["category"],
-                        latitude=row["latitude"],
-                        longitude=row["longitude"],
-                        country_code=row["country_code"],
-                        coverage=row["coverage"],
-                        score=scores[eid],
-                        distance_km=row["distance_km"],
-                        evidence=evidence,
-                    )
-                )
         mode = "lexical_only" if vector is None else strategy
         check()
         if not results:

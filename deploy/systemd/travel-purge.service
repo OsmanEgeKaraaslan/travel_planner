@@ -1,0 +1,12 @@
+[Unit]
+Description=Erase content of ended Cultural Travel sessions
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/srv/travel
+UMask=0077
+ExecStart=/srv/travel/deploy/purge.sh
+TimeoutStartSec=300
+NoNewPrivileges=true

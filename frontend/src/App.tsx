@@ -8,6 +8,7 @@ import {
   useState,
 } from "react";
 import type { FormEvent } from "react";
+import { TurnstileCheck } from "./TurnstileCheck";
 import { api, ApiError, errorMessage, uuid } from "./api";
 import {
   demo,
@@ -43,6 +44,7 @@ import { PlanForm } from "./PlanForm";
 import { Timeline } from "./Timeline";
 import { DiffView } from "./DiffView";
 import { MutationReviewPanel } from "./MutationReviewPanel";
+import { DeleteData } from "./DeleteData";
 const TravelMap = lazy(() =>
   import("./Map").then((module) => ({ default: module.TravelMap })),
 );
@@ -116,6 +118,8 @@ export default function App() {
   const [run, setRun] = useState<Run | null>(null);
   const [progress, setProgress] = useState("");
   const [live, setLive] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const [challenge, setChallenge] = useState(0);
   const [retryTurn, setRetryTurn] = useState(false);
   const [reconnect, setReconnect] = useState(0);
   const generation = useRef(0);
@@ -131,6 +135,7 @@ export default function App() {
   const canPlan = !!city && !!caps?.planning && !offline;
   const canLive =
     !!caps?.live_ai &&
+    !!caps?.turnstile?.site_key &&
     !!quota?.live_enabled &&
     quota.live_turns_used < quota.live_turn_limit;
 
@@ -522,11 +527,14 @@ export default function App() {
                   },
           },
         };
+      if (pending.current.body.mode === "live" && !turnstileToken)
+        throw new ApiError(403, "TURNSTILE_REQUIRED");
       const submittedText = pending.current.body.message;
       const result = await api.submit(
         conversation.current,
         pending.current.body,
         pending.current.key,
+        turnstileToken,
       );
       pending.current = null;
       setRetryTurn(false);
@@ -540,6 +548,8 @@ export default function App() {
       setError(errorMessage(e));
       setRetryTurn(!!pending.current);
     } finally {
+      setTurnstileToken("");
+      setChallenge((value) => value + 1);
       setOpBusy(false);
     }
   }
@@ -880,7 +890,10 @@ export default function App() {
               <div className="retry-actions">
                 <button
                   className="secondary small"
-                  disabled={busy}
+                  disabled={
+                    busy ||
+                    (pending.current?.body.mode === "live" && !turnstileToken)
+                  }
                   onClick={() => void send(undefined, true)}
                 >
                   Retry the same request
@@ -910,6 +923,13 @@ export default function App() {
                 Review pending change
               </button>
             )}
+            {!demoMode && live && caps?.turnstile?.site_key && (
+              <TurnstileCheck
+                key={challenge}
+                siteKey={caps.turnstile.site_key}
+                onToken={setTurnstileToken}
+              />
+            )}
             <form className="chat-input" onSubmit={(e) => void send(e)}>
               <label className="sr-only" htmlFor="interest">
                 Your cultural interests
@@ -930,7 +950,12 @@ export default function App() {
               <button
                 className="send-button"
                 aria-label="Search interests"
-                disabled={busy || !query.trim() || retryTurn}
+                disabled={
+                  busy ||
+                  !query.trim() ||
+                  retryTurn ||
+                  (live && !turnstileToken)
+                }
               >
                 <Icon name="arrow" />
               </button>
@@ -946,11 +971,14 @@ export default function App() {
                   type="checkbox"
                   checked={live}
                   disabled={!canLive && !live}
-                  onChange={(e) => setLive(e.target.checked)}
+                  onChange={(e) => {
+                    setTurnstileToken("");
+                    setLive(e.target.checked);
+                  }}
                 />
                 <span>
                   {caps?.live_ai
-                    ? `Use live AI · ${quota ? Math.max(0, quota.live_turn_limit - quota.live_turns_used) : "…"} turns left`
+                    ? `Use live AI${caps.llm_provider ? " · " + (caps.llm_provider === "gemini" ? "Gemini 2.5 Flash" : "Mistral Small") : ""} · ${quota ? Math.max(0, quota.live_turn_limit - quota.live_turns_used) : "…"} turns left`
                     : "Live AI is not connected"}
                 </span>
               </label>
@@ -1362,6 +1390,12 @@ export default function App() {
       <footer className="app-footer">
         <span>fieldtrip · Travel with context.</span>
         <span>Sources before certainty. No bookings or payments.</span>
+        <nav className="legal-links" aria-label="Legal">
+          <a href="/privacy.html">Privacy</a>
+          <a href="/terms.html">Terms</a>
+          <a href="/credits.html">Credits</a>
+          {!demoMode && <DeleteData />}
+        </nav>
       </footer>
       {drawer && (
         <Drawer

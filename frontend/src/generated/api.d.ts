@@ -1066,6 +1066,29 @@ export interface components {
              */
             created_at: string;
         };
+        /** ModelUsageSummary */
+        ModelUsageSummary: {
+            /** Reported Input Tokens */
+            reported_input_tokens: number;
+            /** Reported Output Tokens */
+            reported_output_tokens: number;
+            /** Reported Calls */
+            reported_calls: number;
+            /** Unknown Calls */
+            unknown_calls: number;
+            /** Invalid Calls */
+            invalid_calls: number;
+            /** Http Attempted Calls */
+            http_attempted_calls: number;
+            /** Dispatch Recorded Calls */
+            dispatch_recorded_calls: number;
+            /** Attempted Input Upper Bound */
+            attempted_input_upper_bound: number;
+            /** Attempted Output Upper Bound */
+            attempted_output_upper_bound: number;
+            /** Complete */
+            complete: boolean;
+        };
         /**
          * MutationIntent
          * @description Exact client-requested persistent operation; never inferred from source/model prose.
@@ -1303,6 +1326,7 @@ export interface components {
             counters?: components["schemas"]["Counters"] | null;
             /** Review Ids */
             review_ids?: string[];
+            model_usage?: components["schemas"]["ModelUsageSummary"] | null;
         };
         /** RunView */
         RunView: {
@@ -2072,6 +2096,7 @@ export interface operations {
             query?: never;
             header: {
                 "Idempotency-Key": string;
+                "X-Turnstile-Token"?: string | null;
             };
             path: {
                 conversation_id: string;

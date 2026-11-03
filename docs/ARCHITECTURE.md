@@ -1,5 +1,11 @@
 # Architecture
 
+Gemini 2.5 Flash is an additional server-selected native REST adapter behind the existing metered gateway; Mistral stays the default and no automatic paid fallback exists. See [Gemini](GEMINI.md). All live keys remain placeholders and limits are unchanged.
+
+Turnstile is now mandatory for every new live AI admission, before reservation/dispatch. Local search/planning/demo remain independent. See [Turnstile](TURNSTILE.md). Keys remain placeholders and live execution remains off.
+
+Audit Batch 4 adds an isolated local OpenTelemetry SDK/JSON exporter, request/run trace propagation, metadata-only stage spans, separate reported/bounded token accounting, and a process-local LRU/TTL query-embedding cache. Search results and mutations are never cached; PostgreSQL revalidates every filter/right check. Schema remains `0006_execution`; the additive owned run `model_usage` field is described by the saved Batch 4 API contract. [Batch 4](BATCH_4.md) records tests, local operation and best-effort telemetry limits. Stop before Batch 5; earlier boundaries below are historical.
+
 Audit Batch 3 adds offline enforced retrieval quality gates, expanded frozen evaluation data, independent filter/evidence audits, parent-prefixed contextual chunks and assertion-scoped citation manifests. No database migration or public API change is required; schema remains `0006_execution`. [Batch 3](BATCH_3.md) records measured results and limitations. Stop before Batch 4. Earlier batch boundaries below are historical.
 
 Audit Batch 2 adds exact initiating-request mutation scopes, durable canonical action keys and owned frozen mutation reviews. An out-of-scope saved-trip write stops the graph and settles its reservation; approval is a separate authenticated local transaction, never a model/provider resume. Review decisions bind owner, action hash, snapshot/diff, base revision and expiry, with cancellation serialized at the write boundary. Current local schema is `0006_execution`. See [Batch 2](BATCH_2.md) for tests and cooperative-deadline limits. Stop before Batch 3.
