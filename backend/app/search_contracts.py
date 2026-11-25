@@ -17,6 +17,13 @@ Category = Literal[
     "archaeological_site",
     "historic_building",
     "neighborhood",
+    "bridge",
+    "palace",
+    "square",
+    "market",
+    "tower",
+    "garden",
+    "tourist_attraction",
 ]
 
 
@@ -80,8 +87,8 @@ class SearchRequest(Contract):
 
 class PlaceSearch(SearchRequest):
     destination_id: uuid.UUID | None = None
-    categories: list[Category] = Field(default_factory=list, max_length=8)
-    exclude_categories: list[Category] = Field(default_factory=list, max_length=8)
+    categories: list[Category] = Field(default_factory=list, max_length=15)
+    exclude_categories: list[Category] = Field(default_factory=list, max_length=15)
 
 
 class DestinationSearch(SearchRequest):

@@ -47,7 +47,7 @@ def db(database: tuple[Engine, sessionmaker[Session]]) -> sessionmaker[Session]:
                 "graph_checkpoints.checkpoint_writes"
             )
         )
-        connection.execute(text("UPDATE alembic_version SET version_num='0006_execution'"))
+        connection.execute(text("UPDATE alembic_version SET version_num='0007_catalogue'"))
         names = connection.scalars(
             text(
                 "SELECT tablename FROM pg_tables WHERE schemaname='public' "

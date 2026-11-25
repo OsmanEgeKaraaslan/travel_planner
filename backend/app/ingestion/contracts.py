@@ -18,7 +18,18 @@ CATEGORIES = {
     "archaeological_site": "Q839954",
     "historic_building": "Q41176",
     "neighborhood": "Q123705",
+    "bridge": "Q12280",
+    "palace": "Q16560",
+    "square": "Q174782",
+    "market": "Q132510",
+    "tower": "Q12518",
+    "garden": "Q1107656",
+    "tourist_attraction": "Q570116",
 }
+# Broad classes use one subclass step so public WDQS stays bounded.
+SHALLOW_CATEGORIES = frozenset(
+    {"historic_building", "neighborhood", "square", "market", "garden", "tourist_attraction"}
+)
 
 
 def digest(value: object) -> str:
@@ -61,6 +72,10 @@ class Candidate(BaseModel):
     timezone: str = "Etc/UTC"
     sources: list[SourceData]
     tags: list[dict[str, str]] = Field(default_factory=list)
+    # Wikidata sitelink count: how many Wikimedia projects describe the entity.
+    popularity: int = Field(default=0, ge=0, le=10000)
+    image_file: str | None = Field(default=None, max_length=255)
+    image: dict[str, str] | None = None
 
     @field_validator("qid")
     @classmethod

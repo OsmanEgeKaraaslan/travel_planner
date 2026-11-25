@@ -12,11 +12,22 @@ from urllib.parse import quote, urlsplit
 
 import httpx
 
-from app.ingestion.contracts import QID, Deferred, IngestionConfig, SourceFailure
+from app.ingestion.contracts import (
+    QID,
+    SHALLOW_CATEGORIES,
+    Deferred,
+    IngestionConfig,
+    SourceFailure,
+)
 
 WD_API = "https://www.wikidata.org/w/api.php"
 WP_API = "https://en.wikipedia.org/w/api.php"
 QUERY_API = "https://query.wikidata.org/sparql"
+COMMONS_API = "https://commons.wikimedia.org/w/api.php"
+# Commons serves thumbnails from either host (thumb.* observed live, Nov 2026).
+COMMONS_IMAGE_HOSTS = frozenset({"upload.wikimedia.org", "thumb.wikimedia.org"})
+DISCOVERY_PAGE_SIZE = 150
+DISCOVERY_PAGES = 4
 CC0 = "https://creativecommons.org/publicdomain/zero/1.0/"
 CCBYSA = "https://creativecommons.org/licenses/by-sa/4.0/"
 
@@ -69,7 +80,7 @@ class Wikimedia:
         self.client.close()
 
     def get(self, endpoint: str, params: dict[str, Any]) -> dict[str, Any]:
-        if endpoint not in {WD_API, WP_API, QUERY_API}:
+        if endpoint not in {WD_API, WP_API, QUERY_API, COMMONS_API}:
             raise SourceFailure("Endpoint is not approved")
         for attempt in range(3):
             remaining = self.config.max_seconds - (time.monotonic() - self.started)
@@ -89,7 +100,7 @@ class Wikimedia:
                             f"Wikimedia access denied (HTTP {response.status_code}); "
                             "stop and review robot policy, operator contact and authentication"
                         )
-                    if response.status_code in {429, 503}:
+                    if response.status_code in {429, 502, 503, 504}:
                         reason = f"HTTP {response.status_code}"
                         wait = retry_delay(response.headers.get("Retry-After"), 2)
                         data: dict[str, Any] = {}
@@ -143,24 +154,49 @@ class Wikimedia:
         root = self.config.categories[category]
         heritage = "?item wdt:P1435 ?designation ." if category == "historic_building" else ""
         # Broad building/area hierarchies are deliberately shallow to keep public WDQS bounded.
-        path = (
-            "wdt:P31/wdt:P279?"
-            if category in {"historic_building", "neighborhood"}
-            else "wdt:P31/wdt:P279*"
-        )
-        cursor = f"FILTER(?ordinal > {int(after[1:])})" if after else ""
-        query = f"""SELECT DISTINCT ?item WHERE {{
+        path = "wdt:P31/wdt:P279?" if category in SHALLOW_CATEGORIES else "wdt:P31/wdt:P279*"
+        if after:
+            raise ValueError("Discovery pages internally; external cursors are not accepted")
+        # Ranking by popularity inside WDQS times out for deep classes (verified on the
+        # public endpoint), so fetch cheap ordinal-ordered pages with each item's sitelink
+        # count and rank locally. Later-page failures keep the pages already read.
+        pool: dict[str, int] = {}
+        ordinal, truncated = 0, False
+        for page in range(DISCOVERY_PAGES):
+            cursor = f"FILTER(?ordinal > {ordinal})" if ordinal else ""
+            query = f"""SELECT DISTINCT ?item ?ordinal ?links WHERE {{
  SERVICE wikibase:box {{ ?item wdt:P625 ?coord .
  bd:serviceParam wikibase:cornerSouthWest "Point({west} {south})"^^geo:wktLiteral ;
  wikibase:cornerNorthEast "Point({east} {north})"^^geo:wktLiteral . }}
  {heritage} FILTER EXISTS {{ ?item {path} wd:{root} . }}
  BIND(xsd:integer(STRAFTER(STR(?item), "/Q")) AS ?ordinal) {cursor}
- }} ORDER BY ?ordinal ?item LIMIT {self.config.per_category + 1}"""
-        rows = self.get(QUERY_API, {"query": query, "format": "json"})["results"]["bindings"]
-        ids = [row["item"]["value"].rsplit("/", 1)[-1] for row in rows]
-        if any(not QID.fullmatch(qid) for qid in ids):
-            raise SourceFailure("Discovery returned invalid entity identity")
-        return ids[: self.config.per_category], len(ids) > self.config.per_category
+ OPTIONAL {{ ?item wikibase:sitelinks ?links . }}
+ }} ORDER BY ?ordinal ?item LIMIT {DISCOVERY_PAGE_SIZE}"""
+            try:
+                rows = self.get(QUERY_API, {"query": query, "format": "json"})["results"][
+                    "bindings"
+                ]
+            except (SourceFailure, Deferred):
+                if page == 0:
+                    raise
+                truncated = True
+                break
+            for row in rows:
+                qid = row["item"]["value"].rsplit("/", 1)[-1]
+                if not QID.fullmatch(qid):
+                    raise SourceFailure("Discovery returned invalid entity identity")
+                links = row.get("links", {}).get("value", "0")
+                pool[qid] = max(pool.get(qid, 0), int(links) if str(links).isdigit() else 0)
+            if len(rows) < DISCOVERY_PAGE_SIZE:
+                break
+            ordinal = int(rows[-1]["ordinal"]["value"])
+        else:
+            truncated = True
+        # Most-described places first, so the per-category bound keeps well-known places.
+        ranked = sorted(pool, key=lambda qid: (-pool[qid], int(qid[1:])))
+        return ranked[: self.config.per_category], truncated or len(
+            ranked
+        ) > self.config.per_category
 
     def discover_destinations(self) -> list[str]:
         query = f"""SELECT ?item (MAX(?population) AS ?pop) WHERE {{
@@ -201,6 +237,36 @@ class Wikimedia:
             if "en" in entity.get("labels", {}):
                 self.labels[qid] = entity["labels"]["en"]["value"]
         return entities
+
+    def commons_images(self, files: list[str]) -> dict[str, dict[str, str]]:
+        """Thumbnail and attribution for Commons files; files without a licence are dropped."""
+        files = [f for f in dict.fromkeys(files) if f and len(f) <= 240 and "|" not in f]
+        result: dict[str, dict[str, str]] = {}
+        for start in range(0, len(files), 50):
+            batch = files[start : start + 50]
+            data = self.get(
+                COMMONS_API,
+                {
+                    "action": "query",
+                    "titles": "|".join("File:" + name for name in batch),
+                    "prop": "imageinfo",
+                    "iiprop": "url|extmetadata",
+                    "iiurlwidth": 640,
+                    "format": "json",
+                    "maxlag": self.config.maxlag,
+                },
+            )
+            query = data.get("query", {})
+            renamed = {row["to"]: row["from"] for row in query.get("normalized", [])}
+            for page in query.get("pages", {}).values():
+                title = renamed.get(page.get("title", ""), page.get("title", ""))
+                name = title.removeprefix("File:")
+                info = (page.get("imageinfo") or [{}])[0]
+                meta = info.get("extmetadata", {})
+                image = commons_attribution(name, info, meta)
+                if image:
+                    result[name] = image
+        return result
 
     def resolve_labels(self, entities: dict[str, Any]) -> None:
         refs = set()
@@ -262,6 +328,38 @@ class Wikimedia:
             if target in pages:
                 result[title] = pages[target]
         return result
+
+
+def plain(value: Any, limit: int = 200) -> str:
+    """Commons metadata is HTML; keep visible text only."""
+    text = re.sub(r"<[^>]+>", " ", str(value or ""))
+    return " ".join(text.split())[:limit]
+
+
+def commons_attribution(
+    name: str, info: dict[str, Any], meta: dict[str, Any]
+) -> dict[str, str] | None:
+    thumb = str(info.get("thumburl") or "")
+    page = str(info.get("descriptionurl") or "")
+    licence = plain(meta.get("LicenseShortName", {}).get("value"), 80)
+    licence_url = str(meta.get("LicenseUrl", {}).get("value") or "")
+    author = plain(meta.get("Artist", {}).get("value"))
+    public_domain = licence.casefold().startswith(("public domain", "pd", "cc0"))
+    host = urlsplit(thumb).hostname
+    if not thumb.startswith("https://") or host not in COMMONS_IMAGE_HOSTS:
+        return None
+    if not page.startswith("https://commons.wikimedia.org/") or not licence:
+        return None
+    if not public_domain and (not author or not licence_url.startswith(("https://", "http://"))):
+        return None  # Attribution-required files need a creator and a licence link.
+    return {
+        "file": name,
+        "thumb_url": thumb,
+        "page_url": page,
+        "author": author or "Unknown author (public domain)",
+        "licence": licence,
+        "licence_url": licence_url.replace("http://", "https://", 1),
+    }
 
 
 def statement_values(entity: dict[str, Any], prop: str) -> list[Any]:

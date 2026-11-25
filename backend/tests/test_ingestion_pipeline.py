@@ -264,3 +264,37 @@ def test_advisory_lock_prevents_overlapping_jobs(db, pipeline):
                 pipeline.execute()
         finally:
             connection.execute(text("SELECT pg_advisory_unlock(4284042026)"))
+
+
+def test_places_keep_popularity_and_attributed_image_with_source_claims(db, pipeline):
+    pipeline.execute(force_refresh=True)
+    with db() as session:
+        place = session.scalar(select(Place))
+        assert place.popularity == 1  # one sitelink in the synthetic entity
+        assert place.image["author"] == "Synthetic Author"
+        assert place.image["thumb_url"].startswith("https://upload.wikimedia.org/")
+        source = session.scalar(
+            select(SourceRecord).where(
+                SourceRecord.provider == "wikidata", SourceRecord.place_id == place.id
+            )
+        )
+        claims = {
+            a.key: (a.value, a.pointer)
+            for a in session.scalars(
+                select(SourceAssertion).where(SourceAssertion.source_id == source.id)
+            )
+        }
+        assert claims["sitelinks"] == (1, "sitelinks/count")
+        assert claims["image"] == ("Synthetic fixture photo.jpg", "claims/P18")
+
+
+def test_image_without_complete_attribution_is_not_stored(db, pipeline):
+    pipeline.source.commons_images = lambda files: {}
+    pipeline.execute(force_refresh=True)
+    with db() as session:
+        assert session.scalar(select(Place)).image is None
+        # Stored as SQL NULL, not a JSON null that would count as "has an image".
+        assert (
+            session.scalar(select(func.count()).select_from(Place).where(Place.image.is_(None)))
+            == 1
+        )

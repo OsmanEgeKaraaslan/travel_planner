@@ -9,12 +9,14 @@ from sqlalchemy import (
     Float,
     ForeignKey,
     Index,
+    Integer,
     String,
     Text,
     UniqueConstraint,
     func,
     text,
 )
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
@@ -82,7 +84,12 @@ class Place(Identity, Base):
     longitude: Mapped[float | None] = mapped_column(Float)
     status: Mapped[str] = mapped_column(String(16), default="quarantined")
     merged_into_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("places.id"))
+    # Wikidata sitelink count (how widely the place is described); ranking signal only.
+    popularity: Mapped[int] = mapped_column(Integer, default=0, server_default="0", index=True)
+    # Commons thumbnail with creator/licence; only stored when attribution is complete.
+    image: Mapped[dict[str, str] | None] = mapped_column(JSONB(none_as_null=True), nullable=True)
     __table_args__ = (
+        CheckConstraint("popularity BETWEEN 0 AND 10000", name="place_popularity"),
         CheckConstraint("latitude BETWEEN -90 AND 90", name="place_latitude"),
         CheckConstraint("longitude BETWEEN -180 AND 180", name="place_longitude"),
         CheckConstraint("(latitude IS NULL) = (longitude IS NULL)", name="coordinate_pair"),

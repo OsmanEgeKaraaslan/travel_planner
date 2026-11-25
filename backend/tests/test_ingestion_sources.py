@@ -122,8 +122,9 @@ def test_discovery_is_distinct_bounded_and_fixed_scope():
     def handler(request):
         query = request.url.params["query"]
         assert "SELECT DISTINCT" in query
-        assert "LIMIT 61" in query
+        assert "LIMIT 150" in query
         assert "P1435" in query
+        assert "wikibase:sitelinks" in query  # popularity read alongside each page
         return httpx.Response(200, json={"results": {"bindings": []}})
 
     source = reader(handler)
@@ -191,3 +192,88 @@ def test_country_continent_does_not_establish_city_continent():
     outside = entity("Q900010", "Synthetic city outside Europe")
     with pytest.raises(ValueError, match="European-continent"):
         normalize(outside, "destination", "city", {}, None)
+
+
+def test_commons_attribution_requires_creator_licence_and_wikimedia_hosts():
+    from app.ingestion.sources import commons_attribution
+
+    info = {
+        "thumburl": "https://upload.wikimedia.org/a/640px-x.jpg",
+        "descriptionurl": "https://commons.wikimedia.org/wiki/File:X.jpg",
+    }
+    meta = {
+        "Artist": {"value": '<a href="https://example.invalid">Jane <b>Doe</b></a>'},
+        "LicenseShortName": {"value": "CC BY-SA 4.0"},
+        "LicenseUrl": {"value": "http://creativecommons.org/licenses/by-sa/4.0"},
+    }
+    image = commons_attribution("X.jpg", info, meta)
+    assert image["author"] == "Jane Doe"  # HTML stripped, text kept
+    assert image["licence_url"].startswith("https://")
+    assert commons_attribution("X.jpg", info, {**meta, "Artist": {"value": ""}}) is None
+    assert commons_attribution("X.jpg", info, {**meta, "LicenseShortName": {}}) is None
+    thumb_host = {**info, "thumburl": "https://thumb.wikimedia.org/wikipedia/commons/t.jpg"}
+    assert commons_attribution("X.jpg", thumb_host, meta) is not None
+    elsewhere = {**info, "thumburl": "https://example.invalid/x.jpg"}
+    assert commons_attribution("X.jpg", elsewhere, meta) is None
+    public = {"LicenseShortName": {"value": "Public domain"}}
+    assert commons_attribution("X.jpg", info, public)["author"].startswith("Unknown author")
+
+
+def test_commons_metadata_maps_normalized_titles():
+    def handler(request):
+        assert request.url.host == "commons.wikimedia.org"
+        assert request.url.params["titles"] == "File:Some_photo.jpg"
+        return httpx.Response(
+            200,
+            json={
+                "query": {
+                    "normalized": [{"from": "File:Some_photo.jpg", "to": "File:Some photo.jpg"}],
+                    "pages": {
+                        "1": {
+                            "title": "File:Some photo.jpg",
+                            "imageinfo": [
+                                {
+                                    "thumburl": "https://upload.wikimedia.org/t.jpg",
+                                    "descriptionurl": "https://commons.wikimedia.org/wiki/File:S",
+                                    "extmetadata": {
+                                        "Artist": {"value": "A. Person"},
+                                        "LicenseShortName": {"value": "CC BY 4.0"},
+                                        "LicenseUrl": {
+                                            "value": "https://creativecommons.org/licenses/by/4.0"
+                                        },
+                                    },
+                                }
+                            ],
+                        }
+                    },
+                }
+            },
+        )
+
+    images = reader(handler).commons_images(["Some_photo.jpg", "bad|name.jpg"])
+    assert list(images) == ["Some_photo.jpg"] and images["Some_photo.jpg"]["author"] == "A. Person"
+
+
+def test_discovery_ranks_pages_by_sitelinks_and_keeps_pages_after_a_failure():
+    calls = []
+
+    def row(qid, links):
+        return {
+            "item": {"value": f"http://www.wikidata.org/entity/{qid}"},
+            "ordinal": {"value": qid[1:]},
+            "links": {"value": str(links)},
+        }
+
+    def handler(request):
+        calls.append(request.url.params["query"])
+        if len(calls) == 1:
+            rows = [row(f"Q{100 + i}", i % 7) for i in range(150)]
+            rows[10] = row("Q110", 90)  # a well-known place in the middle of the page
+            return httpx.Response(200, json={"results": {"bindings": rows}})
+        return httpx.Response(502, text="Bad gateway")
+
+    source = reader(handler)
+    ids, truncated = source.discover_places("museum")
+    assert ids[0] == "Q110" and len(ids) == source.config.per_category
+    assert truncated is True
+    assert "FILTER(?ordinal > 249)" in calls[1]

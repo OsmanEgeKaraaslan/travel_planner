@@ -36,7 +36,7 @@ from app.search_limits import SearchAdmission
 from app.telemetry import Telemetry
 
 log = logging.getLogger(__name__)
-SCHEMA_REVISION = "0006_execution"
+SCHEMA_REVISION = "0007_catalogue"
 
 
 class DraftInput(BaseModel):

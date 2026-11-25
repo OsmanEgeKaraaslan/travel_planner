@@ -236,6 +236,13 @@ class Pipeline:
                 if self.config.wikipedia:
                     for start in range(0, len(titles), 20):
                         pages.update(self.source.wikipedia_pages(titles[start : start + 20]))
+                files = [
+                    value
+                    for entity in entities.values()
+                    for value in statement_values(entity, "P18")[:1]
+                    if isinstance(value, str)
+                ]
+                images = self.source.commons_images(files) if files else {}
                 for task in batch:
                     qid = task["qid"]
                     if qid not in entities:
@@ -254,6 +261,8 @@ class Pipeline:
                                 pages.get(title),
                                 country_codes=country_codes,
                             )
+                            if candidate.image_file:
+                                candidate.image = images.get(candidate.image_file)
                             outcome = self.publish(candidate)
                             cp[outcome] += 1
                         except (ValueError, KeyError) as exc:
@@ -338,6 +347,7 @@ class Pipeline:
                 "template": self.config.template_version,
                 "sources": [src.model_dump(mode="json") for src in candidate.sources],
                 "tags": candidate.tags,
+                "image": candidate.image,
             }
         )
         # Encoding happens outside a transaction. If it fails no source/document state changes.
@@ -471,6 +481,9 @@ class Pipeline:
                 candidate.longitude,
             )
             owner.status = "active"
+            if isinstance(owner, Place):
+                owner.popularity = candidate.popularity
+                owner.image = candidate.image
             owner_fields = (
                 {"place_id": owner.id} if isinstance(owner, Place) else {"destination_id": owner.id}
             )

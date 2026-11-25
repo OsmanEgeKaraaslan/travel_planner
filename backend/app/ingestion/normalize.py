@@ -99,6 +99,14 @@ def normalize(
     if aliases:
         claims["aliases"] = aliases
         pointers["aliases"] = "aliases/en"
+    popularity = min(len(entity.get("sitelinks", {})), 10000)
+    claims["sitelinks"] = popularity
+    pointers["sitelinks"] = "sitelinks/count"
+    images = [v for v in statement_values(entity, "P18") if isinstance(v, str)]
+    image_file = images[0][:255] if images else None
+    if image_file:
+        claims["image"] = image_file
+        pointers["image"] = "claims/P18"
     tags = []
     for prop, tag_kind in {"P31": "type", **PROPERTIES}.items():
         for ref in entity_ids(entity, prop):
@@ -216,6 +224,8 @@ def normalize(
         timezone="Europe/London" if qid == "Q84" or kind == "place" else "Etc/UTC",
         sources=sources,
         tags=tags,
+        popularity=popularity,
+        image_file=image_file,
     )
 
 

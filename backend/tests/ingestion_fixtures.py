@@ -33,6 +33,7 @@ def entity(qid="Q900001", name="Synthetic Museum", title="Synthetic Museum"):
             "P571": [claim({"time": "+1800-00-00T00:00:00Z", "precision": 9})],
             "P17": [claim({"id": "Q145"})],
             "P856": [claim("https://example.invalid/synthetic-museum")],
+            "P18": [claim("Synthetic fixture photo.jpg")],
             # Volatile facts are intentionally not selected into knowledge templates.
             "P3025": [claim("opening hours: 24/7")],
         },
@@ -95,6 +96,20 @@ class FixtureSource(Wikimedia):
 
     def resolve_labels(self, entities):
         pass
+
+    def commons_images(self, files):
+        return {
+            name: {
+                "file": name,
+                "thumb_url": "https://upload.wikimedia.org/synthetic/640px-fixture.jpg",
+                "page_url": "https://commons.wikimedia.org/wiki/File:Synthetic_fixture_photo.jpg",
+                "author": "Synthetic Author",
+                "licence": "CC BY-SA 4.0",
+                "licence_url": "https://creativecommons.org/licenses/by-sa/4.0",
+            }
+            for name in files
+            if name == "Synthetic fixture photo.jpg"
+        }
 
     def wikipedia_pages(self, titles):
         return {title: deepcopy(self.pages[title]) for title in titles if title in self.pages}
