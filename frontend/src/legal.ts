@@ -66,6 +66,7 @@ function privacy(): Section[] {
       heading: "Who else receives data",
       paragraphs: [
         "Map tiles are loaded from the OpenStreetMap Foundation tile servers, which receive your IP address and the map area requested.",
+        "Place photos are loaded from Wikimedia Commons (upload.wikimedia.org and thumb.wikimedia.org), which receive your IP address and the image requested.",
         "A separate backup storage provider holds copies of our database backups. They are encrypted on our server before upload, and the provider does not have the key.",
         "Only when live AI features are switched on (they are off unless the capabilities shown in the app say otherwise):",
       ],

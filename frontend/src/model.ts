@@ -116,7 +116,11 @@ export function softStop(current: Run): boolean {
   );
 }
 
-export type FoodSuggestion = { name: string; cuisine: string | null };
+export type FoodSuggestion = {
+  name: string;
+  cuisine: string | null;
+  tags?: string[];
+};
 export type FoodNearby = { nearPlace: string; suggestions: FoodSuggestion[] };
 
 /** Restaurant suggestions the server fetched next to each day's meal break. */
@@ -127,7 +131,7 @@ export function foodByDate(current: Run): Record<string, FoodNearby> {
     const data = receipt.data as
       | {
           near?: { date?: unknown; near_place?: unknown };
-          suggestions?: { name?: unknown; cuisine?: unknown }[];
+          suggestions?: { name?: unknown; cuisine?: unknown; tags?: unknown }[];
         }
       | null
       | undefined;
@@ -138,6 +142,9 @@ export function foodByDate(current: Run): Record<string, FoodNearby> {
       .map((s) => ({
         name: s.name as string,
         cuisine: typeof s.cuisine === "string" ? s.cuisine : null,
+        tags: Array.isArray(s.tags)
+          ? s.tags.filter((t): t is string => typeof t === "string")
+          : [],
       }));
     if (suggestions.length)
       food[when] = {
@@ -146,4 +153,74 @@ export function foodByDate(current: Run): Record<string, FoodNearby> {
       };
   }
   return food;
+}
+
+export type StopImage = {
+  thumb_url: string;
+  page_url: string;
+  author: string;
+  licence: string;
+  licence_url: string;
+};
+export type StopNote = {
+  why?: string;
+  photoTip?: string | null;
+  reason?: string;
+  image?: StopImage | null;
+};
+export type NeedNote = {
+  need: string;
+  status: "applied" | "partly" | "not_applied" | "not_verifiable";
+  detail: string;
+  note?: string | null;
+};
+export type Story = {
+  overview: string;
+  needs: NeedNote[];
+  stops: Record<string, StopNote>;
+};
+
+const imageOk = (value: unknown): value is StopImage => {
+  const v = value as Partial<StopImage> | null;
+  return (
+    !!v &&
+    typeof v.thumb_url === "string" &&
+    /^https:\/\/(upload|thumb)\.wikimedia\.org\//.test(v.thumb_url) &&
+    typeof v.page_url === "string" &&
+    typeof v.author === "string" &&
+    typeof v.licence === "string"
+  );
+};
+
+/** The explanation, needs coverage and photos a live trip run recorded, if any. */
+export function storyOf(current: Run): Story | null {
+  let story: Story | null = null;
+  const take = () => (story ??= { overview: "", needs: [], stops: {} });
+  for (const receipt of current.result?.results ?? []) {
+    const data = (receipt.data ?? {}) as Record<string, unknown>;
+    if (receipt.tool === "understand_trip" && Array.isArray(data.needs))
+      take().needs = data.needs as NeedNote[];
+    if (receipt.tool === "select_trip" && Array.isArray(data.picks))
+      for (const pick of data.picks as Record<string, unknown>[]) {
+        const id = String(pick.id ?? "");
+        if (!id) continue;
+        const stop = (take().stops[id] ??= {});
+        stop.reason = typeof pick.reason === "string" ? pick.reason : undefined;
+        stop.image = imageOk(pick.image) ? pick.image : null;
+      }
+    if (receipt.tool === "narrate_trip") {
+      const s = take();
+      s.overview = typeof data.overview === "string" ? data.overview : "";
+      if (Array.isArray(data.needs)) s.needs = data.needs as NeedNote[];
+      for (const row of (data.stops ?? []) as Record<string, unknown>[]) {
+        const id = String(row.place_id ?? "");
+        if (!id) continue;
+        const stop = (s.stops[id] ??= {});
+        stop.why = typeof row.why === "string" ? row.why : undefined;
+        stop.photoTip =
+          typeof row.photo_tip === "string" ? row.photo_tip : null;
+      }
+    }
+  }
+  return story;
 }

@@ -35,6 +35,7 @@ it("names every external recipient that the code can contact", () => {
   const text = JSON.stringify(sections("privacy"));
   for (const recipient of [
     "OpenStreetMap",
+    "Wikimedia Commons",
     "Cloudflare",
     "Mistral",
     "Gemini",

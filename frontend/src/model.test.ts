@@ -8,6 +8,7 @@ import {
   money,
   proposalIdOf,
   softStop,
+  storyOf,
   remember,
   safeUrl,
   storageIds,
@@ -146,8 +147,88 @@ describe("foodByDate", () => {
     expect(foodByDate(current)).toEqual({
       "2027-05-03": {
         nearPlace: "Hyde Park",
-        suggestions: [{ name: "Cafe", cuisine: "italian" }],
+        suggestions: [{ name: "Cafe", cuisine: "italian", tags: [] }],
       },
     });
+  });
+});
+
+describe("storyOf", () => {
+  it("joins reasons, narration, needs and only Commons images", () => {
+    const current = {
+      status: "partial",
+      result: {
+        results: [
+          {
+            tool: "understand_trip",
+            data: {
+              needs: [
+                { need: "Paris", status: "not_applied", detail: "London only" },
+              ],
+            },
+          },
+          {
+            tool: "select_trip",
+            data: {
+              picks: [
+                {
+                  id: "a",
+                  reason: "royal history",
+                  image: {
+                    thumb_url: "https://upload.wikimedia.org/a.jpg",
+                    page_url: "https://commons.wikimedia.org/wiki/File:A.jpg",
+                    author: "Jane",
+                    licence: "CC BY-SA 4.0",
+                    licence_url:
+                      "https://creativecommons.org/licenses/by-sa/4.0",
+                  },
+                },
+                {
+                  id: "b",
+                  reason: "x",
+                  image: { thumb_url: "https://evil.example/b.jpg" },
+                },
+              ],
+            },
+          },
+          {
+            tool: "narrate_trip",
+            data: {
+              overview: "A royal day.",
+              stops: [
+                {
+                  place_id: "a",
+                  why: "You love royals.",
+                  photo_tip: "Gate view.",
+                },
+              ],
+              needs: [
+                {
+                  need: "Paris",
+                  status: "not_applied",
+                  detail: "London only",
+                  note: "Plan Paris separately.",
+                },
+              ],
+            },
+          },
+        ],
+      },
+    } as unknown as Run;
+    const story = storyOf(current)!;
+    expect(story.overview).toBe("A royal day.");
+    expect(story.stops.a).toMatchObject({
+      why: "You love royals.",
+      photoTip: "Gate view.",
+    });
+    expect(story.stops.a.image?.author).toBe("Jane");
+    expect(story.stops.b.image).toBeNull();
+    expect(story.needs[0].note).toBe("Plan Paris separately.");
+    expect(
+      storyOf({
+        status: "completed",
+        result: { results: [] },
+      } as unknown as Run),
+    ).toBeNull();
   });
 });

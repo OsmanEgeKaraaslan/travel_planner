@@ -1,5 +1,6 @@
 import type { Day, Item, Snapshot } from "./types";
 import { dayLabel, localTime, money } from "./model";
+import type { StopNote } from "./model";
 import { Icon } from "./Icon";
 export function Timeline({
   snapshot,
@@ -10,6 +11,7 @@ export function Timeline({
   onDetails,
   onEdit,
   editable,
+  notes = {},
 }: {
   snapshot: Snapshot;
   dayIndex: number;
@@ -24,6 +26,7 @@ export function Timeline({
     direction?: number,
   ) => void;
   editable: boolean;
+  notes?: Record<string, StopNote>;
 }) {
   const day = snapshot.days[dayIndex] ?? snapshot.days[0];
   const totals = snapshot.report.totals_by_day?.[day.date];
@@ -151,6 +154,54 @@ export function Timeline({
                         <span className="uncertain-dot">Hours unverified</span>
                       )}
                     </div>
+                    {item.kind === "visit" &&
+                      item.place_id &&
+                      notes[item.place_id] &&
+                      (() => {
+                        const note = notes[item.place_id!];
+                        return (
+                          <div className="stop-story">
+                            {note.image && (
+                              <figure>
+                                <img
+                                  src={note.image.thumb_url}
+                                  alt={item.name}
+                                  loading="lazy"
+                                  referrerPolicy="no-referrer"
+                                />
+                                <figcaption>
+                                  <a
+                                    href={note.image.page_url}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                  >
+                                    {note.image.author}
+                                  </a>{" "}
+                                  ·{" "}
+                                  {note.image.licence_url ? (
+                                    <a
+                                      href={note.image.licence_url}
+                                      target="_blank"
+                                      rel="noreferrer"
+                                    >
+                                      {note.image.licence}
+                                    </a>
+                                  ) : (
+                                    note.image.licence
+                                  )}{" "}
+                                  · Wikimedia Commons
+                                </figcaption>
+                              </figure>
+                            )}
+                            {(note.why || note.reason) && (
+                              <p>{note.why || note.reason}</p>
+                            )}
+                            {note.photoTip && (
+                              <p className="photo-tip">📷 {note.photoTip}</p>
+                            )}
+                          </div>
+                        );
+                      })()}
                     {item.kind === "visit" && (
                       <div className="visit-actions">
                         <button

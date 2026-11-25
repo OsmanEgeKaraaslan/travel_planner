@@ -2247,3 +2247,48 @@ select,
   margin: 0.5rem 0;
   padding-left: 1.2rem;
 }
+
+.trip-story {
+  margin: 0 0 1rem;
+  padding: 1rem;
+  border-left: 3px solid currentColor;
+}
+.trip-story h3 {
+  margin: 0 0 0.25rem;
+  font-size: 1rem;
+}
+.trip-story .needs {
+  margin: 0.5rem 0 0;
+  padding-left: 1.1rem;
+  font-size: 0.85rem;
+}
+.need-status {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  opacity: 0.8;
+}
+.need-not_applied .need-status,
+.need-not_verifiable .need-status {
+  font-weight: 600;
+}
+.stop-story {
+  margin-top: 0.5rem;
+  font-size: 0.9rem;
+}
+.stop-story figure {
+  margin: 0 0 0.5rem;
+}
+.stop-story img {
+  width: 100%;
+  max-width: 320px;
+  border-radius: 0.4rem;
+  display: block;
+}
+.stop-story figcaption {
+  font-size: 0.7rem;
+  opacity: 0.8;
+}
+.photo-tip {
+  font-style: italic;
+}

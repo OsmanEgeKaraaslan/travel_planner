@@ -18,10 +18,11 @@ import {
   foodByDate,
   proposalIdOf,
   softStop,
+  storyOf,
   remember,
   storageIds,
 } from "./model";
-import type { FoodNearby } from "./model";
+import type { FoodNearby, Story } from "./model";
 import type {
   Capabilities,
   Day,
@@ -94,6 +95,7 @@ export default function App() {
   const [proposal, setProposal] = useState<Proposal | null>(null);
   // Restaurant suggestions from the live run that produced the shown proposal.
   const [food, setFood] = useState<Record<string, FoodNearby>>({});
+  const [story, setStory] = useState<Story | null>(null);
   const [demoSnapshot, setDemoSnapshot] = useState<Snapshot | null>(null);
   const [diff, setDiff] = useState<Diff | null>(null);
   const [diffBase, setDiffBase] = useState<Snapshot | null>(null);
@@ -199,6 +201,10 @@ export default function App() {
         errorMessage(new ApiError(code.includes("LIMIT") ? 429 : 503, code)),
       );
     }
+    const told = storyOf(current);
+    const blocked = told?.needs.filter((n) => n.status === "not_applied") ?? [];
+    if (!proposalIdOf(current) && blocked.length)
+      setNotice(blocked.map((n) => `${n.need}: ${n.detail}`).join(" "));
     // Show an itinerary that a live run generated, like a form-built proposal.
     const planned = proposalIdOf(current);
     if (planned)
@@ -207,6 +213,7 @@ export default function App() {
         .then((result) => {
           setProposal(result);
           setFood(foodByDate(current));
+          setStory(storyOf(current));
           setAccepted(false);
           saveKey.current = uuid();
           setView("plan");
@@ -603,6 +610,7 @@ export default function App() {
       const result = await api.propose(body);
       setProposal(result);
       setFood({});
+      setStory(null);
       setAccepted(false);
       saveKey.current = uuid();
       setView("plan");
@@ -1356,8 +1364,39 @@ export default function App() {
                       </button>
                     </div>
                   )}
+                  {proposal && story && (
+                    <section className="trip-story" aria-label="Why this plan">
+                      {story.overview && (
+                        <>
+                          <h3>Why this plan</h3>
+                          <p>{story.overview}</p>
+                        </>
+                      )}
+                      {story.needs.length > 0 && (
+                        <ul className="needs">
+                          {story.needs.map((n) => (
+                            <li key={n.need} className={"need-" + n.status}>
+                              <strong>{n.need}</strong>{" "}
+                              <span className="need-status">
+                                {
+                                  {
+                                    applied: "applied",
+                                    partly: "partly checked",
+                                    not_applied: "not applied",
+                                    not_verifiable: "cannot be checked",
+                                  }[n.status]
+                                }
+                              </span>
+                              <span> — {n.note || n.detail}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </section>
+                  )}
                   <Timeline
                     snapshot={snapshot}
+                    notes={proposal ? (story?.stops ?? {}) : {}}
                     dayIndex={dayIndex}
                     setDay={(index) => {
                       setDayIndex(index);
@@ -1388,6 +1427,9 @@ export default function App() {
                               <li key={s.name}>
                                 {s.name}
                                 {s.cuisine ? ` · ${s.cuisine}` : ""}
+                                {s.tags?.length
+                                  ? ` · tagged ${s.tags.join(", ").replaceAll("_", "-")}`
+                                  : ""}
                               </li>
                             ))}
                           </ul>

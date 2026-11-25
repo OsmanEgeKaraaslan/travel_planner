@@ -1173,9 +1173,9 @@ export interface components {
             /** Destination Id */
             destination_id?: string | null;
             /** Categories */
-            categories?: ("museum" | "church" | "park" | "monument" | "castle" | "archaeological_site" | "historic_building" | "neighborhood")[];
+            categories?: ("museum" | "church" | "park" | "monument" | "castle" | "archaeological_site" | "historic_building" | "neighborhood" | "bridge" | "palace" | "square" | "market" | "tower" | "garden" | "tourist_attraction")[];
             /** Exclude Categories */
-            exclude_categories?: ("museum" | "church" | "park" | "monument" | "castle" | "archaeological_site" | "historic_building" | "neighborhood")[];
+            exclude_categories?: ("museum" | "church" | "park" | "monument" | "castle" | "archaeological_site" | "historic_building" | "neighborhood" | "bridge" | "palace" | "square" | "market" | "tower" | "garden" | "tourist_attraction")[];
         };
         /** Point */
         Point: {
@@ -1318,7 +1318,7 @@ export interface components {
             /** Summary */
             summary?: string | null;
             /** Results */
-            results?: (components["schemas"]["SearchReceipt"] | components["schemas"]["DetailsReceipt"] | components["schemas"]["RouteReceipt"] | components["schemas"]["WebReceipt"] | components["schemas"]["LegacyReceipt"])[];
+            results?: (components["schemas"]["SearchReceipt"] | components["schemas"]["DetailsReceipt"] | components["schemas"]["RouteReceipt"] | components["schemas"]["WebReceipt"] | components["schemas"]["LegacyReceipt"] | components["schemas"]["TripReceipt"])[];
             /** Code */
             code?: string | null;
             /** Warnings */
@@ -1657,6 +1657,40 @@ export interface components {
             preserved_item_ids: string[];
             /** Reason */
             reason: string;
+        };
+        /**
+         * TripReceipt
+         * @description Server-recorded understand/select/narrate steps of a live trip request.
+         */
+        TripReceipt: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ok" | "partial" | "error" | "unsupported";
+            /** Code */
+            code?: string | null;
+            /** Warnings */
+            warnings?: string[];
+            /**
+             * Mode
+             * @default local
+             * @enum {string}
+             */
+            mode: "local" | "live" | "demo" | "unsupported";
+            /** Provider */
+            provider?: string | null;
+            /** Checked At */
+            checked_at?: string | null;
+            /** Data */
+            data?: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            tool: "narrate_trip" | "select_trip" | "understand_trip";
         };
         /** TurnInput */
         TurnInput: {
