@@ -31,7 +31,7 @@ def main() -> None:
     try:
         if args.command in {"enable-live", "disable-live"}:
             enabled = args.command == "enable-live"
-            if enabled and (not service.providers.enabled() or not service.turnstile.configured):
+            if enabled and (not service.providers.enabled() or not service.turnstile.ready):
                 raise ValueError(
                     "A reviewed provider and Turnstile are required; live remains disabled"
                 )
@@ -69,7 +69,8 @@ def main() -> None:
                         "allow_live": settings.allow_live,
                         "llm_provider": settings.llm_provider,
                         "configured_providers": list(service.providers.enabled()),
-                        "turnstile_ready": service.turnstile.configured,
+                        "turnstile_ready": service.turnstile.ready,
+                        "turnstile_bypassed": service.turnstile.bypassed,
                         "tools": service.tools.capabilities(),
                     },
                     indent=2,

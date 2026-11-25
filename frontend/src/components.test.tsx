@@ -118,6 +118,26 @@ it("shares stable visit IDs with the accessible list selection", () => {
   fireEvent.click(button);
   expect(select).toHaveBeenCalledWith(visit.id);
 });
+it("shows route provider attribution once per day", () => {
+  const plan = demoPlan();
+  const day = plan.days[0];
+  const credit = "Powered by TfL Open Data";
+  day.legs = day.legs.map((leg) => ({ ...leg, attribution: [credit] }));
+  render(
+    <Timeline
+      snapshot={plan}
+      dayIndex={0}
+      setDay={vi.fn()}
+      selected={null}
+      onSelect={vi.fn()}
+      onDetails={vi.fn()}
+      onEdit={vi.fn()}
+      editable={false}
+    />,
+  );
+  expect(day.legs.length).toBeGreaterThan(0);
+  expect(screen.getByText(`Travel times: ${credit}`)).toBeInTheDocument();
+});
 it("opens static demo without making any API request", async () => {
   window.history.replaceState(null, "", "/?demo=1");
   const fetcher = vi.fn().mockRejectedValue(new TypeError("backend down"));

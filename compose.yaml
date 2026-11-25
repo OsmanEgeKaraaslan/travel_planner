@@ -37,11 +37,16 @@ services:
       EMBEDDING_CACHE_TTL_SECONDS: ${EMBEDDING_CACHE_TTL_SECONDS:-600}
       TURNSTILE_SITE_KEY: ${TURNSTILE_SITE_KEY:-placeholder-not-configured}
       TURNSTILE_SECRET_KEY: ${TURNSTILE_SECRET_KEY:-placeholder-not-configured}
+      TURNSTILE_DISABLED: ${TURNSTILE_DISABLED:-false}
+      LOCAL_LIVE_TURNS: ${LOCAL_LIVE_TURNS:-}
       ALLOW_LIVE: ${ALLOW_LIVE:-false}
       LLM_PROVIDER: ${LLM_PROVIDER:-mistral}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-placeholder-not-configured}
       MISTRAL_API_KEY: ${MISTRAL_API_KEY:-placeholder-not-configured}
       BRAVE_API_KEY: ${BRAVE_API_KEY:-placeholder-not-configured}
+      TAVILY_API_KEY: ${TAVILY_API_KEY:-placeholder-not-configured}
+      TFL_API_KEY: ${TFL_API_KEY:-placeholder-not-configured}
+      WEB_SEARCH_PROVIDER: ${WEB_SEARCH_PROVIDER:-brave}
       GEOAPIFY_API_KEY: ${GEOAPIFY_API_KEY:-placeholder-not-configured}
       ORS_API_KEY: ${ORS_API_KEY:-placeholder-not-configured}
       PROVIDER_POLICY_PATH: /config/provider-policy.json

@@ -1,5 +1,5 @@
 import data from "./generated/demo.json";
-import type { Hit, Snapshot } from "./types";
+import type { Hit, Run, Snapshot } from "./types";
 export const demo = data;
 export const demoPlan = () =>
   structuredClone(
@@ -86,4 +86,64 @@ export function forgetStorage() {
   } catch {
     /* Nothing stored. */
   }
+}
+
+/** The proposal a live run generated, if any (newest itinerary receipt wins). */
+export function proposalIdOf(current: Run): string | null {
+  const receipts = current.result?.results ?? [];
+  for (const receipt of [...receipts].reverse()) {
+    if (receipt.tool !== "generate_or_optimize_itinerary") continue;
+    const data = receipt.data as { proposal_id?: unknown } | null | undefined;
+    if (data && typeof data.proposal_id === "string") return data.proposal_id;
+  }
+  return null;
+}
+
+/** A loop guard ended a run that already has usable results: not a failure. */
+export function softStop(current: Run): boolean {
+  const code = current.result?.code;
+  return (
+    current.status === "partial" &&
+    (code === "REPEATED_ACTION" ||
+      code === "LLM_LIMIT" ||
+      code === "INVALID_MODEL_ACTION") &&
+    (current.result?.results ?? []).some(
+      (r) =>
+        r.status === "ok" ||
+        (r.tool === "generate_or_optimize_itinerary" &&
+          proposalIdOf(current) !== null),
+    )
+  );
+}
+
+export type FoodSuggestion = { name: string; cuisine: string | null };
+export type FoodNearby = { nearPlace: string; suggestions: FoodSuggestion[] };
+
+/** Restaurant suggestions the server fetched next to each day's meal break. */
+export function foodByDate(current: Run): Record<string, FoodNearby> {
+  const food: Record<string, FoodNearby> = {};
+  for (const receipt of current.result?.results ?? []) {
+    if (receipt.tool !== "search_restaurants") continue;
+    const data = receipt.data as
+      | {
+          near?: { date?: unknown; near_place?: unknown };
+          suggestions?: { name?: unknown; cuisine?: unknown }[];
+        }
+      | null
+      | undefined;
+    const when = data?.near?.date;
+    if (typeof when !== "string" || !Array.isArray(data?.suggestions)) continue;
+    const suggestions = data.suggestions
+      .filter((s) => typeof s.name === "string")
+      .map((s) => ({
+        name: s.name as string,
+        cuisine: typeof s.cuisine === "string" ? s.cuisine : null,
+      }));
+    if (suggestions.length)
+      food[when] = {
+        nearPlace: String(data.near?.near_place ?? ""),
+        suggestions,
+      };
+  }
+  return food;
 }

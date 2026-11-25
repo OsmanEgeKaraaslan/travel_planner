@@ -2227,3 +2227,23 @@ select,
     padding: 7px 9px;
   }
 }
+
+.food-nearby {
+  margin-top: 1rem;
+  padding: 1rem;
+  border: 1px solid currentColor;
+  border-radius: 0.5rem;
+  opacity: 0.95;
+}
+.food-nearby h3 {
+  margin: 0 0 0.25rem;
+  font-size: 1rem;
+}
+.food-nearby p,
+.food-nearby small {
+  font-size: 0.8rem;
+}
+.food-nearby ul {
+  margin: 0.5rem 0;
+  padding-left: 1.2rem;
+}

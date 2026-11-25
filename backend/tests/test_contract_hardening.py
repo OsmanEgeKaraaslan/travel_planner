@@ -21,7 +21,7 @@ from app.agent_tools import Tools
 from app.planning_contracts import EditRequest, LoadRequest, SaveRequest, TripConstraints
 from app.provider_http import ProviderFault
 from app.search_contracts import Bounds, PlaceSearch, Radius
-from app.tool_registry import SCHEMAS, action_schema, compact
+from app.tool_registry import SCHEMAS, TOOL_PROVIDERS, action_schema, compact
 
 ID = str(uuid.UUID(int=1))
 
@@ -178,7 +178,8 @@ def test_compaction_does_not_remove_properties_named_like_schema_annotations():
 
 
 class FakeHTTP:
-    def __init__(self, maximum=3000, reply=None):
+    # Synthetic ceiling sized for the current instruction + schema bytes; not a quote.
+    def __init__(self, maximum=3500, reply=None):
         self.calls = []
         self.reply = reply or {
             "name": "select_tool",
@@ -191,6 +192,7 @@ class FakeHTTP:
         }
         self.settings = SimpleNamespace(
             available=lambda provider: provider == "mistral",
+            tool_available=lambda tool: tool not in TOOL_PROVIDERS,
             policies={
                 "mistral": SimpleNamespace(
                     input_micro_per_million=150000,

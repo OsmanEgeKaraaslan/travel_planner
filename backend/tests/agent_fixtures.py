@@ -83,7 +83,10 @@ def admit(
     return run_id, owner, conversation
 
 
-def configure_live(service, db, provider="mistral", maximum=3000):
+def configure_live(service, db, provider="mistral", maximum=None):
+    if maximum is None:
+        # Synthetic worst case at the per-call input bound: Gemini declares every tool.
+        maximum = 5000 if provider == "gemini" else 3000
     service.settings.allow_live = True
     setattr(
         service.settings,
@@ -102,6 +105,8 @@ def configure_live(service, db, provider="mistral", maximum=3000):
     service.settings.turnstile_site_key = "synthetic-turnstile-site"
     service.settings.turnstile_secret_key = SecretStr("synthetic-turnstile-secret")
     service.turnstile.verify = lambda *_: None
+    if provider == "tavily":
+        service.settings.web_search_provider = "tavily"
     if provider == "gemini":
         from app.gemini_model import GeminiActions
 
@@ -119,7 +124,7 @@ def configure_live(service, db, provider="mistral", maximum=3000):
         credits_per_call=64 if provider == "ors" else 1,
         maximum_cost_micro=maximum,
         # Synthetic rate leaves room for full generated schemas within the same
-        # 3,000-micro worst-case call reservation. This is not a provider quote.
+        # 3,000-micro (Gemini: 5,000) worst-case call reservation. Not a provider quote.
         input_micro_per_million=100000,
         output_micro_per_million=600000,
         bounded_model_billing=True,

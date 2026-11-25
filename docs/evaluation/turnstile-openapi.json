@@ -1423,7 +1423,7 @@
           },
           "input_token_upper_bound": {
             "type": "integer",
-            "maximum": 24000.0,
+            "maximum": 128000.0,
             "minimum": 0.0,
             "title": "Input Token Upper Bound"
           },
@@ -2554,7 +2554,7 @@
         "properties": {
           "reported_input_tokens": {
             "type": "integer",
-            "maximum": 64000.0,
+            "maximum": 128000.0,
             "minimum": 0.0,
             "title": "Reported Input Tokens"
           },
@@ -2596,7 +2596,7 @@
           },
           "attempted_input_upper_bound": {
             "type": "integer",
-            "maximum": 64000.0,
+            "maximum": 128000.0,
             "minimum": 0.0,
             "title": "Attempted Input Upper Bound"
           },
@@ -3127,7 +3127,8 @@
             "type": "string",
             "enum": [
               "walk",
-              "drive"
+              "drive",
+              "transit"
             ],
             "title": "Profile"
           },
@@ -4363,7 +4364,10 @@
           },
           "provider": {
             "type": "string",
-            "const": "brave",
+            "enum": [
+              "brave",
+              "tavily"
+            ],
             "title": "Provider"
           },
           "checked_at": {

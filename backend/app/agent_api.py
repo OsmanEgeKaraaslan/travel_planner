@@ -259,7 +259,7 @@ def install_agent_api(app: FastAPI, service: AgentService, principal: Any) -> No
             return {
                 "live_enabled": service.live_enabled(),
                 "live_turns_used": used,
-                "live_turn_limit": 20 if owner.kind == "invite" else 3,
+                "live_turn_limit": service.live_turn_limit(owner),
                 "budgets": budgets,
             }
 

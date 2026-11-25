@@ -1,5 +1,6 @@
 """Catalogue-backed planning/persistence. No provider calls or client-authored facts."""
 
+import re
 import uuid
 from collections.abc import Callable
 from contextlib import nullcontext
@@ -28,6 +29,25 @@ from app.planning_models import Itinerary, ItineraryVersion, PlanProposal
 from app.search import SearchService, eligible_sql
 from app.search_contracts import PlaceSearch
 from app.telemetry import observed
+
+TOP_UP_BELOW = 12
+TOP_UP_CATEGORIES = (
+    ("park", "park"),
+    ("monument", "monument"),
+    ("historic_building", "historic building"),
+    ("neighborhood", "neighbourhood"),
+    ("church", "church"),
+    ("castle", "castle"),
+    ("archaeological_site", "archaeological site"),
+    ("museum", "museum"),
+)
+
+
+def interest_terms(query: str) -> list[str]:
+    """The whole query first, then up to four listed interests, without duplicates."""
+    parts = [p.strip() for p in re.split(r",|;|/|\band\b|\bor\b|&", query, flags=re.I)]
+    terms = [query.strip()] + [p for p in parts if len(p) >= 3]
+    return list(dict.fromkeys(t for t in terms if t))[:5]
 
 
 class PlanError(Exception):
@@ -64,14 +84,43 @@ class PlanningService:
             raise PlanError(422, "DESTINATION_UNSUPPORTED")
 
     def candidates(
-        self, destination_id: uuid.UUID, ids: list[uuid.UUID], query: str = "cultural history"
+        self,
+        destination_id: uuid.UUID,
+        ids: list[uuid.UUID],
+        query: str = "cultural history",
+        excluded_categories: list[str] | None = None,
     ) -> list[Candidate]:
         if not ids:
             # Search is relevance bounded and uses the existing permission/coverage filters.
-            hits = self.search.search(
-                PlaceSearch(query=query, destination_id=destination_id, limit=20)
-            ).results
-            ids = [v.id for v in hits]
+            # A list of interests ("landmarks, parks and views") is also searched term by
+            # term, because one combined query matches far fewer places than its parts.
+            for term in interest_terms(query):
+                hits = self.search.search(
+                    PlaceSearch(query=term, destination_id=destination_id, limit=20)
+                ).results
+                ids += [v.id for v in hits if v.id not in ids]
+                if len(ids) >= 30:
+                    break
+            if len(ids) < TOP_UP_BELOW:
+                # Loose interests ("good pics", "food") match little in a strictly
+                # relevance-bounded cultural catalogue. Top up per catalogue category,
+                # still through the same search filters, skipping excluded categories.
+                skip = set(excluded_categories or [])
+                for category, word in TOP_UP_CATEGORIES:
+                    if category in skip:
+                        continue
+                    hits = self.search.search(
+                        PlaceSearch(
+                            query=word,
+                            destination_id=destination_id,
+                            categories=[category],
+                            limit=5,
+                        )
+                    ).results
+                    ids += [v.id for v in hits if v.id not in ids]
+                    if len(ids) >= 30:
+                        break
+            ids = ids[:30]
         ids = list(dict.fromkeys(ids))
         if not ids:
             return []
@@ -125,7 +174,12 @@ class PlanningService:
         )
         if len(ids) > 30:
             raise PlanError(422, "CANDIDATE_LIMIT")
-        candidates = self.candidates(request.constraints.destination_id, ids, request.query)
+        candidates = self.candidates(
+            request.constraints.destination_id,
+            ids,
+            request.query,
+            request.constraints.excluded_categories,
+        )
         routes = apply_receipts(candidates, request.constraints, receipts or [])
         snapshot = generate(request.constraints, candidates, routes)
         check_if(check)

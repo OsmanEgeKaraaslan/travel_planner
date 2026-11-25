@@ -32,6 +32,17 @@ Later activation requires a Cloudflare widget restricted to the exact hostnames,
 
 The release CSP adds only `https://challenges.cloudflare.com` to script/frame origins. Rebuild the web image before release; historical Batch 5 image tags have not been deployed with new configuration. Live execution remains explicitly false in release Compose.
 
+## Local development bypass
+
+Added on 22 November 2026 at the user's request so live AI can be tried locally without a Cloudflare widget. Set `TURNSTILE_DISABLED=true` in the ignored `.env` (default `false`; development Compose forwards it, release Compose does not).
+
+- Settings validation refuses to start when it is set with `APP_ENV=production` or with an `ALLOWED_ORIGIN` whose host is not `localhost`, `127.0.0.1` or `::1`.
+- `Turnstile.verify` returns without a network call; `Turnstile.ready` (bypassed or configured) replaces `configured` in `live_enabled`, `enable-live` and the operator status, which also reports `turnstile_bypassed`.
+- Capabilities report `required_for_live: false` and `site_key: null`; the frontend then neither loads the widget nor waits for a proof. The real verification path, its fail-closed behaviour and the production test-key rejection are unchanged.
+- All other gates still apply: `ALLOW_LIVE`, reviewed provider policy, the `enable-live` switch, ownership, idempotency, concurrency, quotas and budgets.
+
+Verification: 502 backend tests passed against disposable PostgreSQL (new cases: bypass rejected outside local development, accepted on loopback, no Cloudflare call when bypassed, placeholders still fail closed without it, bypassed admission still hits the concurrency limit, capabilities omit the site key). Ruff, format and strict mypy passed. Frontend: 43 Vitest tests, TypeScript and Prettier passed. No browser journey was run for this change.
+
 ## Verification
 
 - **448 full backend tests passed** in 86.73 seconds against disposable PostgreSQL; external replies mocked. Final focused Turnstile regression: **27 passed**, including final streaming behavior.

@@ -15,10 +15,10 @@ from app.agent_contracts import FinishChoice, ToolChoice
 from app.agent_models import AgentRun, ProviderMinute
 from app.agent_policy import GEMINI_MODEL, MODELS, ProviderPolicy, ProviderSettings
 from app.config import Settings
-from app.gemini_model import GeminiActions
+from app.gemini_model import GEMINI_WITHHELD, GeminiActions, declarations, gemini_schema
 from app.models import BudgetAccount, Dispatch, RuntimeControl
 from app.provider_http import ENDPOINTS, ProviderFault
-from app.tool_registry import SCHEMAS, compact
+from app.tool_registry import SCHEMAS, TOOL_PROVIDERS, compact
 
 
 def reply(name="finish", arguments=None, usage=True):
@@ -58,6 +58,7 @@ class FakeHTTP:
         self.calls = []
         self.settings = SimpleNamespace(
             available=lambda provider: provider == "gemini",
+            tool_available=lambda tool: tool not in TOOL_PROVIDERS,
             policies={
                 "gemini": SimpleNamespace(
                     input_micro_per_million=300000,
@@ -96,7 +97,7 @@ def test_native_body_uses_generated_contracts_and_disables_thinking_and_builtins
     http = FakeHTTP(reply("search_places", {"query": "history"}))
     (action, input_bound, output_bound), guard = choose(http)
     assert isinstance(action, ToolChoice) and action.tool == "search_places"
-    assert 8000 < input_bound <= 16000 and output_bound == 1500
+    assert 8000 < input_bound <= 32000 and output_bound == 1500
     body = http.calls[0]
     assert body["generationConfig"] == {
         "temperature": 0,
@@ -107,8 +108,8 @@ def test_native_body_uses_generated_contracts_and_disables_thinking_and_builtins
     assert set(body["tools"][0]) == {"functionDeclarations"}
     visible = {item["name"]: item for item in body["tools"][0]["functionDeclarations"]}
     assert "web_search" not in visible and "calculate_routes" not in visible
-    assert visible["search_places"]["parametersJsonSchema"] == compact(
-        SCHEMAS["search_places"].model_json_schema()
+    assert visible["search_places"]["parametersJsonSchema"] == gemini_schema(
+        compact(SCHEMAS["search_places"].model_json_schema())
     )
     assert body["toolConfig"]["functionCallingConfig"]["mode"] == "ANY"
     assert "private@example.invalid" not in json.dumps(
@@ -355,7 +356,7 @@ def test_gemini_failure_has_no_retry_or_fallback_and_keeps_maximum_exposure(serv
             select(BudgetAccount).where(BudgetAccount.unit == "usd_micro")
         ):
             assert account.reserved == 0
-            assert account.spent == (20 if failure == "invalid_action" else 3000)
+            assert account.spent == (20 if failure == "invalid_action" else 5000)
 
 
 def test_gemini_factory_capabilities_and_turnstile_gate(config, db, monkeypatch):
@@ -418,3 +419,130 @@ def test_gemini_factory_capabilities_and_turnstile_gate(config, db, monkeypatch)
         assert client.post(path, headers=headers, json=body).json()["replayed"] is True
         assert len(paid) == 1
         assert "synthetic-provider-key" not in json.dumps(client.get("/api/v1/capabilities").json())
+
+
+def test_gemini_schema_withholds_only_decoder_heavy_keywords():
+    def keywords(value, parent=None):
+        found = set()
+        if isinstance(value, dict):
+            for key, child in value.items():
+                if parent not in {"properties", "$defs"}:
+                    found.add(key)
+                found |= keywords(child, key)
+        elif isinstance(value, list):
+            for item in value:
+                found |= keywords(item)
+        return found
+
+    sent = keywords([d["parametersJsonSchema"] for d in declarations(tuple(SCHEMAS))])
+    assert not sent & GEMINI_WITHHELD
+    # Types, enums, required fields, numeric bounds and closed objects stay visible.
+    assert {"type", "enum", "required", "minimum", "maximum", "additionalProperties"} <= sent
+    # Field and definition names are never mistaken for keywords.
+    plan = gemini_schema(compact(SCHEMAS["generate_or_optimize_itinerary"].model_json_schema()))
+    assert {"start", "end", "place_id"} <= set(plan["$defs"]["Appointment"]["properties"])
+
+
+def test_withheld_constraints_are_still_enforced_server_side():
+    # The model no longer sees maxLength/maxItems/format, but its arguments are
+    # revalidated against the full contract and rejected before any tool runs.
+    for arguments in (
+        {"query": "x" * 241},
+        {"query": "history", "limit": 5, "exclude_ids": ["not-a-uuid"]},
+    ):
+        with pytest.raises(ValidationError):
+            SCHEMAS["search_places"].model_validate(arguments)
+
+
+def test_gemini_run_bound_allows_tools_then_a_final_decision(service, db):
+    # Each Gemini call declares every tool, so its byte-based input bound is large.
+    # The run bound must still leave room for the tool result to be explained.
+    configure_live(service, db, "gemini")
+    replies = iter(
+        [
+            reply("search_places", {"query": "history", "limit": 3}),
+            reply("search_destinations", {"query": "Rome", "limit": 2}),
+            reply("finish", None),
+        ]
+    )
+    bounds = []
+
+    def handler(request):
+        bounds.append(len(request.content))
+        return httpx.Response(200, json=next(replies))
+
+    service.http.client = httpx.Client(transport=httpx.MockTransport(handler))
+    run_id, _, _ = admit(service, db, mode="live", task="auto")
+    service.execute(run_id)
+    with db() as session:
+        run = session.get(AgentRun, run_id)
+        assert run.status == "completed", run.result
+        counters = run.result["counters"]
+        assert counters["llm_calls"] == 3 and counters["tools"] == 2
+        # Three full-schema calls exceed the former 24,000 run bound but fit the new one.
+        assert 24000 < counters["input_token_upper_bound"] <= 128000
+        assert len(bounds) == 3
+
+
+def test_instruction_supplies_today_and_itinerary_query_guidance():
+    http = FakeHTTP(reply("search_places", {"query": "history"}))
+    choose(http)
+    text = http.calls[0]["systemInstruction"]["parts"][0]["text"]
+    assert f"Today is {datetime.now(UTC).date().isoformat()}" in text
+    assert "search_places first, then pass its candidate_ids" in text
+    assert "no restaurants, food or viewpoints" in text
+    assert "never repeat a call" in text
+
+
+def test_server_context_reaches_the_model_and_mirrors_consent(service, db):
+    configure_live(service, db, "gemini")
+    sent = []
+
+    def handler(request):
+        sent.append(json.loads(request.content))
+        return httpx.Response(200, json=reply())
+
+    service.http.client = httpx.Client(transport=httpx.MockTransport(handler))
+    run_id, _, _ = admit(service, db, mode="live", task="auto")
+    service.execute(run_id)
+    text = sent[0]["contents"][0]["parts"][0]["text"]
+    observations = json.loads(text.split(": ", 1)[1])["observations"]
+    context = observations[0]
+    assert context["tool"] == "server_context"
+    assert context["today"] == datetime.now(UTC).date().isoformat()
+    # The admitted request gave no consent, so the mirror says so.
+    assert context["user_consent"] == {"estimated_walking": False, "provisional_save": False}
+    with db() as session:
+        run = session.get(AgentRun, run_id)
+        assert service.context(run)["user_consent"]["estimated_walking"] is False
+
+
+def test_run_contracts_accept_the_largest_gemini_run():
+    # A run at the Gemini bounds must still serialize: a lower contract ceiling
+    # turned GET /api/v1/runs/{id} into a 500 after a real four-call run.
+    from app.agent import RUN_INPUT_BOUND
+    from app.agent_contracts import Counters, ModelUsageSummary
+    from app.agent_policy import CALL_INPUT_BOUND
+
+    largest = RUN_INPUT_BOUND["gemini"]
+    assert largest == 4 * CALL_INPUT_BOUND["gemini"]
+    Counters(
+        steps=12,
+        llm_calls=4,
+        tools=12,
+        external_attempts=20,
+        input_token_upper_bound=largest,
+        output_token_upper_bound=6000,
+    )
+    ModelUsageSummary(
+        reported_input_tokens=largest,
+        reported_output_tokens=6000,
+        reported_calls=4,
+        unknown_calls=0,
+        invalid_calls=0,
+        http_attempted_calls=4,
+        dispatch_recorded_calls=4,
+        attempted_input_upper_bound=largest,
+        attempted_output_upper_bound=6000,
+        complete=True,
+    )

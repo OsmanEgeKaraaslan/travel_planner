@@ -7,6 +7,7 @@ import uuid
 from datetime import UTC, datetime
 from typing import Any
 from urllib.parse import urlsplit
+from zoneinfo import ZoneInfo
 
 from pydantic import TypeAdapter, ValidationError
 from sqlalchemy import select, text
@@ -47,8 +48,8 @@ CAPS = {
     "web_search": 2,
     "check_visiting_info": 2,
     "check_ticket_options": 1,
-    "search_restaurants": 1,
-    "calculate_routes": 2,
+    "search_restaurants": 3,
+    "calculate_routes": 3,
     "generate_or_optimize_itinerary": 2,
     "load_itinerary": 2,
     "save_itinerary": 1,
@@ -124,11 +125,7 @@ class Tools:
     def capabilities(self) -> dict[str, str]:
         return {
             name: (
-                (
-                    "configured"
-                    if self.http.settings.available(TOOL_PROVIDERS[name])
-                    else "unsupported"
-                )
+                ("configured" if self.http.settings.tool_available(name) else "unsupported")
                 if name in TOOL_PROVIDERS
                 else "local"
             )
@@ -237,6 +234,19 @@ class Tools:
                     )
                 ):
                     raise PlanError(409, "ESTIMATED_WALKING_CONSENT_REQUIRED")
+                if (
+                    isinstance(value, PlanCommand)
+                    and value.create
+                    and run.request.get("allow_estimated_walking", False)
+                    and not value.create.constraints.allow_estimated_walking
+                ):
+                    # Consent given in the UI is the user's choice, not the model's.
+                    # Walking distance caps chosen from the request still apply.
+                    constraints = value.create.constraints.model_copy(
+                        update={"allow_estimated_walking": True}
+                    )
+                    create = value.create.model_copy(update={"constraints": constraints})
+                    value = value.model_copy(update={"create": create})
                 accepting = (
                     value.accept_provisional
                     if isinstance(value, SaveRequest)
@@ -416,6 +426,7 @@ class Tools:
             raise ProviderFault("UNSUPPORTED")
         if re.search(r"@|\b\d{7,}\b", request.query):
             raise ProviderFault("PRIVATE_QUERY_REJECTED")
+        provider = self.http.settings.tool_provider("web_search") or "brave"
         query = request.query
         official_hosts = set()
         if request.place_id:
@@ -426,16 +437,34 @@ class Tools:
                 urlsplit(link["value"]).hostname for link in places[0]["official_links"]
             }
             query = places[0]["name"] + " " + request.purpose.replace("_", " ")
-            if official_hosts:
+            if official_hosts and provider == "brave":
                 query += " " + " OR ".join("site:" + str(host) for host in sorted(official_hosts))
-        payload = self.http.call(
-            guard,
-            "brave",
-            "brave",
-            params={"q": query, "count": request.limit, "safesearch": "strict"},
-        )
+        if provider == "tavily":
+            body: dict[str, object] = {
+                "query": query,
+                "max_results": request.limit,
+                "search_depth": "basic",  # 1 credit; "advanced" would cost 2.
+                "safe_search": True,
+                "include_answer": False,
+                "include_raw_content": False,
+                "include_images": False,
+            }
+            if official_hosts:
+                body["include_domains"] = sorted(str(host) for host in official_hosts)
+            payload = self.http.call(guard, "tavily", "tavily", body=body)
+            rows = payload.get("results", [])
+        else:
+            payload = self.http.call(
+                guard,
+                "brave",
+                "brave",
+                params={"q": query, "count": request.limit, "safesearch": "strict"},
+            )
+            rows = payload.get("web", {}).get("results", [])
         results = []
-        for row in payload.get("web", {}).get("results", [])[: request.limit]:
+        for row in rows[: request.limit] if isinstance(rows, list) else []:
+            if not isinstance(row, dict):
+                continue
             url = safe_official_url(row.get("url"))
             if not url:
                 continue
@@ -446,7 +475,7 @@ class Tools:
                 {
                     "url": url,
                     "evidence": "unknown",
-                    "provider": "brave",
+                    "provider": provider,
                     "checked_at": datetime.now(UTC).isoformat(),
                     "official_domain_match": bool(official_hosts),
                 }
@@ -454,7 +483,7 @@ class Tools:
         return Envelope(
             status="ok",
             mode="live",
-            provider="brave",
+            provider=provider,
             data={"results": results},
             warnings=["Search leads do not verify page contents, opening or ticket availability."],
         )
@@ -592,22 +621,94 @@ class Tools:
             warnings=["Hours, dietary suitability and price are unverified."],
         )
 
-    def routes(self, request: Routes, guard: Guard) -> Envelope:
-        if not guard.live:
-            raise ProviderFault("UNSUPPORTED")
-        if request.mode == "transit" or request.depart_at:
+    def transit(self, request: Routes, guard: Guard) -> Envelope:
+        """London public transport legs from the TfL Journey Planner (one per pair)."""
+        if request.request != "legs" or not self.http.settings.available("tfl"):
             return Envelope(
                 status="unsupported",
                 mode="unsupported",
                 code="UNSUPPORTED",
-                warnings=["Transit and departure-specific traffic are not configured."],
+                warnings=["Transit needs a configured TfL policy and point-to-point legs."],
+            )
+        citation = {
+            "provider": "tfl",
+            "url": "https://tfl.gov.uk/",
+            # Required by TfL's transport data licence (OGL 2.0 with TfL amendments).
+            "attribution": "Powered by TfL Open Data. Contains OS data © Crown copyright and "
+            "database rights 2016 and Geomni UK Map data © and database rights [2019]",
+        }
+        params: dict[str, Any] = {"journeyPreference": "LeastWalking"}
+        if request.depart_at:
+            local = request.depart_at.astimezone(ZoneInfo("Europe/London"))
+            params |= {"date": local.strftime("%Y%m%d"), "time": local.strftime("%H%M")}
+            params["timeIs"] = "Departing"
+        legs: list[dict[str, Any]] = []
+        for i in range(len(request.points) - 1):
+            a, b = request.points[i], request.points[i + 1]
+            try:
+                payload = self.http.call(
+                    guard,
+                    "tfl",
+                    "tfl",
+                    params=params,
+                    path=(a.latitude, a.longitude, b.latitude, b.longitude),
+                )
+                minutes = [
+                    j.get("duration")
+                    for j in payload.get("journeys", [])
+                    if type(j.get("duration")) is int and 0 <= j["duration"] <= 600
+                ]
+            except ProviderFault as exc:
+                if exc.code in {"BUDGET_DENIED", "LIVE_DISABLED", "TIMEOUT", "EXTERNAL_LIMIT"}:
+                    raise
+                minutes = []
+            if not minutes:
+                continue  # Missing is not unreachable: the planner keeps its estimate.
+            legs.append(
+                {
+                    "from": i,
+                    "to": i + 1,
+                    "duration_s": Fact(
+                        value=min(minutes) * 60,
+                        evidence="provider_reported",
+                        citations=[citation],
+                        checked_at=datetime.now(UTC),
+                    ).model_dump(mode="json"),
+                    "distance_m": unknown(),
+                }
+            )
+        return Envelope(
+            status="ok" if len(legs) == len(request.points) - 1 else "partial",
+            mode="live",
+            provider="tfl",
+            data={
+                "legs": legs,
+                "profile": "transit",
+                "points": [p.model_dump() for p in request.points],
+            },
+            warnings=["Journey times are TfL plans for the given time; fares are not included."],
+        )
+
+    def routes(self, request: Routes, guard: Guard) -> Envelope:
+        if not guard.live:
+            raise ProviderFault("UNSUPPORTED")
+        if request.mode == "transit":
+            return self.transit(request, guard)
+        if request.depart_at:
+            return Envelope(
+                status="unsupported",
+                mode="unsupported",
+                code="UNSUPPORTED",
+                warnings=["Departure-specific traffic is not configured."],
             )
         coordinates = [[p.longitude, p.latitude] for p in request.points]
         endpoint = "ors_" + request.mode + "_" + request.request
         body = (
             {"locations": coordinates, "metrics": ["duration", "distance"]}
             if request.request == "matrix"
-            else {"coordinates": coordinates, "instructions": False, "geometry": False}
+            # ORS omits per-leg segments unless instructions are on (verified against the
+            # live API); step texts are discarded below, only segment totals are used.
+            else {"coordinates": coordinates, "instructions": True, "geometry": False}
         )
         payload = self.http.call(guard, "ors", endpoint, body=body)
         citation = {

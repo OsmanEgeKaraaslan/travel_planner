@@ -32,8 +32,10 @@ from app.db import create_database
 from app.execution import ExecutionTimeout
 from app.gemini_model import GeminiActions
 from app.model_usage import ModelUsage, summarize_usage
-from app.models import BudgetAccount, Principal, RuntimeControl
+from app.models import BudgetAccount, Destination, Principal, RuntimeControl
+from app.planning_models import PlanProposal
 from app.provider_http import PaidHTTP, ProviderFault
+from app.refinement import food_choices, regenerate_choice, route_choices
 from app.search import SearchService
 from app.telemetry import observed
 from app.turnstile import Turnstile, TurnstileError
@@ -42,6 +44,13 @@ log = logging.getLogger(__name__)
 TERMINAL = {"completed", "partial", "failed", "cancelled", "interrupted"}
 ADMISSION_LOCK = 44002510
 WORKER_LOCK = 44002511
+
+
+# Conservative per-run input bound: bytes are counted as tokens. Gemini declares
+# every tool schema in each call (~14,000-byte bound vs ~3,000 reported tokens),
+# so its run bound allows the documented four decisions at its 32,000 per-call cap.
+# Money is limited separately by per-call reservations and the $0.10 run cap.
+RUN_INPUT_BOUND = {"mistral": 24000, "gemini": 128000}
 
 
 class AgentError(Exception):
@@ -59,6 +68,27 @@ class State(TypedDict):
     receipts: list[str]
     finish: dict[str, Any] | None
     stop: str | None
+    # Server-chosen follow-up actions after a usable itinerary (see refinement.py).
+    queue: list[dict[str, Any]]
+    near: dict[str, Any] | None
+    phase: str | None
+    plan_index: int | None
+    food_indices: list[int]
+
+
+def plan_has_visits(choice: ToolChoice, result: Envelope) -> bool:
+    """A newly generated (not edited) itinerary that schedules at least one visit."""
+    if choice.tool != "generate_or_optimize_itinerary" or choice.arguments.get("action") == "edit":
+        return False
+    data = result.data if isinstance(result.data, dict) else {}
+    raw_days = data.get("days")
+    days: list[Any] = raw_days if isinstance(raw_days, list) else []
+    return result.status in {"ok", "partial"} and any(
+        isinstance(item, dict) and item.get("kind") == "visit"
+        for day in days
+        if isinstance(day, dict)
+        for item in (day.get("items") or [])
+    )
 
 
 class RunGuard:
@@ -187,13 +217,24 @@ class AgentService:
             hashlib.sha256,
         ).hexdigest()
 
+    def local_override(self) -> bool:
+        return self.settings.local_live_turns is not None and self.settings.app_env == "development"
+
+    def live_turn_limit(self, owner: Any) -> int:
+        if owner.kind == "invite":
+            return 20
+        if self.local_override():
+            assert self.settings.local_live_turns is not None
+            return self.settings.local_live_turns
+        return 3
+
     def live_enabled(self) -> bool:
         with self.sessions() as db:
             control = db.get(RuntimeControl, "live_enabled")
             return bool(
                 self.running
                 and self.settings.allow_live
-                and self.turnstile.configured
+                and self.turnstile.ready
                 and control
                 and control.enabled
             )
@@ -261,7 +302,7 @@ class AgentService:
                     str(owner.id),
                     day,
                     day + timedelta(days=1),
-                    2000000 if owner.kind == "invite" else 300000,
+                    2000000 if owner.kind == "invite" or self.local_override() else 300000,
                 ),
             ):
                 amounts[self.account(db, scope, who, start, end, "usd_micro", cap)] = maximum
@@ -409,8 +450,9 @@ class AgentService:
                     )
                     or 0
                 )
-                if used >= (20 if owner.kind == "invite" else 3) or any(
-                    r.principal_id == owner_id and r.mode == "live" for r in recent
+                if used >= self.live_turn_limit(owner) or (
+                    not self.local_override()
+                    and any(r.principal_id == owner_id and r.mode == "live" for r in recent)
                 ):
                     raise AgentError(429, "LIVE_TURN_LIMIT")
                 reservation = self.reserve(db, owner, key, deadline)
@@ -487,6 +529,93 @@ class AgentService:
                 )
             )
             return [{"role": m.role, "content": m.text} for m in reversed(messages)]
+
+    def plan_snapshot(self, result: Envelope) -> dict[str, Any] | None:
+        data = result.data if isinstance(result.data, dict) else {}
+        try:
+            proposal = uuid.UUID(str(data.get("proposal_id")))
+        except ValueError:
+            return None
+        with self.sessions() as db:
+            row = db.get(PlanProposal, proposal)
+            return dict(row.snapshot) if row else None
+
+    def food_phase(self, snapshot: dict[str, Any], index: int) -> dict[str, Any]:
+        foods = food_choices(snapshot) if self.providers.available("geoapify") else []
+        if not foods:
+            return {"phase": "done", "finish": {"result_indices": [index]}}
+        return {
+            "phase": "food",
+            "plan_index": index,
+            "food_indices": [],
+            "queue": [{"choice": choice, "near": near} for choice, near in foods],
+        }
+
+    def refine(
+        self, state: State, choice: ToolChoice, result: Envelope, index: int
+    ) -> dict[str, Any]:
+        """Deterministic follow-ups once an auto run has a usable itinerary.
+
+        Models tend to regenerate a usable plan until the decision limit, and they do
+        not reliably fetch real legs or food. The server does both, then finishes.
+        """
+        phase = state.get("phase")
+        if plan_has_visits(choice, result) and phase in {None, "routes"}:
+            snapshot = self.plan_snapshot(result)
+            if snapshot is None:
+                return {"phase": "done", "finish": {"result_indices": [index]}}
+            if phase is None:
+                mode = snapshot["constraints"].get("mode")
+                provider = {"walk": "ors", "transit": "tfl"}.get(str(mode))
+                routes = route_choices(
+                    snapshot, bool(provider) and self.providers.available(str(provider))
+                )
+                regenerate = regenerate_choice(snapshot) if routes else None
+                if routes and regenerate:
+                    return {
+                        "phase": "routes",
+                        "plan_index": index,
+                        "queue": [{"choice": c} for c in [*routes, regenerate]],
+                    }
+            return self.food_phase(snapshot, index)
+        if (
+            phase == "routes"
+            and choice.tool == "generate_or_optimize_itinerary"
+            and not state.get("queue")
+        ):
+            # The regenerated plan was unusable: keep the first one, skip food.
+            return {"phase": "done", "finish": {"result_indices": [state["plan_index"]]}}
+        if phase == "food" and choice.tool == "search_restaurants":
+            food = [*state.get("food_indices", []), index]
+            if state.get("queue"):
+                return {"food_indices": food}
+            return {
+                "phase": "done",
+                "food_indices": food,
+                "finish": {"result_indices": [state["plan_index"], *food]},
+            }
+        return {}
+
+    def context(self, run: AgentRun) -> dict[str, Any]:
+        """Server facts for the model: never user/tool text, never a permission grant."""
+        with self.sessions() as db:
+            london = db.scalar(
+                select(Destination.id).where(
+                    Destination.slug == "q84", Destination.status == "active"
+                )
+            )
+        return {
+            "tool": "server_context",
+            "status": "ok",
+            "today": datetime.now(UTC).date().isoformat(),
+            "london_destination_id": str(london) if london else None,
+            # Read-only mirror of consent the user gave in the UI; enforcement stays
+            # in the tool layer, so stating it here cannot widen permissions.
+            "user_consent": {
+                "estimated_walking": bool(run.request.get("allow_estimated_walking")),
+                "provisional_save": bool(run.request.get("accept_provisional")),
+            },
+        }
 
     def observations(self, run_id: uuid.UUID, receipts: list[str]) -> list[dict[str, Any]]:
         result = []
@@ -572,14 +701,22 @@ class AgentService:
             "receipts": [],
             "finish": None,
             "stop": None,
+            "queue": [],
+            "near": None,
+            "phase": None,
+            "plan_index": None,
+            "food_indices": [],
         }
         progress: State = state.copy()
 
         def decide(state: State) -> dict[str, Any]:
             progress.update(state)
-            if state.get("stop"):
+            if state.get("stop") or state.get("finish"):
                 return {"next": None}
             guard.check()
+            if state.get("queue"):
+                item, *rest = state["queue"]
+                return {"next": item["choice"], "near": item.get("near"), "queue": rest}
             if state["steps"] >= 12:
                 return {"stop": "STEP_LIMIT", "next": None}
             if run.request["task"] != "auto":
@@ -602,8 +739,8 @@ class AgentService:
                 choice, input_tokens, output_tokens = self.model.choose(
                     guard,
                     self.messages(run),
-                    self.observations(run_id, state["receipts"]),
-                    24000 - state["input_tokens"],
+                    [self.context(run), *self.observations(run_id, state["receipts"])],
+                    RUN_INPUT_BOUND[self.settings.llm_provider] - state["input_tokens"],
                     6000 - state["output_tokens"],
                 )
             except ProviderFault as exc:
@@ -653,6 +790,10 @@ class AgentService:
                     if count >= CAPS[choice.tool]
                     else self.tools.invoke(choice.tool, choice.arguments, guard)
                 )
+                if state.get("near") and isinstance(result.data, dict):
+                    result = result.model_copy(
+                        update={"data": {**result.data, "near": state["near"]}}
+                    )
                 # Mutation services check authority under the write lock; preserve
                 # their committed receipt even if the deadline passes immediately after.
                 persistent = choice.tool == "save_itinerary" or (
@@ -689,12 +830,16 @@ class AgentService:
                 in {"APPROVAL_REQUIRED", "TIMEOUT", "CANCELLED", "BUDGET_DENIED", "LIVE_DISABLED"}
                 else None
             )
-            return {
+            update: dict[str, Any] = {
                 "steps": state["steps"] + 1,
                 "next": None,
                 "receipts": state["receipts"] + [key],
                 "stop": stop,
             }
+            update["near"] = None
+            if run.request["task"] == "auto":
+                update |= self.refine(state, choice, result, len(state["receipts"]))
+            return update
 
         graph = StateGraph(State)
         graph.add_node("decide", decide)

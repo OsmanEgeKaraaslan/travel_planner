@@ -214,6 +214,17 @@ export function Timeline({
             );
           })}
         </ol>
+        {(() => {
+          // Route providers' licences require their attribution wherever legs are shown.
+          const credits = [
+            ...new Set(day.legs.flatMap((l) => l.attribution ?? [])),
+          ];
+          return credits.length ? (
+            <p className="route-attribution">
+              Travel times: {credits.join(" · ")}
+            </p>
+          ) : null;
+        })()}
         {day.legs
           .filter((l) => l.to_id === "end")
           .map((leg) => (

@@ -357,3 +357,114 @@ def test_model_cannot_self_authorize_estimates_or_saving(service, db):
         guard,
     )
     assert result.code == "PROVISIONAL_ACCEPTANCE_REQUIRED"
+
+
+def test_live_run_finishes_on_first_itinerary_with_visits(service, db):
+    import json as _json
+
+    from agent_fixtures import configure_live
+
+    configure_live(service, db, "gemini")
+    create = request(service.tools.search, days=1).model_dump(mode="json")
+    create["constraints"]["allow_estimated_walking"] = False  # no consent was given
+    calls = []
+
+    def handler(http_request):
+        calls.append(http_request)
+        if len(calls) > 1:
+            pytest.fail("The server must finish without another model decision")
+        return httpx.Response(
+            200,
+            json={
+                "candidates": [
+                    {
+                        "finishReason": "STOP",
+                        "content": {
+                            "role": "model",
+                            "parts": [
+                                {
+                                    "functionCall": {
+                                        "name": "generate_or_optimize_itinerary",
+                                        "args": {"action": "create", "create": create},
+                                    }
+                                }
+                            ],
+                        },
+                    }
+                ],
+                "usageMetadata": {
+                    "promptTokenCount": 100,
+                    "candidatesTokenCount": 10,
+                    "totalTokenCount": 110,
+                },
+            },
+        )
+
+    service.http.client = httpx.Client(transport=httpx.MockTransport(handler))
+    run_id, _, _ = admit(service, db, mode="live", task="auto")
+    service.execute(run_id)
+    with db() as session:
+        run = session.get(AgentRun, run_id)
+        assert run.result["counters"]["llm_calls"] == 1, _json.dumps(run.result)[:500]
+        assert [r["tool"] for r in run.result["results"]] == ["generate_or_optimize_itinerary"]
+        days = run.result["results"][0]["data"]["days"]
+        assert any(item["kind"] == "visit" for day in days for item in day["items"])
+        assert run.result.get("code") not in {"LLM_LIMIT", "REPEATED_ACTION"}
+
+
+def test_interest_lists_are_searched_term_by_term():
+    from app.planning_service import interest_terms
+
+    assert interest_terms("landmarks, parks and views") == [
+        "landmarks, parks and views",
+        "landmarks",
+        "parks",
+        "views",
+    ]
+    assert interest_terms("cultural history") == ["cultural history"]
+    assert len(interest_terms("a, bb, ccc, dddd, eeee, ffff, gggg")) <= 5
+    assert "or" not in interest_terms("castles or churches")
+
+
+def test_loose_interests_top_up_from_catalogue_categories(service, db):
+    planning = PlanningService(service.tools.search)
+    with db() as session:
+        city = session.scalar(select(Destination.id).where(Destination.slug == "q84"))
+        categories = set(session.scalars(select(Place.primary_category)))
+    found = planning.candidates(city, [], "good pics for insta and cheap food")
+    assert found, "an unmatched interest must still yield catalogue candidates"
+    excluded = sorted(categories)[:1]
+    kept = planning.candidates(city, [], "good pics for insta", excluded)
+    assert all(c.category not in excluded for c in kept)
+
+
+def test_ui_walking_consent_applies_when_the_model_omits_it(service, db):
+    from app.agent import RunGuard
+
+    owner, conversation = actor(db)
+    run_id, _ = service.admit(
+        owner,
+        conversation,
+        "consented-local-task",
+        TurnInput(
+            message="Synthetic planner",
+            task="search_places",
+            arguments={"query": "synthetic"},
+            allow_estimated_walking=True,
+        ),
+        "192.0.2.101",
+    )
+    with db.begin() as session:
+        run = session.get(AgentRun, run_id)
+        run.request = {**run.request, "task": "auto"}
+    create = request(service.tools.search).model_dump(mode="json")
+    create["constraints"]["allow_estimated_walking"] = False
+    result = service.tools.invoke(
+        "generate_or_optimize_itinerary",
+        {"action": "create", "create": create},
+        RunGuard(service, run_id, False),
+    )
+    assert result.status in {"ok", "partial"}, result.code
+    with db() as session:
+        proposal = session.get(PlanProposal, uuid.UUID(result.data["proposal_id"]))
+        assert proposal.snapshot["constraints"]["allow_estimated_walking"] is True

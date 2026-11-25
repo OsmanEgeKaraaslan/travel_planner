@@ -128,7 +128,7 @@ ERRORS = frozenset(
 )
 ENUMS = {
     "retrieval_version": {RETRIEVAL_VERSION},
-    "provider": {"mistral", "gemini", "brave", "geoapify", "ors"},
+    "provider": {"mistral", "gemini", "brave", "tavily", "geoapify", "ors", "tfl"},
     "model": {"mistral-small-2603", "gemini-2.5-flash"},
     "mode": {"local", "live", "hybrid", "lexical_only", "vector_only"},
     "cache_status": {"hit", "miss", "wait_hit", "bypass", "disabled"},

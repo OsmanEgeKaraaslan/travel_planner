@@ -49,6 +49,8 @@ services:
       GEMINI_API_KEY: placeholder-not-configured
       MISTRAL_API_KEY: placeholder-not-configured
       BRAVE_API_KEY: placeholder-not-configured
+      TAVILY_API_KEY: placeholder-not-configured
+      TFL_API_KEY: placeholder-not-configured
       GEOAPIFY_API_KEY: placeholder-not-configured
       ORS_API_KEY: placeholder-not-configured
       TELEMETRY_ENABLED: "true"

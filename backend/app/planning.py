@@ -89,9 +89,17 @@ def route(
         raise PlanningConflict("UNREACHABLE")
     if fact and fact.duration_s is not None and (c.mode != "walk" or fact.distance_m is not None):
         return fact
-    if c.mode != "walk" or not c.allow_estimated_walking:
+    if c.mode not in {"walk", "transit"} or not c.allow_estimated_walking:
         raise PlanningConflict("ROUTE_UNAVAILABLE")
     distance = math.ceil(1.3 * metres(a, b))
+    if c.mode == "transit":
+        # Consented placeholder until TfL legs arrive: 10 min access/wait, 15 km/h.
+        return RouteFact(
+            distance_m=distance,
+            duration_s=600 + math.ceil(distance / (15000 / 3600)),
+            evidence="estimated",
+            citations=["planning-policy:transit-10min-plus-15kmh; replace with TfL legs"],
+        )
     return RouteFact(
         distance_m=distance,
         duration_s=math.ceil(distance / (4000 / 3600)),
@@ -337,7 +345,7 @@ def validate(snapshot: Snapshot, *, require_all: bool = True) -> ValidationRepor
                 unknown(
                     "ROUTE_ESTIMATED", [leg.to_id], "Heuristic may fail at barriers/closed paths"
                 )
-                if c.mode != "walk" or not c.allow_estimated_walking:
+                if c.mode not in {"walk", "transit"} or not c.allow_estimated_walking:
                     hard("ROUTE_ESTIMATE_DENIED", [], "Estimated travel not permitted")
             if c.mode == "walk":
                 if leg.distance_m is None:

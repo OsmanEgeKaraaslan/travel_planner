@@ -39,6 +39,7 @@ it("names every external recipient that the code can contact", () => {
     "Mistral",
     "Gemini",
     "Brave",
+    "Tavily",
     "Geoapify",
     "openrouteservice",
     "backup storage provider",

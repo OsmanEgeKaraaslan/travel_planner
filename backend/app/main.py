@@ -259,9 +259,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "live_ai": application.state.agent.live_enabled()
             and application.state.agent.providers.available(config.llm_provider),
             "turnstile": {
-                "required_for_live": True,
+                "required_for_live": not application.state.agent.turnstile.bypassed,
                 "site_key": config.turnstile_site_key
                 if application.state.agent.turnstile.configured
+                and not application.state.agent.turnstile.bypassed
                 else None,
                 "action": "live_ai",
             },

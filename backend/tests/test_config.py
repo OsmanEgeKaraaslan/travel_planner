@@ -35,3 +35,59 @@ def test_origin_must_be_exact(origin: str) -> None:
             allowed_origin=origin,
             _env_file=None,
         )
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"app_env": "production", "allowed_origin": "https://travel.example"},
+        {"allowed_origin": "https://travel.example"},
+        {"allowed_origin": "http://192.0.2.10:8000"},
+    ],
+)
+def test_turnstile_bypass_is_local_development_only(changes: dict[str, str]) -> None:
+    with pytest.raises(ValidationError, match="TURNSTILE_DISABLED"):
+        Settings(
+            database_url="postgresql+psycopg://localhost/test",
+            session_secret="x" * 48,
+            turnstile_disabled=True,
+            _env_file=None,
+            **changes,
+        )
+
+
+@pytest.mark.parametrize(
+    "origin", ["http://localhost:8000", "http://127.0.0.1:8000", "http://[::1]:8000"]
+)
+def test_turnstile_bypass_allowed_on_loopback(origin: str) -> None:
+    settings = Settings(
+        database_url="postgresql+psycopg://localhost/test",
+        session_secret="x" * 48,
+        allowed_origin=origin,
+        turnstile_disabled=True,
+        _env_file=None,
+    )
+    assert settings.turnstile_disabled
+
+
+def test_local_live_turns_is_local_development_only() -> None:
+    base = dict(
+        database_url="postgresql+psycopg://localhost/test", session_secret="x" * 48, _env_file=None
+    )
+    assert Settings(**base, local_live_turns=20).local_live_turns == 20
+    for changes in (
+        {"allowed_origin": "https://travel.example"},
+        {"app_env": "production", "allowed_origin": "https://travel.example"},
+    ):
+        with pytest.raises(ValidationError, match="LOCAL_LIVE_TURNS"):
+            Settings(**base, local_live_turns=20, **changes)
+    with pytest.raises(ValidationError):
+        Settings(**base, local_live_turns=51)
+
+
+def test_empty_environment_values_mean_unset(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("LOCAL_LIVE_TURNS", "")
+    settings = Settings(
+        database_url="postgresql+psycopg://localhost/test", session_secret="x" * 48, _env_file=None
+    )
+    assert settings.local_live_turns is None

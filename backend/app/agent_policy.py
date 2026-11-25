@@ -8,11 +8,23 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.config import Settings
 
-ProviderName = Literal["mistral", "gemini", "brave", "geoapify", "ors"]
-CALL_CAPS = {"mistral": 4, "gemini": 4, "brave": 2, "geoapify": 13, "ors": 2}
+ProviderName = Literal["mistral", "gemini", "brave", "tavily", "geoapify", "ors", "tfl"]
+CALL_CAPS = {
+    "mistral": 4,
+    "gemini": 4,
+    "brave": 2,
+    "tavily": 2,
+    "geoapify": 13,
+    "ors": 3,
+    "tfl": 12,
+}
+WEB_SEARCH_PROVIDERS = ("brave", "tavily")
 MODEL = "mistral-small-2603"
 GEMINI_MODEL = "gemini-2.5-flash"
 MODELS = {"mistral": MODEL, "gemini": GEMINI_MODEL}
+# Byte-counted input bound per model call. Gemini declares every tool schema in each
+# call (~14,000 bytes with all providers), so it needs room for tool results too.
+CALL_INPUT_BOUND = {"mistral": 8000, "gemini": 32000}
 
 
 class ProviderPolicy(BaseModel):
@@ -54,7 +66,7 @@ class ProviderPolicy(BaseModel):
         if provider in MODELS:
             bound = math.ceil(
                 (
-                    (16000 if provider == "gemini" else 8000) * self.input_micro_per_million
+                    CALL_INPUT_BOUND[provider] * self.input_micro_per_million
                     + 1500 * self.output_micro_per_million
                 )
                 / 1000000
@@ -98,6 +110,8 @@ class ProviderSettings:
     def available(self, provider: str) -> bool:
         if provider in MODELS and provider != self.settings.llm_provider:
             return False
+        if provider in WEB_SEARCH_PROVIDERS and provider != self.settings.web_search_provider:
+            return False
         policy = self.policies.get(provider)
         key = self.key(provider)
         return bool(
@@ -107,6 +121,18 @@ class ProviderSettings:
             and key
             and not key.lower().startswith(("replace", "placeholder", "your-"))
         )
+
+    def tool_provider(self, tool: str) -> str | None:
+        """The external provider a tool needs, or None for local tools."""
+        from app.tool_registry import TOOL_PROVIDERS
+
+        if tool == "web_search":
+            return self.settings.web_search_provider
+        return TOOL_PROVIDERS.get(tool)
+
+    def tool_available(self, tool: str) -> bool:
+        provider = self.tool_provider(tool)
+        return provider is None or self.available(provider)
 
     def enabled(self) -> dict[str, ProviderPolicy]:
         return {name: p for name, p in self.policies.items() if self.available(name)}

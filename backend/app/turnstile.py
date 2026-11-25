@@ -36,6 +36,16 @@ class Turnstile:
         self.lock = threading.Lock()
 
     @property
+    def bypassed(self) -> bool:
+        # Settings validation already restricts this to development on loopback.
+        return self.settings.turnstile_disabled and self.settings.app_env == "development"
+
+    @property
+    def ready(self) -> bool:
+        """Whether live admission can proceed past the human-verification gate."""
+        return self.bypassed or self.configured
+
+    @property
     def configured(self) -> bool:
         secret = self.settings.turnstile_secret_key
         values = (self.settings.turnstile_site_key, secret.get_secret_value() if secret else None)
@@ -52,6 +62,8 @@ class Turnstile:
         self.client.close()
 
     def verify(self, token: str | None, network: str) -> None:
+        if self.bypassed:
+            return  # Local development only; no network call, no proof needed.
         if not self.configured:
             raise TurnstileError(503, "TURNSTILE_UNAVAILABLE")
         if not token or len(token) > 2048 or not token.isascii() or any(c.isspace() for c in token):

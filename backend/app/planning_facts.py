@@ -81,7 +81,7 @@ def apply_receipts(
                 candidate = by_id.get(place.get("place_id"))
                 if candidate:
                     candidate.hours = normalize_hours(place.get("reported_schedule") or {})
-        elif receipt.get("provider") == "ors" and data.get("profile") == c.mode:
+        elif receipt.get("provider") in {"ors", "tfl"} and data.get("profile") == c.mode:
             coordinates = data.get("points", [])
             for leg in data.get("legs", []):
                 try:

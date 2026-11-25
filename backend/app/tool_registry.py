@@ -24,7 +24,7 @@ SCHEMAS: dict[str, type[BaseModel]] = {
     "save_itinerary": SaveRequest,
 }
 TOOL_PROVIDERS = {
-    "web_search": "brave",
+    "web_search": "brave",  # Resolved from WEB_SEARCH_PROVIDER at runtime.
     "check_visiting_info": "geoapify",
     "search_restaurants": "geoapify",
     "calculate_routes": "ors",

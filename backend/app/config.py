@@ -5,9 +5,11 @@ from urllib.parse import urlsplit
 from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+LOOPBACK_HOSTS = frozenset({"localhost", "127.0.0.1", "::1"})
+
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file="../.env", extra="ignore")
+    model_config = SettingsConfigDict(env_file="../.env", extra="ignore", env_ignore_empty=True)
 
     database_url: str = Field(repr=False)
     session_secret: SecretStr
@@ -22,14 +24,25 @@ class Settings(BaseSettings):
     turnstile_secret_key_file: Path | None = Field(default=None, repr=False)
     turnstile_site_key: str | None = None
     turnstile_secret_key: SecretStr | None = None
+    # Development-only escape hatch for local live-AI trials. Rejected in
+    # production and for any non-loopback origin; quotas/budgets still apply.
+    turnstile_disabled: bool = False
+    # Development-only daily live-AI turn allowance for the local owner (default 3).
+    # Also lifts the one-live-turn-per-minute rule and uses the invite-level daily
+    # owner budget; global day/month budgets and concurrency are unchanged.
+    local_live_turns: int | None = Field(default=None, ge=1, le=50)
     allow_live: bool = False
     provider_policy_path: Path | None = None
     llm_provider: Literal["mistral", "gemini"] = "mistral"
     gemini_api_key: SecretStr | None = None
     mistral_api_key: SecretStr | None = None
     brave_api_key: SecretStr | None = None
+    tavily_api_key: SecretStr | None = None
+    # Operator-selected web search backend; the unselected one is never called.
+    web_search_provider: Literal["brave", "tavily"] = "brave"
     geoapify_api_key: SecretStr | None = None
     ors_api_key: SecretStr | None = None
+    tfl_api_key: SecretStr | None = None
     telemetry_enabled: bool = True
     embedding_cache_capacity: int = Field(default=256, ge=0, le=1024)
     embedding_cache_ttl_seconds: int = Field(default=600, ge=1, le=3600)
@@ -70,4 +83,12 @@ class Settings(BaseSettings):
             raise ValueError("SESSION_DAYS must be between 1 and 30")
         if self.app_env == "production" and (not self.cookie_secure or origin.scheme != "https"):
             raise ValueError("Production requires secure cookies and HTTPS")
+        if self.turnstile_disabled and (
+            self.app_env != "development" or origin.hostname not in LOOPBACK_HOSTS
+        ):
+            raise ValueError("TURNSTILE_DISABLED is only allowed in development on localhost")
+        if self.local_live_turns is not None and (
+            self.app_env != "development" or origin.hostname not in LOOPBACK_HOSTS
+        ):
+            raise ValueError("LOCAL_LIVE_TURNS is only allowed in development on localhost")
         return self

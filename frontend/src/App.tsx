@@ -15,9 +15,13 @@ import {
   demoEdit,
   demoHits,
   demoPlan,
+  foodByDate,
+  proposalIdOf,
+  softStop,
   remember,
   storageIds,
 } from "./model";
+import type { FoodNearby } from "./model";
 import type {
   Capabilities,
   Day,
@@ -88,6 +92,8 @@ export default function App() {
   const conversation = useRef<string | undefined>(storageIds().conversation);
   const [trip, setTrip] = useState<Trip | null>(null);
   const [proposal, setProposal] = useState<Proposal | null>(null);
+  // Restaurant suggestions from the live run that produced the shown proposal.
+  const [food, setFood] = useState<Record<string, FoodNearby>>({});
   const [demoSnapshot, setDemoSnapshot] = useState<Snapshot | null>(null);
   const [diff, setDiff] = useState<Diff | null>(null);
   const [diffBase, setDiffBase] = useState<Snapshot | null>(null);
@@ -118,6 +124,8 @@ export default function App() {
   const [run, setRun] = useState<Run | null>(null);
   const [progress, setProgress] = useState("");
   const [live, setLive] = useState(false);
+  // Explicit, per-request user consent; the server rejects model-set estimates without it.
+  const [liveEstimates, setLiveEstimates] = useState(false);
   const [turnstileToken, setTurnstileToken] = useState("");
   const [challenge, setChallenge] = useState(0);
   const [retryTurn, setRetryTurn] = useState(false);
@@ -133,9 +141,11 @@ export default function App() {
     : (proposal?.snapshot ?? trip?.snapshot ?? null);
   const busy = opBusy || runBusy || booting;
   const canPlan = !!city && !!caps?.planning && !offline;
+  // Local development may disable Turnstile; otherwise a site key is required.
+  const needsProof = caps?.turnstile?.required_for_live !== false;
   const canLive =
     !!caps?.live_ai &&
-    !!caps?.turnstile?.site_key &&
+    (!needsProof || !!caps?.turnstile?.site_key) &&
     !!quota?.live_enabled &&
     quota.live_turns_used < quota.live_turn_limit;
 
@@ -179,12 +189,36 @@ export default function App() {
       setNotice(
         "Partial results: some requested checks could not finish. Only the available source-backed results are shown.",
       );
-    if (current.status === "failed" || current.result?.code) {
+    if (softStop(current))
+      setNotice(
+        "Live AI stopped after enough steps. The results it found are shown.",
+      );
+    else if (current.status === "failed" || current.result?.code) {
       const code = current.result?.code ?? "UNAVAILABLE";
       setError(
         errorMessage(new ApiError(code.includes("LIMIT") ? 429 : 503, code)),
       );
     }
+    // Show an itinerary that a live run generated, like a form-built proposal.
+    const planned = proposalIdOf(current);
+    if (planned)
+      api
+        .proposal(planned)
+        .then((result) => {
+          setProposal(result);
+          setFood(foodByDate(current));
+          setAccepted(false);
+          saveKey.current = uuid();
+          setView("plan");
+          setMobile("plan");
+          setDayIndex(0);
+          setDiff(null);
+          setSelected(null);
+          setNotice(
+            "Live AI built a provisional itinerary. Hours, prices and walking times are unverified; review it before saving.",
+          );
+        })
+        .catch((e) => setError(errorMessage(e)));
   }, []);
 
   const watch = useCallback(
@@ -508,7 +542,7 @@ export default function App() {
           key: uuid(),
           body: {
             message: text,
-            allow_estimated_walking: false,
+            allow_estimated_walking: live && !!caps?.live_ai && liveEstimates,
             accept_provisional: false,
             mode: live && caps?.live_ai ? "live" : "local",
             task:
@@ -527,7 +561,7 @@ export default function App() {
                   },
           },
         };
-      if (pending.current.body.mode === "live" && !turnstileToken)
+      if (pending.current.body.mode === "live" && needsProof && !turnstileToken)
         throw new ApiError(403, "TURNSTILE_REQUIRED");
       const submittedText = pending.current.body.message;
       const result = await api.submit(
@@ -568,6 +602,7 @@ export default function App() {
     try {
       const result = await api.propose(body);
       setProposal(result);
+      setFood({});
       setAccepted(false);
       saveKey.current = uuid();
       setView("plan");
@@ -892,7 +927,9 @@ export default function App() {
                   className="secondary small"
                   disabled={
                     busy ||
-                    (pending.current?.body.mode === "live" && !turnstileToken)
+                    (pending.current?.body.mode === "live" &&
+                      needsProof &&
+                      !turnstileToken)
                   }
                   onClick={() => void send(undefined, true)}
                 >
@@ -923,7 +960,7 @@ export default function App() {
                 Review pending change
               </button>
             )}
-            {!demoMode && live && caps?.turnstile?.site_key && (
+            {!demoMode && live && needsProof && caps?.turnstile?.site_key && (
               <TurnstileCheck
                 key={challenge}
                 siteKey={caps.turnstile.site_key}
@@ -954,7 +991,7 @@ export default function App() {
                   busy ||
                   !query.trim() ||
                   retryTurn ||
-                  (live && !turnstileToken)
+                  (live && needsProof && !turnstileToken)
                 }
               >
                 <Icon name="arrow" />
@@ -980,6 +1017,19 @@ export default function App() {
                   {caps?.live_ai
                     ? `Use live AI${caps.llm_provider ? " · " + (caps.llm_provider === "gemini" ? "Gemini 2.5 Flash" : "Mistral Small") : ""} · ${quota ? Math.max(0, quota.live_turn_limit - quota.live_turns_used) : "…"} turns left`
                     : "Live AI is not connected"}
+                </span>
+              </label>
+            )}
+            {!demoMode && live && caps?.live_ai && (
+              <label className="check-row live-toggle">
+                <input
+                  type="checkbox"
+                  checked={liveEstimates}
+                  onChange={(e) => setLiveEstimates(e.target.checked)}
+                />
+                <span>
+                  Allow estimated travel times between stops (walking or public
+                  transport)
                 </span>
               </label>
             )}
@@ -1319,6 +1369,34 @@ export default function App() {
                     onEdit={edit}
                     editable={!demoMode && !!trip && !proposal && !busy}
                   />
+                  {proposal &&
+                    food[String(snapshot.days[dayIndex]?.date)] &&
+                    (() => {
+                      const nearby = food[String(snapshot.days[dayIndex].date)];
+                      return (
+                        <section
+                          className="food-nearby"
+                          aria-label="Food nearby"
+                        >
+                          <h3>Food near your meal break</h3>
+                          <p>
+                            Near {nearby.nearPlace}. Opening hours, prices and
+                            dietary suitability are unverified.
+                          </p>
+                          <ul>
+                            {nearby.suggestions.map((s) => (
+                              <li key={s.name}>
+                                {s.name}
+                                {s.cuisine ? ` · ${s.cuisine}` : ""}
+                              </li>
+                            ))}
+                          </ul>
+                          <small>
+                            Powered by Geoapify · © OpenStreetMap contributors
+                          </small>
+                        </section>
+                      );
+                    })()}
                   {!demoMode && (
                     <div className="plan-bottom">
                       <small>

@@ -16,20 +16,19 @@ from app.agent_contracts import TurnInput
 from app.agent_models import AgentRun
 from app.config import Settings
 from app.main import create_app
-from app.models import Dispatch, Reservation
+from app.models import Dispatch, Principal, Reservation
 from app.turnstile import VERIFY_URL, Turnstile, TurnstileError
 
 
 def settings(**changes):
-    return Settings(
+    values = dict(
         database_url="postgresql+psycopg://test:synthetic@localhost/test",
         session_secret="synthetic-turnstile-tests-" * 3,
         allowed_origin="https://travel.test",
         turnstile_site_key="synthetic-public-sitekey",
         turnstile_secret_key="synthetic-private-secret",
-        _env_file=None,
-        **changes,
     )
+    return Settings(_env_file=None, **(values | changes))
 
 
 def success(**changes):
@@ -291,3 +290,87 @@ def test_consumed_proof_is_rejected_for_another_live_request(service, db):
     with db() as session:
         assert session.scalar(select(func.count()).select_from(AgentRun)) == 1
         assert session.scalar(select(func.count()).select_from(Reservation)) == 1
+
+
+def test_bypass_skips_network_but_default_still_fails_closed():
+    def handler(_):
+        pytest.fail("Bypassed verification reached Cloudflare")
+
+    placeholders = dict(
+        allowed_origin="http://localhost:8000",
+        turnstile_site_key="placeholder-not-configured",
+        turnstile_secret_key="placeholder-not-configured",
+    )
+    gate = verifier(handler, settings(**placeholders, turnstile_disabled=True))
+    try:
+        assert gate.bypassed and gate.ready and not gate.configured
+        gate.verify(None, "192.0.2.1")
+    finally:
+        gate.close()
+    gate = verifier(handler, settings(**placeholders))
+    try:
+        assert not gate.bypassed and not gate.ready
+        with pytest.raises(TurnstileError, match="UNAVAILABLE"):
+            gate.verify(None, "192.0.2.1")
+    finally:
+        gate.close()
+
+
+def test_bypassed_live_admission_keeps_quotas(service, db):
+    configure_live(service, db)
+    service.settings.turnstile_disabled = True
+    service.settings.turnstile_site_key = "placeholder-not-configured"
+    service.settings.turnstile_secret_key = SecretStr("placeholder-not-configured")
+    real_gate(service, lambda _: pytest.fail("Bypassed verification reached Cloudflare"))
+    assert service.live_enabled()
+    owner, conversation = actor(db)
+    payload = TurnInput(message="Synthetic live request", mode="live")
+    assert service.admit(owner, conversation, "bypass-key", payload, "192.0.2.1")[1]
+    with pytest.raises(AgentError) as concurrency:
+        service.admit(owner, conversation, "second-key", payload, "192.0.2.1")
+    assert concurrency.value.code == "CONCURRENCY_LIMIT"
+
+
+def test_capabilities_report_bypass_without_site_key(config, db):
+    config.turnstile_disabled = True
+    app = create_app(config)
+    with TestClient(app, base_url="https://travel.test") as client:
+        caps = client.get("/api/v1/capabilities").json()
+    assert caps["turnstile"]["required_for_live"] is False
+    assert caps["turnstile"]["site_key"] is None
+
+
+def finish_runs(db):
+    with db.begin() as session:
+        for run in session.scalars(select(AgentRun)):
+            run.status = "completed"
+
+
+def live_turns_until_limit(service, db, attempts):
+    owner, conversation = actor(db)
+    payload = TurnInput(message="Synthetic live request", mode="live")
+    admitted = 0
+    for index in range(attempts):
+        try:
+            service.admit(owner, conversation, f"turn-{index}", payload, "192.0.2.1")
+        except AgentError as exc:
+            return admitted, exc.code
+        admitted += 1
+        finish_runs(db)
+    return admitted, None
+
+
+def test_default_live_allowance_is_one_turn_per_minute(service, db):
+    configure_live(service, db)
+    assert live_turns_until_limit(service, db, 3) == (1, "LIVE_TURN_LIMIT")
+
+
+def test_local_live_turns_raise_daily_allowance_and_lift_minute_rule(service, db):
+    configure_live(service, db)
+    service.settings.local_live_turns = 4
+    admitted, code = live_turns_until_limit(service, db, 6)
+    assert (admitted, code) == (4, "LIVE_TURN_LIMIT")
+    with db() as session:
+        owner = session.scalar(select(AgentRun.principal_id))
+        principal = session.get(Principal, owner)
+        assert service.live_turn_limit(principal) == 4

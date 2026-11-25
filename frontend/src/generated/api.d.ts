@@ -1270,7 +1270,7 @@ export interface components {
              * Profile
              * @enum {string}
              */
-            profile: "walk" | "drive";
+            profile: "walk" | "drive" | "transit";
             /** Points */
             points: components["schemas"]["Point"][];
         };
@@ -1744,9 +1744,9 @@ export interface components {
             evidence: "unknown";
             /**
              * Provider
-             * @constant
+             * @enum {string}
              */
-            provider: "brave";
+            provider: "brave" | "tavily";
             /**
              * Checked At
              * Format: date-time

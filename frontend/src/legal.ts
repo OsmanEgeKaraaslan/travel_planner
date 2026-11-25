@@ -72,7 +72,7 @@ function privacy(): Section[] {
       items: [
         "Cloudflare (Turnstile) checks that a live AI request comes from a person. It receives your IP address and browser signals.",
         "The configured language model provider, either Mistral AI or Google (Gemini API), receives your recent messages and planning context.",
-        "Brave Search receives short search queries generated for your request.",
+        "The configured web search provider, either Brave Search or Tavily, receives short search queries generated for your request.",
         "Geoapify and HeiGIT (openrouteservice) receive coordinates for nearby places, opening details and routes.",
       ],
     },
@@ -162,7 +162,7 @@ function credits(): Section[] {
     {
       heading: "Live providers",
       paragraphs: [
-        "When enabled, results from Brave Search, Geoapify and openrouteservice are labelled with their provider in the app and remain subject to those providers' terms.",
+        "When enabled, results from Brave Search, Tavily, Geoapify and openrouteservice are labelled with their provider in the app and remain subject to those providers' terms.",
       ],
     },
   ];

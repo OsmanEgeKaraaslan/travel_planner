@@ -162,7 +162,7 @@ class Counters(Contract):
     llm_calls: int = Field(ge=0, le=4)
     tools: int = Field(ge=0, le=12)
     external_attempts: int = Field(ge=0, le=20)
-    input_token_upper_bound: int = Field(ge=0, le=24000)
+    input_token_upper_bound: int = Field(ge=0, le=128000)
     output_token_upper_bound: int = Field(ge=0, le=6000)
 
 
@@ -217,7 +217,7 @@ class RouteLeg(Contract):
 
 class RouteData(Contract):
     legs: list[RouteLeg] = Field(max_length=64)
-    profile: Literal["walk", "drive"]
+    profile: Literal["walk", "drive", "transit"]
     points: list[Point] = Field(min_length=2, max_length=8)
 
     @model_validator(mode="after")
@@ -230,7 +230,7 @@ class RouteData(Contract):
 class WebLead(Contract):
     url: str
     evidence: Literal["unknown"]
-    provider: Literal["brave"]
+    provider: Literal["brave", "tavily"]
     checked_at: datetime
     official_domain_match: StrictBool
 
@@ -285,14 +285,14 @@ ToolReceipt = Annotated[
 
 
 class ModelUsageSummary(Contract):
-    reported_input_tokens: int = Field(ge=0, le=64000, strict=True)
+    reported_input_tokens: int = Field(ge=0, le=128000, strict=True)
     reported_output_tokens: int = Field(ge=0, le=6000, strict=True)
     reported_calls: int = Field(ge=0, le=4, strict=True)
     unknown_calls: int = Field(ge=0, le=4, strict=True)
     invalid_calls: int = Field(ge=0, le=4, strict=True)
     http_attempted_calls: int = Field(ge=0, le=4, strict=True)
     dispatch_recorded_calls: int = Field(ge=0, le=4, strict=True)
-    attempted_input_upper_bound: int = Field(ge=0, le=64000, strict=True)
+    attempted_input_upper_bound: int = Field(ge=0, le=128000, strict=True)
     attempted_output_upper_bound: int = Field(ge=0, le=6000, strict=True)
     complete: StrictBool
 

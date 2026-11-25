@@ -2,6 +2,7 @@
 
 import json
 import logging
+import math
 import time
 import uuid
 from collections.abc import Callable
@@ -24,11 +25,14 @@ ENDPOINTS = {
     "gemini": "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
     "mistral": "https://api.mistral.ai/v1/chat/completions",
     "brave": "https://api.search.brave.com/res/v1/web/search",
+    "tavily": "https://api.tavily.com/search",
     "geoapify": "https://api.geoapify.com/v2/places",
     "ors_walk_legs": "https://api.heigit.org/openrouteservice/v2/directions/foot-walking/json",
     "ors_drive_legs": "https://api.heigit.org/openrouteservice/v2/directions/driving-car/json",
     "ors_walk_matrix": "https://api.heigit.org/openrouteservice/v2/matrix/foot-walking",
     "ors_drive_matrix": "https://api.heigit.org/openrouteservice/v2/matrix/driving-car",
+    # Only four validated coordinates are ever formatted into this fixed template.
+    "tfl": "https://api.tfl.gov.uk/Journey/JourneyResults/{:.6f},{:.6f}/to/{:.6f},{:.6f}",
 }
 
 
@@ -80,9 +84,22 @@ class PaidHTTP:
         body: dict[str, Any] | None = None,
         actual_model_cost: Callable[[dict[str, Any]], int | None] | None = None,
         model_usage: ModelUsage | None = None,
+        path: tuple[float, ...] | None = None,
     ) -> dict[str, Any]:
         span = self.telemetry.current()
         span.set(provider=provider)
+        url = ENDPOINTS.get(endpoint, "")
+        if (endpoint == "tfl") != (path is not None):
+            raise ProviderFault("UNSUPPORTED")
+        if path is not None:
+            # Only finite WGS84 lat/lon pairs may fill the fixed template; nothing else.
+            if len(path) != 4 or not all(
+                isinstance(v, float | int) and math.isfinite(v) for v in path
+            ):
+                raise ProviderFault("UNSUPPORTED")
+            if any(abs(v) > 90 for v in path[0::2]) or any(abs(v) > 180 for v in path[1::2]):
+                raise ProviderFault("UNSUPPORTED")
+            url = url.format(*path)
         guard.check()
         if not self.settings.available(provider):
             raise ProviderFault("UNSUPPORTED")
@@ -210,10 +227,14 @@ class PaidHTTP:
             model_usage.dispatch_recorded = True
         headers = {"Accept-Encoding": "identity"}
         query = dict(params or {})
-        if provider in {"mistral", "ors"}:
-            headers["Authorization"] = f"Bearer {key}" if provider == "mistral" else str(key)
+        if provider in {"mistral", "tavily"}:
+            headers["Authorization"] = f"Bearer {key}"
+        elif provider == "ors":
+            headers["Authorization"] = str(key)
         elif provider == "gemini":
             headers["x-goog-api-key"] = str(key)
+        elif provider == "tfl":
+            query["app_key"] = str(key)  # TfL accepts the key only as a query parameter.
         elif provider == "brave":
             headers["X-Subscription-Token"] = str(key)
         else:
@@ -232,7 +253,7 @@ class PaidHTTP:
                 model_usage.http_attempted = True
             with self.client.stream(
                 "POST" if body is not None else "GET",
-                ENDPOINTS[endpoint],
+                url,
                 params=query,
                 headers=headers,
                 json=body,
@@ -240,7 +261,8 @@ class PaidHTTP:
             ) as response:
                 if response.status_code == 429:
                     raise ProviderFault("RATE_LIMITED")
-                if response.status_code in {401, 403}:
+                # Tavily reports exhausted plan/pay-as-you-go allowances as 432/433.
+                if response.status_code in {401, 403, 432, 433}:
                     raise ProviderFault("PROVIDER_DENIED")
                 if response.status_code >= 400:
                     raise ProviderFault("PROVIDER_UNAVAILABLE")

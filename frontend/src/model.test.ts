@@ -3,12 +3,16 @@ import { clusterPlaces } from "./map-layout";
 import {
   demoEdit,
   demoPlan,
+  foodByDate,
   localTime,
   money,
+  proposalIdOf,
+  softStop,
   remember,
   safeUrl,
   storageIds,
 } from "./model";
+import type { Run } from "./types";
 describe("Presentation truth and source safety", () => {
   it("groups overlapping map targets without moving coordinates or losing IDs", () => {
     const places = [
@@ -66,5 +70,84 @@ describe("Presentation truth and source safety", () => {
     before.days[0].items.length = 0;
     expect(demoPlan().days[0].items.length).toBeGreaterThan(0);
     expect(after.diff.removed_item_ids).toHaveLength(1);
+  });
+});
+
+describe("proposalIdOf", () => {
+  const run = (results: unknown[]) =>
+    ({ status: "partial", result: { results } }) as unknown as Run;
+  it("returns the newest live itinerary proposal", () => {
+    expect(
+      proposalIdOf(
+        run([
+          { tool: "search_destinations", data: { results: [] } },
+          {
+            tool: "generate_or_optimize_itinerary",
+            data: { proposal_id: "a" },
+          },
+          {
+            tool: "generate_or_optimize_itinerary",
+            data: { proposal_id: "b" },
+          },
+        ]),
+      ),
+    ).toBe("b");
+  });
+  it("ignores runs without a generated itinerary", () => {
+    expect(proposalIdOf(run([{ tool: "search_places", data: {} }]))).toBeNull();
+    expect(
+      proposalIdOf(
+        run([{ tool: "generate_or_optimize_itinerary", data: null }]),
+      ),
+    ).toBeNull();
+    expect(proposalIdOf({ status: "queued" } as unknown as Run)).toBeNull();
+  });
+});
+
+describe("softStop", () => {
+  const run = (code: string | null, results: unknown[], status = "partial") =>
+    ({ status, result: { code, results } }) as unknown as Run;
+  const found = { tool: "search_places", status: "ok", data: { results: [] } };
+  it("treats loop guards with usable results as a notice", () => {
+    expect(softStop(run("REPEATED_ACTION", [found]))).toBe(true);
+    expect(softStop(run("LLM_LIMIT", [found]))).toBe(true);
+  });
+  it("keeps real failures and empty runs as errors", () => {
+    expect(softStop(run("REPEATED_ACTION", []))).toBe(false);
+    expect(softStop(run("BUDGET_DENIED", [found]))).toBe(false);
+    expect(softStop(run("REPEATED_ACTION", [found], "failed"))).toBe(false);
+  });
+});
+
+describe("foodByDate", () => {
+  it("groups server food suggestions by plan date", () => {
+    const current = {
+      status: "completed",
+      result: {
+        results: [
+          {
+            tool: "generate_or_optimize_itinerary",
+            data: { proposal_id: "p" },
+          },
+          {
+            tool: "search_restaurants",
+            data: {
+              near: { date: "2027-05-03", near_place: "Hyde Park" },
+              suggestions: [{ name: "Cafe", cuisine: "italian" }, { name: 7 }],
+            },
+          },
+          {
+            tool: "search_restaurants",
+            data: { suggestions: [{ name: "x" }] },
+          },
+        ],
+      },
+    } as unknown as Run;
+    expect(foodByDate(current)).toEqual({
+      "2027-05-03": {
+        nearPlace: "Hyde Park",
+        suggestions: [{ name: "Cafe", cuisine: "italian" }],
+      },
+    });
   });
 });

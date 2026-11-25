@@ -3,16 +3,38 @@
 import json
 import math
 from collections.abc import Callable
+from datetime import UTC, datetime
 from functools import lru_cache
 from typing import Any, cast
 
 from app.agent_contracts import FinishChoice, ToolChoice
-from app.agent_model import INSTRUCTION, redact
-from app.agent_policy import GEMINI_MODEL
+from app.agent_model import instruction_for, redact
+from app.agent_policy import CALL_INPUT_BOUND, GEMINI_MODEL
 from app.model_usage import ModelUsage
 from app.provider_http import Guard, PaidHTTP, ProviderFault
 from app.telemetry import DISABLED, observed
-from app.tool_registry import SCHEMAS, TOOL_PROVIDERS, compact
+from app.tool_registry import SCHEMAS, compact
+
+# Gemini compiles declared schemas into a decoding constraint and rejects the full
+# tool set ("too many states for serving") when string formats, string lengths,
+# patterns and array lengths are all present. Only these keywords are withheld from
+# the model-visible schema; types, enums, required fields, numeric bounds and closed
+# objects remain. Every returned argument is still validated against the complete
+# Pydantic contract before any tool runs, so no rule is relaxed server-side.
+GEMINI_WITHHELD = frozenset({"format", "minLength", "maxLength", "pattern", "minItems", "maxItems"})
+
+
+def gemini_schema(value: Any, parent: str | None = None) -> Any:
+    if isinstance(value, dict):
+        return {
+            key: gemini_schema(child, key)
+            for key, child in value.items()
+            # Keys inside properties/$defs are field and definition names, not keywords.
+            if parent in {"properties", "$defs"} or key not in GEMINI_WITHHELD
+        }
+    if isinstance(value, list):
+        return [gemini_schema(item) for item in value]
+    return value
 
 
 @lru_cache(maxsize=16)
@@ -21,14 +43,14 @@ def declarations(names: tuple[str, ...]) -> list[dict[str, Any]]:
         {
             "name": name,
             "description": "Request the validated " + name + " tool.",
-            "parametersJsonSchema": compact(SCHEMAS[name].model_json_schema()),
+            "parametersJsonSchema": gemini_schema(compact(SCHEMAS[name].model_json_schema())),
         }
         for name in names
     ] + [
         {
             "name": "finish",
             "description": "Finish using only validated tool results.",
-            "parametersJsonSchema": compact(FinishChoice.model_json_schema()),
+            "parametersJsonSchema": gemini_schema(compact(FinishChoice.model_json_schema())),
         }
     ]
 
@@ -50,18 +72,14 @@ class GeminiActions:
         self.telemetry.current().set(model=GEMINI_MODEL)
         if not self.http.settings.available("gemini"):
             raise ProviderFault("UNSUPPORTED")
-        names = tuple(
-            name
-            for name in SCHEMAS
-            if name not in TOOL_PROVIDERS or self.http.settings.available(TOOL_PROVIDERS[name])
-        )
+        names = tuple(name for name in SCHEMAS if self.http.settings.tool_available(name))
         history = [
             {"role": message["role"], "content": redact(message["content"])}
             for message in messages[-10:]
         ]
         # Reconstruct each decision from authoritative structured receipts, not
         # opaque provider history or model-authored claims/signatures.
-        instruction = INSTRUCTION.replace(
+        instruction = instruction_for(datetime.now(UTC).date()).replace(
             "Return one select_tool or finish call;",
             "Return exactly one declared tool function or finish call;",
         )
@@ -95,10 +113,11 @@ class GeminiActions:
             return len(json.dumps(body, ensure_ascii=False, separators=(",", ":")).encode()) + 1024
 
         upper_input = size()
-        while upper_input > min(16000, remaining_input) and len(history) > 1:
+        call_bound = min(CALL_INPUT_BOUND["gemini"], remaining_input)
+        while upper_input > call_bound and len(history) > 1:
             history.pop(0)
             upper_input = size()
-        if upper_input > min(16000, remaining_input) or remaining_output <= 0:
+        if upper_input > call_bound or remaining_output <= 0:
             raise ProviderFault("TOKEN_LIMIT")
         maximum_output = int(body["generationConfig"]["maxOutputTokens"])
         policy = self.http.settings.policies["gemini"]

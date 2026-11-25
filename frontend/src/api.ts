@@ -176,6 +176,8 @@ export class Api {
     );
   run = (id: string) => this.request<Run>("/api/v1/runs/" + id);
   cancel = (id: string) => this.request<Run>(`/api/v1/runs/${id}/cancel`, {});
+  proposal = (id: string) =>
+    this.request<Proposal>("/api/v1/itinerary-proposals/" + id);
   propose = (body: Generate) =>
     this.request<Proposal>("/api/v1/itinerary-proposals", body);
   save = (proposalId: string, accept: boolean, key: string) =>
