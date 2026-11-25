@@ -432,3 +432,21 @@ def test_contracts_reject_unbounded_or_unproven_inputs():
         Hours(closed=True)
     with pytest.raises(PlanningConflict):
         generate(constraints(), [candidate(1)] * 31)
+
+
+def test_arrival_and_departure_narrow_first_and_last_day():
+    c = constraints(days=2, first_day_start=time(14), last_day_end=time(12))
+    plan = generate(c, [candidate(n) for n in range(1, 7)], {})
+    first, last = plan.days
+    london = ZoneInfo("Europe/London")
+    assert all(i.start.astimezone(london).time() >= time(14) for i in first.items)
+    assert all(i.end.astimezone(london).time() <= time(12) for i in last.items)
+    # The arrival afternoon misses the 12:30-14:00 meal window, so no meal is forced.
+    assert not any(i.kind == "break" for i in first.items)
+    assert not plan.report.hard_violations
+    assert first.date == DAY
+
+
+def test_arrival_after_sightseeing_hours_is_rejected_not_widened():
+    with pytest.raises(ValidationError):
+        constraints(days=1, first_day_start=time(19))

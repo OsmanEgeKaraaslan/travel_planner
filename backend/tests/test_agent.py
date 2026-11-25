@@ -27,7 +27,7 @@ def test_local_run_checkpoints_citations_and_no_external_calls(service, db):
     service.execute(run_id)
     with db() as session:
         run = session.get(AgentRun, run_id)
-        assert run.status == "completed"
+        assert run.status == "completed", run.result.get("code")
         assert run.result["counters"]["external_attempts"] == 0
         assert run.result["results"][0]["data"]["results"][0]["evidence"][0]["citations"]
         assert session.scalar(select(func.count()).select_from(Message)) == 2
@@ -108,7 +108,7 @@ def test_scripted_selective_live_model_is_metered(service, db):
     service.execute(run_id)
     with db() as session:
         run = session.get(AgentRun, run_id)
-        assert run.status == "completed"
+        assert run.status == "completed", run.result.get("code")
         assert len(calls) == 2
         assert [r.tool for r in session.scalars(select(ToolExecution))] == ["search_destinations"]
         accounts = list(session.scalars(select(BudgetAccount)))
@@ -243,7 +243,7 @@ def test_repeated_model_actions_hit_run_and_tool_caps(service, db, monkeypatch):
         run = session.get(AgentRun, run_id)
         assert run.status == "partial" and len(calls) == 4
         assert run.result["counters"]["steps"] <= 12
-        assert run.result["counters"]["input_token_upper_bound"] <= 24000
+        assert run.result["counters"]["input_token_upper_bound"] <= 48000
         assert run.result["counters"]["output_token_upper_bound"] <= 6000
         assert run.result["code"] == "LLM_LIMIT"
         assert any(t.result["code"] == "TOOL_LIMIT" for t in session.scalars(select(ToolExecution)))

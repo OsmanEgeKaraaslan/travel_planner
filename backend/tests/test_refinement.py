@@ -266,3 +266,26 @@ def test_live_plan_gets_food_near_meal_break_without_another_model_call(service,
     assert food["data"]["near"]["near_place"]
     assert food["data"]["suggestions"][0]["name"] == "SYNTHETIC cafe"
     assert run.result.get("code") is None
+
+
+def test_slow_tfl_leg_is_skipped_without_stopping_the_run(service, db):
+    configure_live(service, db, "tfl")
+    calls = []
+
+    def handler(request):
+        calls.append(request)
+        if len(calls) == 1:
+            raise httpx.ReadTimeout("slow leg", request=request)
+        return httpx.Response(200, json={"journeys": [{"duration": 12}]})
+
+    service.http.client = httpx.Client(transport=httpx.MockTransport(handler))
+    points = [
+        {"latitude": 51.5, "longitude": -0.12},
+        {"latitude": 51.51, "longitude": -0.1},
+        {"latitude": 51.52, "longitude": -0.09},
+    ]
+    args = {"points": points, "mode": "transit", "request": "legs"}
+    run_id, _, _ = admit(service, db, mode="live", task="calculate_routes", arguments=args)
+    result = service.tools.invoke("calculate_routes", args, RunGuard(service, run_id, True))
+    assert result.status == "partial" and result.code is None
+    assert [leg["from"] for leg in result.data["legs"]] == [1]

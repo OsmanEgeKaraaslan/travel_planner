@@ -83,7 +83,9 @@ def admit(
     return run_id, owner, conversation
 
 
-def configure_live(service, db, provider="mistral", maximum=None):
+def configure_live(service, db, provider="mistral", maximum=None, pipeline=False):
+    # Loop tests keep exercising the tool-choosing loop; pipeline tests opt in.
+    service.trip_enabled = (lambda: True) if pipeline else (lambda: False)
     if maximum is None:
         # Synthetic worst case at the per-call input bound: Gemini declares every tool.
         maximum = 5000 if provider == "gemini" else 3000

@@ -36,6 +36,10 @@ ENDPOINTS = {
 }
 
 
+# TfL journey planning routinely takes 3-8+ s (measured live); others keep 8 s.
+READ_TIMEOUT_S = {"tfl": 12}
+
+
 class ProviderFault(Exception):
     def __init__(self, code: str):
         self.code = code
@@ -247,7 +251,8 @@ class PaidHTTP:
             remaining = min(remaining, (run.deadline - datetime.now(UTC)).total_seconds())
             if remaining <= 0:
                 raise ProviderFault("TIMEOUT")
-            deadline = time.monotonic() + min(remaining, 12)
+            read_limit = READ_TIMEOUT_S.get(provider, 8)
+            deadline = time.monotonic() + min(remaining, read_limit + 4)
             span.set(http_attempted=True)
             if model_usage:
                 model_usage.http_attempted = True
@@ -257,7 +262,7 @@ class PaidHTTP:
                 params=query,
                 headers=headers,
                 json=body,
-                timeout=httpx.Timeout(min(8, remaining), connect=min(3, remaining)),
+                timeout=httpx.Timeout(min(read_limit, remaining), connect=min(3, remaining)),
             ) as response:
                 if response.status_code == 429:
                     raise ProviderFault("RATE_LIMITED")

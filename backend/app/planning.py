@@ -115,7 +115,7 @@ def layout(
     candidates: dict[uuid.UUID, Candidate],
     matrix: RouteMatrix,
 ) -> Day:
-    lower, upper, _ = interval(day.date, c.daily_window, c.timezone)
+    lower, upper, _ = interval(day.date, c.window(day.date), c.timezone)
     cursor = lower
     previous = "start"
     point = (c.start.latitude, c.start.longitude) if c.start else None
@@ -241,7 +241,7 @@ def validate(snapshot: Snapshot, *, require_all: bool = True) -> ValidationRepor
     for day in snapshot.days:
         totals = Totals()
         report.totals_by_day[str(day.date)] = totals
-        lower, upper, _ = interval(day.date, c.daily_window, c.timezone)
+        lower, upper, _ = interval(day.date, c.window(day.date), c.timezone)
         timeline: list[tuple[datetime, datetime, str]] = []
         visits = 0
         meals = 0
@@ -325,7 +325,7 @@ def validate(snapshot: Snapshot, *, require_all: bool = True) -> ValidationRepor
             if item.duration_evidence == "estimated":
                 unknown("DURATION_ESTIMATED", key, "Category/pace duration, not venue guidance")
             totals.visit_s += int((item.end - item.start).total_seconds())
-        if c.meal_window and meals != 1:
+        if c.meal_on(day.date) and meals != 1:
             hard("MEAL_REQUIRED", [], "Exactly one meal block is required per day")
         if visits > 6:
             hard("VISIT_CAP", [], "At most six visits/day")
@@ -439,7 +439,8 @@ def generate(
     try:
         for day in snapshot.days:
             seeds: list[Item] = []
-            if c.meal_window:
+            if c.meal_on(day.date):
+                assert c.meal_window is not None
                 begin, end, _ = interval(day.date, c.meal_window, c.timezone)
                 meal_end = begin + timedelta(minutes=c.meal_minutes)
                 if meal_end > end:
@@ -470,10 +471,11 @@ def generate(
                 item.duration_evidence = "user_appointment"
                 seeds.append(item)
                 used.add(appt.place_id)
-            if c.meal_window:
+            if c.meal_on(day.date):
+                assert c.meal_window is not None
                 meal = seeds[0]
                 meal_begin, meal_end, _ = interval(day.date, c.meal_window, c.timezone)
-                lower, upper, _ = interval(day.date, c.daily_window, c.timezone)
+                lower, upper, _ = interval(day.date, c.window(day.date), c.timezone)
                 options = sorted(
                     {max(meal_begin, lower)} | {max(meal_begin, i.end) for i in seeds[1:]}
                 )

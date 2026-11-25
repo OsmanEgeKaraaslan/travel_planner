@@ -11,6 +11,11 @@ from typing import Any
 REFINED_DAYS = 3  # Keeps a full refinement inside the 12-step / 20-request run limits.
 MAX_ROUTE_POINTS = 5  # At most four legs per day (TfL needs one request per leg).
 FOOD_RADIUS_KM = 0.8
+FILTERED_RADIUS_KM = 1.5
+# Halal/kosher tags are rare in OpenStreetMap (4 halal places within 1.5 km of Covent
+# Garden, checked live), so those searches go wider; Restaurants allows up to 3 km.
+SPARSE_DIETS = frozenset({"halal", "kosher"})
+SPARSE_RADIUS_KM = 3.0
 
 
 def _visits(day: dict[str, Any]) -> list[dict[str, Any]]:
@@ -44,6 +49,8 @@ def route_choices(snapshot: dict[str, Any], routable: bool) -> list[dict[str, An
         }
         if mode == "transit":
             arguments["depart_at"] = visits[0]["end"]  # Leaving the first stop.
+            if snapshot["constraints"].get("accessibility_required"):
+                arguments["step_free"] = True
         choices.append({"tool": "calculate_routes", "arguments": arguments})
     return choices
 
@@ -62,7 +69,9 @@ def regenerate_choice(snapshot: dict[str, Any]) -> dict[str, Any] | None:
     }
 
 
-def food_choices(snapshot: dict[str, Any]) -> list[tuple[dict[str, Any], dict[str, Any]]]:
+def food_choices(
+    snapshot: dict[str, Any], diet: list[str] | None = None, wheelchair: bool = False
+) -> list[tuple[dict[str, Any], dict[str, Any]]]:
     """Restaurant searches near the visit before each refined day's meal break."""
     where = _coordinates(snapshot)
     choices = []
@@ -98,8 +107,15 @@ def food_choices(snapshot: dict[str, Any]) -> list[tuple[dict[str, Any], dict[st
                     "arguments": {
                         "latitude": lat,
                         "longitude": lon,
-                        "km": FOOD_RADIUS_KM,
+                        # Filtered tags are sparse (e.g. halal), so filtered searches go wider.
+                        "km": SPARSE_RADIUS_KM
+                        if SPARSE_DIETS & set(diet or [])
+                        else FILTERED_RADIUS_KM
+                        if diet or wheelchair
+                        else FOOD_RADIUS_KM,
                         "limit": 3,
+                        **({"diet": list(diet)} if diet else {}),
+                        **({"wheelchair": True} if wheelchair else {}),
                     },
                 },
                 near,

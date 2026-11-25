@@ -86,6 +86,11 @@ class Restaurants(Radius):
     km: FiniteNumber = Field(default=1, ge=0.1, le=3)
     cuisine: str | None = Field(default=None, min_length=1, max_length=80)
     limit: int = Field(default=5, ge=1, le=5, strict=True)
+    # OpenStreetMap diet tags via Geoapify conditions; tags can be missing or outdated.
+    diet: list[Literal["vegetarian", "vegan", "halal", "kosher", "gluten_free"]] = Field(
+        default_factory=list, max_length=5
+    )
+    wheelchair: StrictBool = False  # Geoapify `wheelchair.yes`; conditions combine with AND.
 
 
 class Point(Contract):
@@ -98,6 +103,7 @@ class Routes(Contract):
     mode: Literal["walk", "drive", "transit"] = "walk"
     request: Literal["legs", "matrix"] = "legs"
     depart_at: datetime | None = None
+    step_free: StrictBool = False  # TfL accessibility preference for transit legs.
 
 
 class UnsupportedPlan(Contract):
@@ -278,8 +284,14 @@ class LegacyReceipt(Envelope):
     ]
 
 
+class TripReceipt(Envelope):
+    """Server-recorded understand/select/narrate steps of a live trip request."""
+
+    tool: Literal["understand_trip", "select_trip", "narrate_trip"]
+
+
 ToolReceipt = Annotated[
-    SearchReceipt | DetailsReceipt | RouteReceipt | WebReceipt | LegacyReceipt,
+    SearchReceipt | DetailsReceipt | RouteReceipt | WebReceipt | LegacyReceipt | TripReceipt,
     Field(discriminator="tool"),
 ]
 

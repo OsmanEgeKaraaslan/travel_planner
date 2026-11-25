@@ -570,10 +570,21 @@ class Tools:
             "geoapify",
             "geoapify",
             params={
-                "categories": "catering.restaurant",
+                # Diet-tagged places are mostly cafes/takeaways; the broad catering class
+                # found 10 halal places where catering.restaurant found none (checked live).
+                "categories": "catering" if request.diet else "catering.restaurant",
                 "filter": f"circle:{request.longitude},{request.latitude},{int(request.km * 1000)}",
                 "bias": f"proximity:{request.longitude},{request.latitude}",
                 "limit": 10,
+                **(
+                    {
+                        "conditions": ",".join(
+                            [*request.diet, *(["wheelchair.yes"] * request.wheelchair)]
+                        )
+                    }
+                    if request.diet or request.wheelchair
+                    else {}
+                ),
             },
         )
         suggestions: list[dict[str, Any]] = []
@@ -588,6 +599,16 @@ class Tools:
             if distance((request.latitude, request.longitude), (lat, lon)) > request.km * 1000:
                 continue
             cuisine = str(p.get("catering", {}).get("cuisine", ""))[:80]
+            # Conditions Geoapify reports for this place (from OpenStreetMap tags).
+            reported = [str(c) for c in p.get("categories", []) if isinstance(c, str)]
+            tags = sorted(
+                {
+                    c
+                    for c in reported
+                    if c in {"vegetarian", "vegan", "halal", "kosher", "gluten_free"}
+                }
+                | ({"wheelchair"} if any(c.startswith("wheelchair") for c in reported) else set())
+            )
             if request.cuisine and request.cuisine.casefold() not in cuisine.casefold():
                 continue
             if any(row["provider_id"] == p["place_id"] for row in suggestions):
@@ -599,6 +620,7 @@ class Tools:
                     "latitude": lat,
                     "longitude": lon,
                     "cuisine": cuisine or None,
+                    "tags": tags,
                     "hours": unknown(),
                     "price_level": unknown(),
                     "dietary_suitability": unknown(),
@@ -638,6 +660,8 @@ class Tools:
             "database rights 2016 and Geomni UK Map data © and database rights [2019]",
         }
         params: dict[str, Any] = {"journeyPreference": "LeastWalking"}
+        if request.step_free:
+            params["accessibilityPreference"] = "StepFreeToPlatform"
         if request.depart_at:
             local = request.depart_at.astimezone(ZoneInfo("Europe/London"))
             params |= {"date": local.strftime("%Y%m%d"), "time": local.strftime("%H%M")}
@@ -659,8 +683,11 @@ class Tools:
                     if type(j.get("duration")) is int and 0 <= j["duration"] <= 600
                 ]
             except ProviderFault as exc:
-                if exc.code in {"BUDGET_DENIED", "LIVE_DISABLED", "TIMEOUT", "EXTERNAL_LIMIT"}:
+                # One slow or failed leg is skipped (the planner keeps its estimate); only
+                # run-wide stops propagate. The run deadline is checked by the guard below.
+                if exc.code in {"BUDGET_DENIED", "LIVE_DISABLED", "EXTERNAL_LIMIT", "CANCELLED"}:
                     raise
+                guard.check()
                 minutes = []
             if not minutes:
                 continue  # Missing is not unreachable: the planner keeps its estimate.

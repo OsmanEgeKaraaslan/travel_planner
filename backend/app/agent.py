@@ -7,11 +7,12 @@ import json
 import logging
 import re
 import time
+import traceback
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 from contextvars import copy_context
 from datetime import UTC, datetime, timedelta
-from typing import Any, TypedDict, cast
+from typing import Any, Literal, TypedDict, cast
 
 from langgraph.graph import END, START, StateGraph
 from langsmith import tracing_context
@@ -38,6 +39,7 @@ from app.provider_http import PaidHTTP, ProviderFault
 from app.refinement import food_choices, regenerate_choice, route_choices
 from app.search import SearchService
 from app.telemetry import observed
+from app.trip_pipeline import TripPipeline
 from app.turnstile import Turnstile, TurnstileError
 
 log = logging.getLogger(__name__)
@@ -50,7 +52,8 @@ WORKER_LOCK = 44002511
 # every tool schema in each call (~14,000-byte bound vs ~3,000 reported tokens),
 # so its run bound allows the documented four decisions at its 32,000 per-call cap.
 # Money is limited separately by per-call reservations and the $0.10 run cap.
-RUN_INPUT_BOUND = {"mistral": 24000, "gemini": 128000}
+# Mistral: three decisions at its 16,000-byte per-call allowance (agent_model.py).
+RUN_INPUT_BOUND = {"mistral": 48000, "gemini": 128000}
 
 
 class AgentError(Exception):
@@ -74,6 +77,15 @@ class State(TypedDict):
     phase: str | None
     plan_index: int | None
     food_indices: list[int]
+    # Understand -> select -> narrate pipeline for live trip requests (trip_pipeline.py).
+    trip_stage: str | None
+    trip: dict[str, Any] | None
+    pending_finish: dict[str, Any] | None
+
+
+def trip_diet(state: "State") -> list[str]:
+    trip = state.get("trip") or {}
+    return list((trip.get("request") or {}).get("diet") or [])
 
 
 def plan_has_visits(choice: ToolChoice, result: Envelope) -> bool:
@@ -145,6 +157,7 @@ class AgentService:
             max_overflow=settings.db_max_overflow,
         )
         self.turnstile = Turnstile(settings)
+        self.trip = TripPipeline(self)
         self.budgets = Budgets(self.sessions)
         self.providers = ProviderSettings(settings)
         self.http = PaidHTTP(self.sessions, self.providers, telemetry=self.telemetry)
@@ -530,6 +543,165 @@ class AgentService:
             )
             return [{"role": m.role, "content": m.text} for m in reversed(messages)]
 
+    def trip_enabled(self) -> bool:
+        return self.settings.llm_provider == "gemini" and hasattr(self.model, "structured")
+
+    def record(
+        self,
+        run_id: uuid.UUID,
+        index: int,
+        tool: str,
+        data: dict[str, Any],
+        status: Literal["ok", "partial", "error", "unsupported"] = "ok",
+    ) -> str:
+        """Persist a server-side pipeline step as an ordinary run receipt."""
+        key = f"tool:{index}"
+        envelope = Envelope(status=status, mode="live", data=data)
+        with self.sessions.begin() as db:
+            db.add(
+                ToolExecution(
+                    run_id=run_id,
+                    logical_key=key,
+                    tool=tool,
+                    request_hash=fingerprint({"tool": tool, "index": index}),
+                    action_key=fingerprint({"tool": tool, "index": index, "run": str(run_id)}),
+                    result=envelope.model_dump(mode="json"),
+                )
+            )
+        self.event(run_id, "tool_completed", {"tool": tool, "status": status, "code": None})
+        return key
+
+    def trip_start(self, run: AgentRun, guard: "RunGuard", state: State) -> dict[str, Any]:
+        london = self.trip.london()
+        if london is None:
+            return {"trip_stage": "loop"}
+        counted: dict[str, Any] = {"llm_calls": state["llm_calls"] + 1, "steps": state["steps"] + 1}
+        try:
+            request, usage = self.trip.understand(guard, self.messages(run), state)
+        except ProviderFault as exc:
+            return counted | {"stop": exc.code, "next": None, "trip_stage": "failed"}
+        counted["input_tokens"] = state["input_tokens"] + usage["input_tokens"]
+        counted["output_tokens"] = state["output_tokens"] + usage["output_tokens"]
+        consent = bool(run.request.get("allow_estimated_walking"))
+        _, needs = self.trip.constraints(request, london, consent, {})
+        understood = len(state["receipts"])
+        receipts = [
+            *state["receipts"],
+            self.record(
+                run.id,
+                understood,
+                "understand_trip",
+                {
+                    "request": request.model_dump(mode="json"),
+                    "needs": [n.model_dump() for n in needs],
+                },
+            ),
+        ]
+        counted["receipts"] = receipts
+        if request.intent == "question":
+            return counted | {"trip_stage": "loop"}
+        if request.intent == "out_of_scope":
+            return counted | {"trip_stage": "done", "finish": {"result_indices": [understood]}}
+        candidates, must_see = self.trip.retrieve(request, london)
+        if not candidates:
+            return counted | {"trip_stage": "done", "finish": {"result_indices": [understood]}}
+        running = {**state, **counted}
+        counted["llm_calls"] += 1
+        counted["steps"] += 1
+        try:
+            picks, usage = self.trip.select(guard, request, candidates, must_see, running)
+        except ProviderFault as exc:
+            return counted | {"stop": exc.code, "next": None, "trip_stage": "failed"}
+        counted["input_tokens"] += usage["input_tokens"]
+        counted["output_tokens"] += usage["output_tokens"]
+        constraints, needs = self.trip.constraints(request, london, consent, must_see)
+        selected = len(receipts)
+        counted["receipts"] = [
+            *receipts,
+            self.record(
+                run.id,
+                selected,
+                "select_trip",
+                {"picks": picks, "candidates": len(candidates)},
+            ),
+        ]
+        query = " ".join(request.interests)[:240] or "famous landmarks"
+        return counted | {
+            "trip_stage": "plan",
+            "trip": {
+                "request": request.model_dump(mode="json"),
+                "candidates": candidates,
+                "picks": picks,
+                "needs": [n.model_dump() for n in needs],
+                "indices": [understood, selected],
+            },
+            "next": {
+                "tool": "generate_or_optimize_itinerary",
+                "arguments": {
+                    "action": "create",
+                    "create": {
+                        "constraints": constraints,
+                        "candidate_ids": [p["id"] for p in picks],
+                        "query": query,
+                    },
+                },
+            },
+        }
+
+    def trip_finish(self, run: AgentRun, guard: "RunGuard", state: State) -> dict[str, Any]:
+        from app.trip_contracts import Need, TripRequest
+
+        trip = state.get("trip") or {}
+        pending = list((state.get("pending_finish") or {}).get("result_indices", []))
+        indices = [*trip.get("indices", []), *pending]
+        done = {"pending_finish": None, "trip_stage": "done"}
+        with self.sessions() as db:
+            rows = {
+                row.logical_key: row
+                for row in db.scalars(select(ToolExecution).where(ToolExecution.run_id == run.id))
+            }
+        snapshot, food = None, {}
+        for index in pending:
+            row = rows.get(f"tool:{index}")
+            if row is None:
+                continue
+            data = (row.result or {}).get("data") or {}
+            if row.tool == "generate_or_optimize_itinerary":
+                snapshot = self.plan_snapshot(Envelope.model_validate(row.result)) or snapshot
+            elif row.tool == "search_restaurants" and data.get("near"):
+                food[str(data["near"].get("date"))] = [
+                    s.get("name") for s in data.get("suggestions", [])
+                ]
+        if snapshot is None or state["llm_calls"] >= 4 or not trip:
+            return done | {"finish": {"result_indices": sorted(set(indices))}}
+        try:
+            narrative, usage = self.trip.narrate(
+                guard,
+                TripRequest.model_validate(trip["request"]),
+                snapshot,
+                trip["picks"],
+                trip["candidates"],
+                [Need.model_validate(n) for n in trip["needs"]],
+                food,
+                state,
+            )
+        except ProviderFault:
+            # The plan stands without an explanation; nothing is invented in its place.
+            return done | {
+                "llm_calls": state["llm_calls"] + 1,
+                "finish": {"result_indices": sorted(set(indices))},
+            }
+        index = len(state["receipts"])
+        key = self.record(run.id, index, "narrate_trip", narrative)
+        return done | {
+            "llm_calls": state["llm_calls"] + 1,
+            "steps": state["steps"] + 1,
+            "input_tokens": state["input_tokens"] + usage["input_tokens"],
+            "output_tokens": state["output_tokens"] + usage["output_tokens"],
+            "receipts": [*state["receipts"], key],
+            "finish": {"result_indices": sorted({*indices, index})},
+        }
+
     def plan_snapshot(self, result: Envelope) -> dict[str, Any] | None:
         data = result.data if isinstance(result.data, dict) else {}
         try:
@@ -540,8 +712,12 @@ class AgentService:
             row = db.get(PlanProposal, proposal)
             return dict(row.snapshot) if row else None
 
-    def food_phase(self, snapshot: dict[str, Any], index: int) -> dict[str, Any]:
-        foods = food_choices(snapshot) if self.providers.available("geoapify") else []
+    def food_phase(
+        self, snapshot: dict[str, Any], index: int, diet: list[str] | None = None
+    ) -> dict[str, Any]:
+        available = self.providers.available("geoapify")
+        wheelchair = bool(snapshot.get("constraints", {}).get("accessibility_required"))
+        foods = food_choices(snapshot, diet, wheelchair) if available else []
         if not foods:
             return {"phase": "done", "finish": {"result_indices": [index]}}
         return {
@@ -577,7 +753,7 @@ class AgentService:
                         "plan_index": index,
                         "queue": [{"choice": c} for c in [*routes, regenerate]],
                     }
-            return self.food_phase(snapshot, index)
+            return self.food_phase(snapshot, index, trip_diet(state))
         if (
             phase == "routes"
             and choice.tool == "generate_or_optimize_itinerary"
@@ -706,6 +882,9 @@ class AgentService:
             "phase": None,
             "plan_index": None,
             "food_indices": [],
+            "trip_stage": None,
+            "trip": None,
+            "pending_finish": None,
         }
         progress: State = state.copy()
 
@@ -717,6 +896,8 @@ class AgentService:
             if state.get("queue"):
                 item, *rest = state["queue"]
                 return {"next": item["choice"], "near": item.get("near"), "queue": rest}
+            if state.get("pending_finish"):
+                return self.trip_finish(run, guard, state)
             if state["steps"] >= 12:
                 return {"stop": "STEP_LIMIT", "next": None}
             if run.request["task"] != "auto":
@@ -735,6 +916,15 @@ class AgentService:
                 return {"stop": "LIVE_MODEL_REQUIRED", "next": None}
             if state["llm_calls"] >= 4:
                 return {"stop": "LLM_LIMIT", "next": None}
+            carry: dict[str, Any] = {}
+            if state.get("trip_stage") is None and self.trip_enabled():
+                carry = self.trip_start(run, guard, state)
+                if carry.get("trip_stage") != "loop" or carry.get("stop"):
+                    return carry
+                # A question: keep the recorded understanding and continue in the loop.
+                state = cast(State, {**state, **carry})
+                if state["llm_calls"] >= 4:
+                    return carry | {"stop": "LLM_LIMIT", "next": None}
             try:
                 choice, input_tokens, output_tokens = self.model.choose(
                     guard,
@@ -744,8 +934,12 @@ class AgentService:
                     6000 - state["output_tokens"],
                 )
             except ProviderFault as exc:
-                return {"stop": exc.code, "next": None, "llm_calls": state["llm_calls"] + 1}
-            changes = {
+                return carry | {
+                    "stop": exc.code,
+                    "next": None,
+                    "llm_calls": state["llm_calls"] + 1,
+                }
+            changes = carry | {
                 "steps": state["steps"] + 1,
                 "llm_calls": state["llm_calls"] + 1,
                 "input_tokens": state["input_tokens"] + input_tokens,
@@ -827,9 +1021,13 @@ class AgentService:
             stop = (
                 result.code
                 if result.code
-                in {"APPROVAL_REQUIRED", "TIMEOUT", "CANCELLED", "BUDGET_DENIED", "LIVE_DISABLED"}
+                in {"APPROVAL_REQUIRED", "CANCELLED", "BUDGET_DENIED", "LIVE_DISABLED"}
                 else None
             )
+            if result.code == "TIMEOUT":
+                # A single slow provider request is not the run deadline: keep going
+                # unless the run itself is out of time (the guard raises then).
+                guard.check()
             update: dict[str, Any] = {
                 "steps": state["steps"] + 1,
                 "next": None,
@@ -839,6 +1037,16 @@ class AgentService:
             update["near"] = None
             if run.request["task"] == "auto":
                 update |= self.refine(state, choice, result, len(state["receipts"]))
+                if state.get("trip_stage") == "plan":
+                    # The pipeline narrates before finishing; failures still get a reply.
+                    if "finish" in update:
+                        update["pending_finish"] = update.pop("finish")
+                    elif (
+                        choice.tool == "generate_or_optimize_itinerary"
+                        and state.get("phase") is None
+                        and not plan_has_visits(choice, result)
+                    ):
+                        update["pending_finish"] = {"result_indices": [len(state["receipts"])]}
             return update
 
         graph = StateGraph(State)
@@ -855,7 +1063,11 @@ class AgentService:
                 state = cast(
                     State,
                     compiled.invoke(
-                        state, {"configurable": {"thread_id": str(run_id)}, "recursion_limit": 14}
+                        state,
+                        # Backstop only: steps, receipts (12 each) and model calls (4) are
+                        # enforced in the nodes. Each receipt costs a decide and an execute
+                        # node, so 12 receipts plus the finishing decision need up to 26.
+                        {"configurable": {"thread_id": str(run_id)}, "recursion_limit": 30},
                     ),
                 )
             graph_completed = True
@@ -869,12 +1081,20 @@ class AgentService:
             state.update(progress)
             state["stop"] = "TIMEOUT"
             status = "partial"
-        except Exception:
+        except Exception as exc:
             if not graph_completed:
                 state.update(progress)
             state["stop"] = "EXECUTION_FAILED"
             status = "failed"
-            log.warning("Agent execution failed run_id=%s", run_id)
+            # Exception type and code location only: no messages, arguments or user text.
+            frame = traceback.extract_tb(exc.__traceback__)[-1] if exc.__traceback__ else None
+            log.warning(
+                "Agent execution failed run_id=%s error=%s at=%s:%s",
+                run_id,
+                type(exc).__name__,
+                frame.filename.rsplit("/", 1)[-1] if frame else "?",
+                frame.lineno if frame else "?",
+            )
         finally:
             if run.reservation_id:
                 with self.telemetry.span("budget.finish"):
@@ -885,7 +1105,8 @@ class AgentService:
                 db.scalars(
                     select(ToolExecution)
                     .where(ToolExecution.run_id == run_id)
-                    .order_by(ToolExecution.logical_key)
+                    # Numeric order: "tool:10" must follow "tool:9", not "tool:1".
+                    .order_by(text("CAST(split_part(logical_key, ':', 2) AS integer)"))
                 )
             )
         selected = (state.get("finish") or {}).get("result_indices", list(range(len(receipts))))

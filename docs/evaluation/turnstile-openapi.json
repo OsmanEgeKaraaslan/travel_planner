@@ -2857,11 +2857,18 @@
                 "castle",
                 "archaeological_site",
                 "historic_building",
-                "neighborhood"
+                "neighborhood",
+                "bridge",
+                "palace",
+                "square",
+                "market",
+                "tower",
+                "garden",
+                "tourist_attraction"
               ]
             },
             "type": "array",
-            "maxItems": 8,
+            "maxItems": 15,
             "title": "Categories"
           },
           "exclude_categories": {
@@ -2875,11 +2882,18 @@
                 "castle",
                 "archaeological_site",
                 "historic_building",
-                "neighborhood"
+                "neighborhood",
+                "bridge",
+                "palace",
+                "square",
+                "market",
+                "tower",
+                "garden",
+                "tourist_attraction"
               ]
             },
             "type": "array",
-            "maxItems": 8,
+            "maxItems": 15,
             "title": "Exclude Categories"
           }
         },
@@ -3304,6 +3318,9 @@
                 },
                 {
                   "$ref": "#/components/schemas/LegacyReceipt"
+                },
+                {
+                  "$ref": "#/components/schemas/TripReceipt"
                 }
               ],
               "discriminator": {
@@ -3315,10 +3332,13 @@
                   "generate_or_optimize_itinerary": "#/components/schemas/LegacyReceipt",
                   "get_place_details": "#/components/schemas/DetailsReceipt",
                   "load_itinerary": "#/components/schemas/LegacyReceipt",
+                  "narrate_trip": "#/components/schemas/TripReceipt",
                   "save_itinerary": "#/components/schemas/LegacyReceipt",
                   "search_destinations": "#/components/schemas/SearchReceipt",
                   "search_places": "#/components/schemas/SearchReceipt",
                   "search_restaurants": "#/components/schemas/LegacyReceipt",
+                  "select_trip": "#/components/schemas/TripReceipt",
+                  "understand_trip": "#/components/schemas/TripReceipt",
                   "web_search": "#/components/schemas/WebReceipt"
                 }
               }
@@ -4076,7 +4096,7 @@
               "type": "string"
             },
             "type": "array",
-            "maxItems": 8,
+            "maxItems": 15,
             "title": "Excluded Categories"
           },
           "must_see_ids": {
@@ -4158,6 +4178,101 @@
           "reason"
         ],
         "title": "TripDiff"
+      },
+      "TripReceipt": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "partial",
+              "error",
+              "unsupported"
+            ],
+            "title": "Status"
+          },
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "local",
+              "live",
+              "demo",
+              "unsupported"
+            ],
+            "title": "Mode",
+            "default": "local"
+          },
+          "provider": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provider"
+          },
+          "checked_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checked At"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data"
+          },
+          "tool": {
+            "type": "string",
+            "enum": [
+              "understand_trip",
+              "select_trip",
+              "narrate_trip"
+            ],
+            "title": "Tool"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "status",
+          "tool"
+        ],
+        "title": "TripReceipt",
+        "description": "Server-recorded understand/select/narrate steps of a live trip request."
       },
       "TurnInput": {
         "properties": {

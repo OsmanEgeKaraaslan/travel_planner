@@ -1,0 +1,513 @@
+"""Understand → retrieve → select → (verify & schedule) → narrate for live trip requests.
+
+Three model calls with strict JSON shapes. Everything between them is deterministic:
+catalogue retrieval through the normal eligibility filters, planning, real legs and
+food. Model output never becomes a place, time, price or permission by itself.
+"""
+
+import uuid
+from collections.abc import Mapping
+from datetime import UTC, datetime, time, timedelta
+from typing import Any
+
+from pydantic import ValidationError
+from sqlalchemy import select
+
+from app.models import Destination, Place
+from app.provider_http import Guard, ProviderFault
+from app.search_contracts import PlaceSearch
+from app.trip_contracts import (
+    CATALOGUE,
+    NARRATE_SCHEMA,
+    SELECT_SCHEMA,
+    UNDERSTAND_SCHEMA,
+    Need,
+    TripRequest,
+)
+
+PACE_STOPS = {"slow": 3, "normal": 4, "fast": 5}
+CATEGORY_WORDS = {
+    "tourist_attraction": "tourist attraction",
+    "monument": "monument",
+    "palace": "palace",
+    "bridge": "bridge",
+    "historic_building": "historic building",
+    "church": "church",
+    "park": "park",
+    "garden": "garden",
+    "square": "square",
+    "market": "market",
+    "tower": "tower",
+    "castle": "castle",
+    "museum": "museum",
+    "neighborhood": "neighbourhood",
+    "archaeological_site": "archaeological site",
+}
+
+UNDERSTAND = """Extract a London trip request from the user's messages as JSON.
+Use only what the user said; never invent preferences. Today is {today}.
+intent: plan for trips, itineraries or recommendations of places/food; question for factual
+questions; out_of_scope when nothing concerns London. Put non-London destinations in
+unsupported_places. Resolve relative dates against today; null when no date is given.
+days: sightseeing days (arrive Dec 10, leave Dec 12 -> 3). first_day_start/last_day_end:
+earliest/latest sightseeing time implied by arrival/departure (about 2 h after landing at a
+London airport, 3 h before a flight); null otherwise. interests: short phrases such as
+"royal history", "gothic churches", "famous landmarks", "gardens". must_see: place names the
+user insists on. avoid_categories only from the allowed values. accessibility wheelchair when
+anyone uses a wheelchair; walking keen when they want to walk a lot, low when the user or
+anyone travelling with them dislikes or struggles with long walks, very_low when barely able.
+Needs captured by these fields must not be repeated in other_needs.
+other_needs: every remaining need in the user's own words (e.g. "avoid crowds")."""
+
+SELECT = """Choose and order London stops from the numbered candidates only, as JSON.
+Pick about {count} stops in total for {days} day(s). Prefer places that match the user's
+interests and needs; when they want photos or landmarks prefer well-known places (higher
+popularity). Never choose an avoided category. Include every must_see candidate. Give each
+pick a short reason tied to the user's own words. Do not add places that are not listed."""
+
+NARRATE = """Explain this London plan to the user as JSON. Be brief. For each numbered stop
+write `why` (at most 30 words linking the stop to the user's words, using only the selection reason
+and the numbered source excerpts) and, only when an excerpt supports it, a `photo_tip`
+(e.g. a facade, view or bridge). Cite the excerpt numbers you used in `sources`. Never state
+opening hours, prices, accessibility, crowd levels or travel times as facts. `overview`: two
+or three sentences. For each numbered need write one practical `note` consistent with its
+status; for not_verifiable needs give honest advice instead of a promise."""
+
+
+class TripPipeline:
+    def __init__(self, service: Any):
+        self.service = service
+
+    # ---- shared helpers -------------------------------------------------------------
+    def london(self) -> uuid.UUID | None:
+        with self.service.sessions() as db:
+            value = db.scalar(
+                select(Destination.id).where(
+                    Destination.slug == "q84", Destination.status == "active"
+                )
+            )
+            return value if isinstance(value, uuid.UUID) else None
+
+    def call(
+        self,
+        guard: Guard,
+        state: Mapping[str, Any],
+        instruction: str,
+        data: dict[str, Any],
+        schema: dict[str, Any],
+        max_output: int,
+    ) -> tuple[dict[str, Any], dict[str, int]]:
+        from app.agent import RUN_INPUT_BOUND  # Local import: agent imports this module.
+
+        answer, used_in, used_out = self.service.model.structured(
+            guard,
+            instruction,
+            data,
+            schema,
+            RUN_INPUT_BOUND["gemini"] - state["input_tokens"],
+            6000 - state["output_tokens"],
+            max_output=max_output,
+        )
+        return answer, {"input_tokens": used_in, "output_tokens": used_out}
+
+    # ---- 1. understand --------------------------------------------------------------
+    def understand(
+        self, guard: Guard, messages: list[dict[str, str]], state: Mapping[str, Any]
+    ) -> tuple[TripRequest, dict[str, int]]:
+        today = datetime.now(UTC).date()
+        answer, usage = self.call(
+            guard,
+            state,
+            UNDERSTAND.format(today=today.isoformat()),
+            {"messages": messages[-6:]},
+            UNDERSTAND_SCHEMA,
+            900,
+        )
+        try:
+            request = TripRequest.model_validate(answer)
+        except ValidationError as exc:
+            raise ProviderFault("INVALID_MODEL_ACTION") from exc
+        return request, usage
+
+    # ---- 2. retrieve ----------------------------------------------------------------
+    def retrieve(
+        self, request: TripRequest, london: uuid.UUID
+    ) -> tuple[list[dict[str, Any]], dict[str, str | None]]:
+        avoid = [c for c in request.avoid_categories if c in CATALOGUE]
+        search = self.service.tools.search
+        found: dict[str, dict[str, Any]] = {}
+        relevance: dict[str, int] = {}
+
+        def run(query: str, limit: int, categories: list[str] | None = None) -> list[Any]:
+            try:
+                return list(
+                    search.search(
+                        PlaceSearch(
+                            query=query,
+                            destination_id=london,
+                            limit=limit,
+                            categories=categories or [],
+                            exclude_categories=[] if categories else avoid,
+                        )
+                    ).results
+                )
+            except (ValueError, ValidationError):
+                return []
+
+        def keep(hit: Any, rank: int | None) -> None:
+            key = str(hit.id)
+            if key not in found:
+                text = hit.evidence[0].text if hit.evidence else ""
+                found[key] = {
+                    "id": key,
+                    "name": hit.name,
+                    "category": hit.category,
+                    "latitude": hit.latitude,
+                    "longitude": hit.longitude,
+                    "about": " ".join(text.split())[:420],
+                    "citations": [
+                        c.model_dump(mode="json") for e in hit.evidence[:1] for c in e.citations
+                    ][:3],
+                }
+            if rank is not None:
+                relevance[key] = min(relevance.get(key, 99), rank)
+
+        must_see: dict[str, str | None] = {}
+        for name in request.must_see:
+            hits = run(name, 3)
+            match = next(
+                (
+                    h
+                    for h in hits
+                    if name.casefold() in h.name.casefold() or h.name.casefold() in name.casefold()
+                ),
+                None,
+            )
+            must_see[name] = str(match.id) if match else None
+            if match:
+                keep(match, 0)
+        for term in request.interests or ["famous landmarks"]:
+            for rank, hit in enumerate(run(term, 20)):
+                keep(hit, rank)
+        for category, word in CATEGORY_WORDS.items():
+            if category not in avoid:
+                for hit in run(word, 8, [category]):
+                    keep(hit, None)
+        with self.service.sessions() as db:
+            rows = db.execute(
+                select(Place.id, Place.popularity, Place.image).where(
+                    Place.id.in_([uuid.UUID(k) for k in found])
+                )
+            ).all()
+        for place_id, popularity, image in rows:
+            found[str(place_id)]["popularity"] = popularity
+            found[str(place_id)]["image"] = image
+        pinned = [i for i in must_see.values() if i]
+        matched = sorted(
+            (k for k in relevance if k not in pinned),
+            key=lambda k: (relevance[k], -found[k].get("popularity", 0)),
+        )
+        popular = sorted(
+            (k for k in found if k not in relevance and k not in pinned),
+            key=lambda k: -found[k].get("popularity", 0),
+        )
+        order = pinned + matched[:18]
+        order += [k for k in popular if k not in order]
+        return [found[k] for k in order[:30]], must_see
+
+    # ---- 3. select ------------------------------------------------------------------
+    def select(
+        self,
+        guard: Guard,
+        request: TripRequest,
+        candidates: list[dict[str, Any]],
+        must_see: dict[str, str | None],
+        state: Mapping[str, Any],
+    ) -> tuple[list[dict[str, Any]], dict[str, int]]:
+        days = request.days or 1
+        count = min(20, PACE_STOPS["slow" if request.with_children else request.pace] * days)
+        listed = [
+            {
+                "n": n,
+                "name": c["name"],
+                "category": c["category"],
+                "popularity": c.get("popularity", 0),
+                "about": c["about"][:220],
+                "must_see": c["id"] in must_see.values(),
+            }
+            for n, c in enumerate(candidates, 1)
+        ]
+        answer, usage = self.call(
+            guard,
+            state,
+            SELECT.format(count=count, days=days),
+            {
+                "request": request.model_dump(mode="json", exclude={"intent"}),
+                "candidates": listed,
+            },
+            SELECT_SCHEMA,
+            900,
+        )
+        picks: list[dict[str, Any]] = []
+        for row in answer.get("stops", []) if isinstance(answer.get("stops"), list) else []:
+            n = row.get("n") if isinstance(row, dict) else None
+            if type(n) is not int or not 1 <= n <= len(candidates):
+                continue  # Only listed candidates; anything else is discarded.
+            chosen = candidates[n - 1]
+            if chosen["id"] in {p["id"] for p in picks}:
+                continue
+            reason = " ".join(str(row.get("reason", "")).split())[:200]
+            picks.append({"id": chosen["id"], "name": chosen["name"], "reason": reason})
+        for name, place_id in must_see.items():
+            if place_id and place_id not in {p["id"] for p in picks}:
+                chosen = next(c for c in candidates if c["id"] == place_id)
+                picks.insert(
+                    0, {"id": place_id, "name": chosen["name"], "reason": f"You asked for {name}."}
+                )
+        images = {c["id"]: c.get("image") for c in candidates}
+        for pick in picks:
+            pick["image"] = images.get(pick["id"])  # Attributed Commons thumbnail or None.
+        if not picks:
+            raise ProviderFault("INVALID_MODEL_ACTION")
+        return picks[:20], usage
+
+    # ---- planner constraints and the needs the server can state honestly -------------
+    def constraints(
+        self,
+        request: TripRequest,
+        london: uuid.UUID,
+        consent: bool,
+        must_see: dict[str, str | None],
+    ) -> tuple[dict[str, Any], list[Need]]:
+        today = datetime.now(UTC).date()
+        needs: list[Need] = []
+        start = request.date_from
+        if start is None or start < today:
+            start = today + timedelta(days=1)
+            needs.append(
+                Need(
+                    need="Trip dates",
+                    status="not_applied",
+                    detail=f"No usable date was given, so the plan starts on {start.isoformat()}.",
+                )
+            )
+        days = request.days or 1
+        if request.days is None:
+            needs.append(Need(need="Trip length", status="not_applied", detail="Assumed one day."))
+        careful = request.accessibility != "none" or request.walking in {"low", "very_low"}
+        very = request.accessibility == "wheelchair" or request.walking == "very_low"
+        constraints: dict[str, Any] = {
+            "destination_id": str(london),
+            "date_from": start.isoformat(),
+            "days": days,
+            # London stops are often 2+ km apart; public transport (TfL also returns
+            # walk-only journeys for short hops) unless the user wants to walk.
+            "mode": "walk" if request.walking == "keen" else "transit",
+            "allow_estimated_walking": consent,
+            "pace": "slow" if request.with_children else request.pace,
+            "excluded_categories": list(request.avoid_categories),
+            "must_see_ids": [i for i in must_see.values() if i],
+            "accessibility_required": request.accessibility != "none",
+            "max_walk_m_day": 1500 if very else 3000 if careful else 8000,
+            "max_walk_m_leg": 400 if very else 800 if careful else 2000,
+        }
+        if not consent:
+            needs.append(
+                Need(
+                    need="Travel between stops",
+                    status="not_applied",
+                    detail="Estimated travel was not allowed, so each day can hold only one "
+                    "stop until real routes are available. Tick the travel-times box to allow it.",
+                )
+            )
+        if careful:
+            needs.append(
+                Need(
+                    need="Limited walking" if request.accessibility == "none" else "Accessibility",
+                    status="partly",
+                    detail="Public transport between stops (TfL, step-free preference when "
+                    "accessibility is needed), short walking limits and, for accessibility, "
+                    "restaurants tagged wheelchair-accessible in OpenStreetMap. Step-free access "
+                    "at each venue and station is not verified.",
+                )
+            )
+        if request.first_day_start or request.last_day_end:
+            # Sightseeing window is 09:00-18:00; hints outside it cannot be applied.
+            first = request.first_day_start
+            last = request.last_day_end
+            usable_first = first if first and time(9) <= first < time(17) else None
+            usable_last = last if last and time(10) < last <= time(18) else None
+            if days == 1 and usable_first and usable_last and usable_first >= usable_last:
+                usable_first = usable_last = None
+            if usable_first:
+                constraints["first_day_start"] = usable_first.strftime("%H:%M")
+            if usable_last:
+                constraints["last_day_end"] = usable_last.strftime("%H:%M")
+            applied = [
+                text
+                for text, value in (
+                    (f"first day from {first:%H:%M}" if first else "", usable_first),
+                    (f"last day until {last:%H:%M}" if last else "", usable_last),
+                )
+                if value
+            ]
+            needs.append(
+                Need(
+                    need="Arrival and departure times",
+                    status="applied"
+                    if applied and len(applied) == bool(first) + bool(last)
+                    else "partly"
+                    if applied
+                    else "not_applied",
+                    detail=("Planned " + " and ".join(applied) + "." if applied else "")
+                    + (
+                        ""
+                        if applied and len(applied) == bool(first) + bool(last)
+                        else " Times outside 09:00–18:00 sightseeing hours were not applied."
+                    ),
+                )
+            )
+        for diet in request.diet:
+            needs.append(
+                Need(
+                    need=diet.replace("_", "-") + " food",
+                    status="partly",
+                    detail="Restaurants near meal breaks are filtered by OpenStreetMap diet "
+                    "tags. Tags can be missing or outdated; confirm with the restaurant.",
+                )
+            )
+        if request.budget == "low":
+            needs.append(
+                Need(
+                    need="Low budget",
+                    status="partly",
+                    detail="Admission prices are unknown in the catalogue; check official "
+                    "sites. Many parks, squares and churches are free to enter.",
+                )
+            )
+        for name, place_id in must_see.items():
+            if not place_id:
+                needs.append(
+                    Need(
+                        need=f"Must see: {name}",
+                        status="not_applied",
+                        detail="Not found in the London catalogue.",
+                    )
+                )
+        for place in request.unsupported_places:
+            needs.append(
+                Need(
+                    need=place,
+                    status="not_applied",
+                    detail="Only London is supported; this part of the trip is not planned.",
+                )
+            )
+        for other in request.other_needs:
+            needs.append(
+                Need(
+                    need=other,
+                    status="not_verifiable",
+                    detail="The app has no data to check this.",
+                )
+            )
+        return constraints, needs
+
+    # ---- 5. narrate -----------------------------------------------------------------
+    def narrate(
+        self,
+        guard: Guard,
+        request: TripRequest,
+        snapshot: dict[str, Any],
+        picks: list[dict[str, Any]],
+        candidates: list[dict[str, Any]],
+        needs: list[Need],
+        food: dict[str, list[str]],
+        state: Mapping[str, Any],
+    ) -> tuple[dict[str, Any], dict[str, int]]:
+        about = {c["id"]: c for c in candidates}
+        reasons = {p["id"]: p["reason"] for p in picks}
+        stops: list[dict[str, Any]] = []
+        excerpts: dict[int, list[int]] = {}
+        sources: list[dict[str, Any]] = []
+        for day in snapshot.get("days", []):
+            for item in day.get("items", []):
+                if item.get("kind") != "visit":
+                    continue
+                pid = str(item.get("place_id"))
+                n = len(stops) + 1
+                text = about.get(pid, {}).get("about", "")
+                ids = []
+                if text:
+                    sources.append({"s": len(sources) + 1, "text": text})
+                    ids.append(len(sources))
+                excerpts[n] = ids
+                stops.append(
+                    {
+                        "n": n,
+                        "place_id": pid,
+                        "name": item.get("name"),
+                        "date": day.get("date"),
+                        "start": str(item.get("start", ""))[11:16],
+                        "selected_because": reasons.get(pid, ""),
+                        "excerpts": ids,
+                    }
+                )
+        answer, usage = self.call(
+            guard,
+            state,
+            NARRATE,
+            {
+                "user": {
+                    "interests": request.interests,
+                    "diet": request.diet,
+                    "accessibility": request.accessibility,
+                    "walking": request.walking,
+                },
+                "stops": [{k: v for k, v in s.items() if k != "place_id"} for s in stops],
+                "excerpts": sources,
+                "food_near_meal_breaks": food,
+                "needs": [
+                    {"i": i, "need": n.need, "status": n.status, "detail": n.detail}
+                    for i, n in enumerate(needs, 1)
+                ],
+            },
+            NARRATE_SCHEMA,
+            # Room for every stop and need; a cut-off answer would be rejected whole.
+            min(2800, 700 + 160 * len(stops) + 60 * len(needs)),
+        )
+        by_n = {s["n"]: s for s in stops}
+        written: list[dict[str, Any]] = []
+        for row in answer.get("stops", []) if isinstance(answer.get("stops"), list) else []:
+            num = row.get("n") if isinstance(row, dict) else None
+            if type(num) is not int or num not in by_n or num in {w["n"] for w in written}:
+                continue
+            n = num
+            cited = [
+                s for s in row.get("sources", []) if type(s) is int and s in excerpts.get(n, [])
+            ]
+            tip = " ".join(str(row.get("photo_tip") or "").split())[:200]
+            written.append(
+                {
+                    "n": n,
+                    "place_id": by_n[n]["place_id"],
+                    "name": by_n[n]["name"],
+                    "why": " ".join(str(row.get("why", "")).split())[:320],
+                    # A tip needs a cited excerpt; otherwise it would be unsupported.
+                    "photo_tip": tip if tip and cited else None,
+                    "sources": cited,
+                }
+            )
+        notes = {
+            row["i"]: " ".join(str(row.get("note", "")).split())[:300]
+            for row in answer.get("needs", [])
+            if isinstance(row, dict) and type(row.get("i")) is int
+        }
+        checked = [
+            n.model_copy(update={"note": notes.get(i)}).model_dump() for i, n in enumerate(needs, 1)
+        ]
+        return {
+            "overview": " ".join(str(answer.get("overview", "")).split())[:700],
+            "stops": written,
+            "needs": checked,
+            "sources": [{"s": s["s"], "text": s["text"][:200]} for s in sources],
+        }, usage

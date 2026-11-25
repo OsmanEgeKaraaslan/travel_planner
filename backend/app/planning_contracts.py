@@ -1,7 +1,7 @@
 """Phase 5 bounded domain contracts. Public requests never accept provider facts/snapshots."""
 
 import uuid
-from datetime import date, datetime, time
+from datetime import date, datetime, time, timedelta
 from typing import Literal
 
 from pydantic import AwareDatetime, Field, StrictBool, model_validator
@@ -113,9 +113,33 @@ class TripConstraints(Contract):
     meal_minutes: int = Field(strict=True, default=45, ge=15, le=120)
     meal_allowance_pence: int | None = Field(strict=True, default=None, ge=0, le=100000)
     excluded_place_ids: list[uuid.UUID] = Field(default_factory=list, max_length=100)
-    excluded_categories: list[str] = Field(default_factory=list, max_length=8)
+    excluded_categories: list[str] = Field(default_factory=list, max_length=15)
     must_see_ids: list[uuid.UUID] = Field(default_factory=list, max_length=30)
     appointments: list[Appointment] = Field(default_factory=list, max_length=10)
+    # Arrival/departure: the first day starts no earlier, the last day ends no later.
+    first_day_start: time | None = None
+    last_day_end: time | None = None
+
+    def window(self, day: date) -> LocalWindow:
+        """The daily window narrowed on the first and last trip day."""
+        start, end = self.daily_window.start, self.daily_window.end
+        if self.first_day_start and day == self.date_from:
+            start = max(start, self.first_day_start)
+        if self.last_day_end and day == self.date_from + timedelta(days=self.days - 1):
+            end = min(end, self.last_day_end)
+        if start >= end:
+            raise ValueError("Arrival/departure leaves no sightseeing time that day")
+        return LocalWindow(start=start, end=end)
+
+    def meal_on(self, day: date) -> bool:
+        """A meal block is planned only when the day's window covers the meal window."""
+        if not self.meal_window:
+            return False
+        window = self.window(day)
+        begin = max(window.start, self.meal_window.start)
+        end = min(window.end, self.meal_window.end)
+        minutes = (end.hour * 60 + end.minute) - (begin.hour * 60 + begin.minute)
+        return minutes >= self.meal_minutes
 
     @model_validator(mode="after")
     def consistent(self) -> "TripConstraints":
@@ -123,6 +147,15 @@ class TripConstraints(Contract):
             raise ValueError("Supported trip dates are 2000 through 2100")
         if self.daily_window.start >= self.daily_window.end:
             raise ValueError("Daily window must be within one local day")
+        for value in (self.first_day_start, self.last_day_end):
+            if value and (value.tzinfo or value.second or value.microsecond):
+                raise ValueError("Local minute precision required")
+        if (self.first_day_start and self.first_day_start >= self.daily_window.end) or (
+            self.last_day_end and self.last_day_end <= self.daily_window.start
+        ):
+            raise ValueError("Arrival/departure leaves no sightseeing time that day")
+        self.window(self.date_from)
+        self.window(self.date_from + timedelta(days=self.days - 1))
         if self.meal_window and self.meal_window.start >= self.meal_window.end:
             raise ValueError("Meal window must be within one local day")
         if len({a.place_id for a in self.appointments}) != len(self.appointments):
