@@ -13,7 +13,7 @@ dependencies = [
   "pgvector>=0.4,<1",
   "langgraph>=1,<2",
   "langgraph-checkpoint-postgres>=3,<4",
-  "opentelemetry-sdk==1.45.1",
+  "opentelemetry-sdk==1.45.2",
 ]
 
 [project.optional-dependencies]

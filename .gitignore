@@ -43,3 +43,9 @@ frontend/test-results/
 frontend/playwright-report/
 frontend/.vite/
 !deploy/production.env.example
+
+# Local Playwright agent/MCP scaffolding (developer tooling, not project source)
+frontend/.claude/
+frontend/.mcp.json
+frontend/specs/
+frontend/e2e/seed.spec.ts

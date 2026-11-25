@@ -19,7 +19,9 @@ CMD ["uvicorn", "app.main:app", "--factory", "--host", "0.0.0.0", "--port", "800
 
 FROM base AS operations
 USER root
-RUN apt-get update -qq && apt-get install -y --no-install-recommends postgresql-client-17=17.11-0+deb13u1 \
+# Major version pinned only: Debian drops superseded point releases, so an exact
+# pin (e.g. 17.11-0+deb13u1) stops building after each security update.
+RUN apt-get update -qq && apt-get install -y --no-install-recommends postgresql-client-17 \
     && rm -rf /var/lib/apt/lists/* \
     && uv sync --frozen --no-dev --extra embeddings --extra operations --no-install-project
 USER 10001:10001
