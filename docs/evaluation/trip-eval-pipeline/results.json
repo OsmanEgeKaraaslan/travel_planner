@@ -1,0 +1,2085 @@
+{
+  "generated_at": "2026-11-25T1701Z",
+  "results": [
+    {
+      "id": "history-vegetarian-photos",
+      "message": "I'm into history and I'm vegetarian. I want photos at the most famous places. 2 days in London from December 10.",
+      "expected": {
+        "days": 2,
+        "date_from": "2026-12-10",
+        "diet": "vegetarian"
+      },
+      "checks": {
+        "plan_produced": true,
+        "run_error_code": null,
+        "days_match": true,
+        "date_match": true,
+        "not_in_past": true,
+        "visits_per_day": 3.5,
+        "food_day_share": 1.0,
+        "real_leg_share": 0.6,
+        "diet_applied": true,
+        "accessibility_applied": null,
+        "low_walking_applied": null,
+        "exclusions_honoured": null,
+        "must_see_included": null,
+        "budget_applied": null,
+        "out_of_scope_reported": null,
+        "unmet_needs_reported": true,
+        "explained": true
+      },
+      "app": {
+        "status": "partial",
+        "code": null,
+        "counters": {
+          "steps": 9,
+          "llm_calls": 3,
+          "tools": 9,
+          "external_attempts": 10,
+          "input_token_upper_bound": 24020,
+          "output_token_upper_bound": 3740
+        },
+        "constraints": {
+          "destination_id": "1dcd292c-3225-42eb-a1fe-7c75e5ded824",
+          "timezone": "Europe/London",
+          "date_from": "2026-12-10",
+          "days": 2,
+          "daily_window": {
+            "start": "09:00:00",
+            "end": "18:00:00",
+            "last_entry": null
+          },
+          "start": null,
+          "end": null,
+          "mode": "transit",
+          "allow_estimated_walking": true,
+          "require_checked_hours": false,
+          "require_verified_budget": false,
+          "accessibility_required": false,
+          "max_walk_m_day": 8000,
+          "max_walk_m_leg": 2000,
+          "pace": "normal",
+          "currency": "GBP",
+          "adults": 1,
+          "budget_pence": null,
+          "day_budget_pence": null,
+          "meal_window": {
+            "start": "12:30:00",
+            "end": "14:00:00",
+            "last_entry": null
+          },
+          "meal_minutes": 45,
+          "meal_allowance_pence": null,
+          "excluded_place_ids": [],
+          "excluded_categories": [],
+          "must_see_ids": [],
+          "appointments": [],
+          "first_day_start": null,
+          "last_day_end": null
+        },
+        "days": [
+          {
+            "date": "2026-12-10",
+            "items": [
+              [
+                "visit",
+                "Buckingham Palace",
+                "09:00"
+              ],
+              [
+                "visit",
+                "Big Ben",
+                "10:28"
+              ],
+              [
+                "break",
+                "Unbooked meal break",
+                "12:30"
+              ],
+              [
+                "visit",
+                "Parliament Square",
+                "13:22"
+              ],
+              [
+                "visit",
+                "London Eye",
+                "14:49"
+              ],
+              [
+                "visit",
+                "Hyde Park",
+                "16:34"
+              ]
+            ],
+            "legs": [
+              [
+                "transit",
+                18,
+                "provider_reported"
+              ],
+              [
+                "transit",
+                7,
+                "provider_reported"
+              ],
+              [
+                "transit",
+                17,
+                "provider_reported"
+              ],
+              [
+                "transit",
+                35,
+                "estimated"
+              ]
+            ]
+          },
+          {
+            "date": "2026-12-11",
+            "items": [
+              [
+                "visit",
+                "British Museum",
+                "09:00"
+              ],
+              [
+                "break",
+                "Unbooked meal break",
+                "12:30"
+              ],
+              [
+                "visit",
+                "Victoria and Albert Museum",
+                "13:55"
+              ]
+            ],
+            "legs": [
+              [
+                "transit",
+                40,
+                "estimated"
+              ]
+            ]
+          }
+        ],
+        "food": [
+          {
+            "near": {
+              "date": "2026-12-10",
+              "day_id": "9b07ec55-6de4-4e7b-bb55-6e266627336b",
+              "meal_start": "2026-12-10T12:30:00Z",
+              "near_place": "Big Ben"
+            },
+            "names": [
+              "Zen Cafe",
+              "Subway",
+              "OKAN"
+            ]
+          },
+          {
+            "near": {
+              "date": "2026-12-11",
+              "day_id": "5c0f81b7-e02b-436f-9c51-ab4acff967ce",
+              "meal_start": "2026-12-11T12:30:00Z",
+              "near_place": "British Museum"
+            },
+            "names": [
+              "Shake Shack",
+              "Elizabethan Restaurant",
+              "Pret A Manger"
+            ]
+          }
+        ]
+      },
+      "baseline_gemini_alone": "Okay, this sounds like a fantastic, albeit packed, two days in London focusing on history and iconic sights! London in December is magical with the festive lights, but also cold and dark early, so we'll plan to maximize daylight and keep warm.\n\nHere's a day-by-day itinerary tailored to your interests and dietary needs:\n\n---\n\n**Trip Dates: December 10th - December 11th, 2026**\n\n**Key Considerations for Your Trip:**\n\n*   **Weather:** December in London is cold (average 3-8°C / 37-46°F), often damp, and daylight hours are short (sunrise around 8 AM, sunset around 4 PM). Dress in warm layers, waterproof outer shell, hat, gloves, and comfortable, waterproof walking shoes.\n*   **Pre-booking:** For major attractions like Westminster Abbey and the Tower of London, **book your tickets online well in advance** to save time and guarantee entry.\n*   **Travel:** London's Underground (Tube) is efficient. Consider getting an Oyster card or using a contactless bank card for easy tap-and-go travel. Many key sites are walkable from each other.\n*   **Vegetarian Food:** London is incredibly vegetarian-friendly! You'll find options everywhere, from traditional pubs to international cuisine. I'll suggest specific types of places.\n*   **Photos:** I'll highlight prime photo spots.\n\n---\n\n## Day 1: Thursday, December 10th - Royal & Political History\n\n**Focus:** Westminster Abbey, Houses of Parliament, Buckingham Palace, Trafalgar Square.\n\n**Morning (History & Grandeur):**\n\n*   **08:00 AM - 09:00 AM: Breakfast**\n    *   **Suggestion:** Grab a quick, hearty breakfast at your hotel or a local cafe near your accommodation. Many cafes offer vegetarian full English breakfasts (check for veggie sausages/bacon) or pastries, porridge, and fruit.\n*   **09:00 AM - 09:30 AM: Travel to Westminster**\n    *   **Travel:** Take the Tube to **Westminster Station** (Jubilee, District, Circle lines). As you exit, you'll be right in the heart of it all.\n*   **09:30 AM - 12:00 PM: Westminster Abbey**\n    *   **Activity:** Explore this magnificent Gothic abbey, a UNESCO World Heritage Site, where coronations, royal weddings, and burials of monarchs, poets, and scientists have taken place for centuries. It's packed with history.\n    *   **Photos:** Photography is generally not allowed inside the main Abbey, but you can capture its stunning exterior from Parliament Square.\n    *   **Pre-book:** Essential!\n*   **12:00 PM - 12:45 PM: Houses of Parliament & Big Ben (Elizabeth Tower)**\n    *   **Activity:** Walk around Parliament Square. Admire the iconic Houses of Parliament and the Elizabeth Tower (home to Big Ben). Big Ben has been undergoing restoration but should be visible.\n    *   **Photos:** This is a prime photo spot! Get shots of the Houses of Parliament, Big Ben, and Westminster Abbey from various angles in Parliament Square.\n\n**Afternoon (Royal Pomp & Parks):**\n\n*   **12:45 PM - 01:45 PM: Lunch near Westminster**\n    *   **Suggestion:**\n        *   **The Red Lion Pub (48 Parliament St):** A historic pub often frequented by politicians. They usually have good vegetarian pub grub like veggie burgers, halloumi fries, or a hearty soup.\n        *   **Pret A Manger (various locations):** Quick, reliable, and many vegetarian sandwiches, salads, and hot options.\n*   **01:45 PM - 02:15 PM: Walk to Buckingham Palace via St. James's Park**\n    *   **Travel:** Enjoy a scenic walk through **St. James's Park**, one of London's most beautiful royal parks.\n    *   **Photos:** Great photo opportunities with the park's lake, wildlife, and views towards Buckingham Palace.\n*   **02:15 PM - 03:00 PM: Buckingham Palace (Exterior)**\n    *   **Activity:** See the official residence of the King. You'll only be viewing the exterior and the famous gates.\n    *   **Photos:** Iconic shots of the palace facade and the Victoria Memorial in front.\n    *   **Note:** Changing of the Guard happens on specific days (check the schedule closer to your trip, it's less frequent in winter and can be very crowded). Given your limited time, just seeing the palace exterior is a good plan.\n*   **03:00 PM - 04:00 PM: Walk to Trafalgar Square**\n    "
+    },
+    {
+      "id": "wheelchair-mother",
+      "message": "Taking my mother, who uses a wheelchair, to London for 2 days starting December 14. She loves royal history and gardens.",
+      "expected": {
+        "days": 2,
+        "date_from": "2026-12-14",
+        "accessibility": "wheelchair"
+      },
+      "checks": {
+        "plan_produced": true,
+        "run_error_code": null,
+        "days_match": true,
+        "date_match": true,
+        "not_in_past": true,
+        "visits_per_day": 3.5,
+        "food_day_share": 1.0,
+        "real_leg_share": 0.2,
+        "diet_applied": null,
+        "accessibility_applied": true,
+        "low_walking_applied": null,
+        "exclusions_honoured": null,
+        "must_see_included": null,
+        "budget_applied": null,
+        "out_of_scope_reported": null,
+        "unmet_needs_reported": true,
+        "explained": true
+      },
+      "app": {
+        "status": "partial",
+        "code": null,
+        "counters": {
+          "steps": 9,
+          "llm_calls": 3,
+          "tools": 9,
+          "external_attempts": 10,
+          "input_token_upper_bound": 24213,
+          "output_token_upper_bound": 3680
+        },
+        "constraints": {
+          "destination_id": "1dcd292c-3225-42eb-a1fe-7c75e5ded824",
+          "timezone": "Europe/London",
+          "date_from": "2026-12-14",
+          "days": 2,
+          "daily_window": {
+            "start": "09:00:00",
+            "end": "18:00:00",
+            "last_entry": null
+          },
+          "start": null,
+          "end": null,
+          "mode": "transit",
+          "allow_estimated_walking": true,
+          "require_checked_hours": false,
+          "require_verified_budget": false,
+          "accessibility_required": true,
+          "max_walk_m_day": 1500,
+          "max_walk_m_leg": 400,
+          "pace": "normal",
+          "currency": "GBP",
+          "adults": 1,
+          "budget_pence": null,
+          "day_budget_pence": null,
+          "meal_window": {
+            "start": "12:30:00",
+            "end": "14:00:00",
+            "last_entry": null
+          },
+          "meal_minutes": 45,
+          "meal_allowance_pence": null,
+          "excluded_place_ids": [],
+          "excluded_categories": [],
+          "must_see_ids": [],
+          "appointments": [],
+          "first_day_start": null,
+          "last_day_end": null
+        },
+        "days": [
+          {
+            "date": "2026-12-14",
+            "items": [
+              [
+                "visit",
+                "Buckingham Palace",
+                "09:00"
+              ],
+              [
+                "visit",
+                "Green Park",
+                "10:21"
+              ],
+              [
+                "break",
+                "Unbooked meal break",
+                "12:30"
+              ],
+              [
+                "visit",
+                "St James's Park",
+                "13:35"
+              ],
+              [
+                "visit",
+                "Tower of London",
+                "15:26"
+              ]
+            ],
+            "legs": [
+              [
+                "transit",
+                11,
+                "provider_reported"
+              ],
+              [
+                "transit",
+                20,
+                "estimated"
+              ],
+              [
+                "transit",
+                41,
+                "estimated"
+              ]
+            ]
+          },
+          {
+            "date": "2026-12-15",
+            "items": [
+              [
+                "visit",
+                "Queen's House",
+                "09:00"
+              ],
+              [
+                "break",
+                "Unbooked meal break",
+                "12:30"
+              ],
+              [
+                "visit",
+                "Kensington Gardens",
+                "14:46"
+              ],
+              [
+                "visit",
+                "Hyde Park",
+                "16:20"
+              ]
+            ],
+            "legs": [
+              [
+                "transit",
+                91,
+                "estimated"
+              ],
+              [
+                "transit",
+                23,
+                "estimated"
+              ]
+            ]
+          }
+        ],
+        "food": [
+          {
+            "near": {
+              "date": "2026-12-14",
+              "day_id": "690b6b8b-2ffe-4719-8931-1aabb18ac843",
+              "meal_start": "2026-12-14T12:30:00Z",
+              "near_place": "Green Park"
+            },
+            "names": [
+              "Novikov",
+              "Murano",
+              "May Fair Kitchen"
+            ]
+          },
+          {
+            "near": {
+              "date": "2026-12-15",
+              "day_id": "1875d3c5-7651-4c4b-8f8b-c49e0e4db829",
+              "meal_start": "2026-12-15T12:30:00Z",
+              "near_place": "Queen's House"
+            },
+            "names": [
+              "PizzaExpress",
+              "Bill's",
+              "Hullabaloo"
+            ]
+          }
+        ]
+      },
+      "baseline_gemini_alone": "This sounds like a wonderful trip! London in December has a special charm, and focusing on royal history and gardens while ensuring accessibility is key.\n\nHere's a day-by-day itinerary for you and your mother, keeping wheelchair accessibility, royal history, and gardens at the forefront.\n\n**Important Considerations for Wheelchair Users in London:**\n\n*   **Accessibility Information:** Always check the specific venue's website for their most up-to-date accessibility information, including accessible entrances, lifts, and toilet facilities. It's often helpful to call ahead.\n*   **Booking Tickets:** Book all attraction tickets in advance, and specifically mention you require accessible access. This can sometimes grant you priority entry or specific assistance.\n*   **Transport:**\n    *   **Black Cabs:** These are generally the most accessible and convenient option for wheelchair users. They have ramps and space for a wheelchair.\n    *   **Buses:** All London buses are wheelchair accessible, with a dedicated space. Look for the blue wheelchair symbol.\n    *   **Tube (Underground):** While some stations are step-free, many are not. Use Transport for London's (TfL) \"Step-free Tube Guide\" or their journey planner (select \"step-free access\" option) to plan routes. It's often easier to stick to buses or black cabs for specific journeys.\n    *   **Walking/Rolling:** London has many paved paths, but some areas (especially older ones) can have cobblestones or uneven surfaces.\n*   **Pacing:** Don't overschedule. Allow plenty of time for travel between stops, rest breaks, and unexpected delays. Your mother's comfort and energy levels are paramount.\n*   **Weather:** December in London is cold and can be wet. Dress in warm layers, and bring waterproof outer layers, hats, gloves, and scarves.\n*   **Accommodation:** Ensure your hotel is genuinely wheelchair accessible, with roll-in showers, grab bars, and sufficient space.\n\n---\n\n**Your Trip Details:**\n*   **Dates:** December 14-15, 2026 (Monday & Tuesday)\n*   **Travelers:** You & Mother (wheelchair user)\n*   **Interests:** Royal History, Gardens\n\n---\n\n## London Itinerary: Royal & Garden Delights (Wheelchair Accessible)\n\n**Hotel Suggestion:** Aim for a centrally located, accessible hotel in areas like Westminster, Victoria, or Kensington.\n\n---\n\n### Day 1: Monday, December 14, 2026 - Westminster & Royal Parks\n\n**Focus:** Iconic Royal Landmarks & Gentle Park Strolls\n\n**Morning (Arrival & Westminster Abbey)**\n\n*   **09:00 AM - 10:00 AM: Arrival & Hotel Check-in**\n    *   Arrive in London. Take an accessible black cab from your arrival point (airport/train station) directly to your hotel.\n    *   Check in and drop off luggage. Take a moment to freshen up.\n*   **10:00 AM - 10:30 AM: Travel to Westminster Abbey**\n    *   Take an accessible black cab or a bus to Westminster Abbey.\n*   **10:30 AM - 12:30 PM: Westminster Abbey (Royal History)**\n    *   **Activity:** Explore Westminster Abbey, the coronation church of British monarchs and burial place of many royals, poets, and scientists. It is largely wheelchair accessible, with ramps and lifts. They offer a free audio guide.\n    *   **Accessibility:** Enter via the North Door (accessible entrance). Staff are usually very helpful. Check their website for specific accessible routes.\n    *   **Pre-book:** Essential to book timed entry tickets online in advance, specifying wheelchair access.\n\n**Lunch (Westminster Area)**\n\n*   **12:30 PM - 01:45 PM: Lunch at The Cellarium Café & Terrace**\n    *   **Food Suggestion:** Located within Westminster Abbey's grounds, this café offers light meals, sandwiches, and hot dishes in a historic setting. It's accessible and convenient.\n    *   **Alternative:** Many accessible pubs and cafes are in the surrounding area. Look for places with step-free access.\n\n**Afternoon (Buckingham Palace & St. James's Park)**\n\n*   **01:45 PM - 02:15"
+    },
+    {
+      "id": "halal-landmarks",
+      "message": "I'm Muslim so food must be halal. One day in London on December 12, show me the big landmarks.",
+      "expected": {
+        "days": 1,
+        "date_from": "2026-12-12",
+        "diet": "halal"
+      },
+      "checks": {
+        "plan_produced": true,
+        "run_error_code": null,
+        "days_match": true,
+        "date_match": true,
+        "not_in_past": true,
+        "visits_per_day": 4.0,
+        "food_day_share": 1.0,
+        "real_leg_share": 0.0,
+        "diet_applied": true,
+        "accessibility_applied": null,
+        "low_walking_applied": null,
+        "exclusions_honoured": null,
+        "must_see_included": null,
+        "budget_applied": null,
+        "out_of_scope_reported": null,
+        "unmet_needs_reported": true,
+        "explained": true
+      },
+      "app": {
+        "status": "partial",
+        "code": null,
+        "counters": {
+          "steps": 7,
+          "llm_calls": 3,
+          "tools": 7,
+          "external_attempts": 7,
+          "input_token_upper_bound": 22100,
+          "output_token_upper_bound": 3200
+        },
+        "constraints": {
+          "destination_id": "1dcd292c-3225-42eb-a1fe-7c75e5ded824",
+          "timezone": "Europe/London",
+          "date_from": "2026-12-12",
+          "days": 1,
+          "daily_window": {
+            "start": "09:00:00",
+            "end": "18:00:00",
+            "last_entry": null
+          },
+          "start": null,
+          "end": null,
+          "mode": "transit",
+          "allow_estimated_walking": true,
+          "require_checked_hours": false,
+          "require_verified_budget": false,
+          "accessibility_required": false,
+          "max_walk_m_day": 8000,
+          "max_walk_m_leg": 2000,
+          "pace": "normal",
+          "currency": "GBP",
+          "adults": 1,
+          "budget_pence": null,
+          "day_budget_pence": null,
+          "meal_window": {
+            "start": "12:30:00",
+            "end": "14:00:00",
+            "last_entry": null
+          },
+          "meal_minutes": 45,
+          "meal_allowance_pence": null,
+          "excluded_place_ids": [],
+          "excluded_categories": [],
+          "must_see_ids": [],
+          "appointments": [],
+          "first_day_start": null,
+          "last_day_end": null
+        },
+        "days": [
+          {
+            "date": "2026-12-12",
+            "items": [
+              [
+                "visit",
+                "British Museum",
+                "09:00"
+              ],
+              [
+                "break",
+                "Unbooked meal break",
+                "12:30"
+              ],
+              [
+                "visit",
+                "Buckingham Palace",
+                "13:45"
+              ],
+              [
+                "visit",
+                "Big Ben",
+                "15:19"
+              ],
+              [
+                "visit",
+                "London Eye",
+                "16:48"
+              ]
+            ],
+            "legs": [
+              [
+                "transit",
+                30,
+                "estimated"
+              ],
+              [
+                "transit",
+                23,
+                "estimated"
+              ],
+              [
+                "transit",
+                19,
+                "estimated"
+              ]
+            ]
+          }
+        ],
+        "food": [
+          {
+            "near": {
+              "date": "2026-12-12",
+              "day_id": "0336da36-8c53-4b43-b6c3-c414b1419b05",
+              "meal_start": "2026-12-12T12:30:00Z",
+              "near_place": "British Museum"
+            },
+            "names": [
+              "Chaiiwala",
+              "Chicken Shop",
+              "Hiba Express"
+            ]
+          }
+        ]
+      },
+      "baseline_gemini_alone": "Okay, this sounds like a fantastic trip! London in December is magical with the festive lights. As a Muslim traveler, planning for halal food and prayer times is key, and I've factored that into this itinerary.\n\nHere's a day-by-day plan for your trip to London, focusing on the big landmarks on December 12th, with halal food suggestions and travel tips.\n\n**Trip Dates:**\n*   **Arrival:** Friday, December 11, 2026\n*   **London Landmarks Day:** Saturday, December 12, 2026\n*   **Departure:** Sunday, December 13, 2026\n\n---\n\n## London Trip Itinerary: December 11-13, 2026\n\n**General Tips for Your Trip:**\n\n*   **Transportation:** Get an **Oyster Card** or use your **contactless debit/credit card** for the Tube (Underground) and buses. It's the easiest and cheapest way to get around. The Tube is efficient for longer distances, while buses offer scenic routes.\n*   **Prayer:** London has many mosques. Use apps like **Muslim Pro** or **HalalAdvisor** to find nearby mosques and prayer times. Many larger attractions or shopping centres might have prayer rooms.\n*   **Halal Food:** Always double-check with the restaurant staff when ordering, even if it's listed as halal. Menus can change. Apps like **Zabihah** or **HalalAdvisor** are excellent resources.\n*   **Weather:** December in London is cold, often damp, and can be rainy. Dress in layers, bring a warm, waterproof coat, a hat, gloves, and comfortable walking shoes.\n*   **Bookings:** For popular attractions like the Tower of London or Westminster Abbey (if you decide to go inside), it's highly recommended to book tickets online in advance to save time and guarantee entry.\n*   **Flexibility:** This is a packed itinerary, especially on Dec 12th. Feel free to adjust based on your energy levels and interests!\n\n---\n\n### Day 1: Friday, December 11, 2026 - Arrival & Kensington Charm\n\n*   **Morning/Afternoon (12:00 PM - 3:00 PM): Arrival & Check-in**\n    *   **Travel:** Arrive at London Heathrow (LHR), Gatwick (LGW), or another airport.\n        *   **From Heathrow:** Take the Piccadilly Line (Tube) directly to central London (e.g., South Kensington, Earl's Court) or the faster Heathrow Express to Paddington Station, then connect via Tube.\n        *   **From Gatwick:** Take the Gatwick Express to Victoria Station, then connect via Tube.\n    *   **Accommodation"
+    },
+    {
+      "id": "low-walking-transit",
+      "message": "My knees are bad, I can't walk more than a few minutes. 2 days in London from December 10, historic buildings please, use the tube or buses.",
+      "expected": {
+        "days": 2,
+        "date_from": "2026-12-10",
+        "low_walking": true
+      },
+      "checks": {
+        "plan_produced": true,
+        "run_error_code": null,
+        "days_match": true,
+        "date_match": true,
+        "not_in_past": true,
+        "visits_per_day": 3.0,
+        "food_day_share": 1.0,
+        "real_leg_share": 0.5,
+        "diet_applied": null,
+        "accessibility_applied": null,
+        "low_walking_applied": true,
+        "exclusions_honoured": null,
+        "must_see_included": null,
+        "budget_applied": null,
+        "out_of_scope_reported": null,
+        "unmet_needs_reported": true,
+        "explained": true
+      },
+      "app": {
+        "status": "partial",
+        "code": null,
+        "counters": {
+          "steps": 9,
+          "llm_calls": 3,
+          "tools": 9,
+          "external_attempts": 10,
+          "input_token_upper_bound": 23626,
+          "output_token_upper_bound": 3580
+        },
+        "constraints": {
+          "destination_id": "1dcd292c-3225-42eb-a1fe-7c75e5ded824",
+          "timezone": "Europe/London",
+          "date_from": "2026-12-10",
+          "days": 2,
+          "daily_window": {
+            "start": "09:00:00",
+            "end": "18:00:00",
+            "last_entry": null
+          },
+          "start": null,
+          "end": null,
+          "mode": "transit",
+          "allow_estimated_walking": true,
+          "require_checked_hours": false,
+          "require_verified_budget": false,
+          "accessibility_required": false,
+          "max_walk_m_day": 8000,
+          "max_walk_m_leg": 2000,
+          "pace": "normal",
+          "currency": "GBP",
+          "adults": 1,
+          "budget_pence": null,
+          "day_budget_pence": null,
+          "meal_window": {
+            "start": "12:30:00",
+            "end": "14:00:00",
+            "last_entry": null
+          },
+          "meal_minutes": 45,
+          "meal_allowance_pence": null,
+          "excluded_place_ids": [],
+          "excluded_categories": [],
+          "must_see_ids": [],
+          "appointments": [],
+          "first_day_start": null,
+          "last_day_end": null
+        },
+        "days": [
+          {
+            "date": "2026-12-10",
+            "items": [
+              [
+                "visit",
+                "Buckingham Palace",
+                "09:00"
+              ],
+              [
+                "visit",
+                "Lancaster House",
+                "10:24"
+              ],
+              [
+                "break",
+                "Unbooked meal break",
+                "12:30"
+              ],
+              [
+                "visit",
+                "Big Ben",
+                "13:37"
+              ],
+              [
+                "visit",
+                "Banqueting House",
+                "15:07"
+              ]
+            ],
+            "legs": [
+              [
+                "transit",
+                14,
+                "provider_reported"
+              ],
+              [
+                "transit",
+                22,
+                "estimated"
+              ],
+              [
+                "transit",
+                19,
+                "estimated"
+              ]
+            ]
+          },
+          {
+            "date": "2026-12-11",
+            "items": [
+              [
+                "visit",
+                "Greenwich Hospital",
+                "09:00"
+              ],
+              [
+                "break",
+                "Unbooked meal break",
+                "12:30"
+              ],
+              [
+                "visit",
+                "Canonbury Tower",
+                "14:40"
+              ]
+            ],
+            "legs": [
+              [
+                "transit",
+                85,
+                "provider_reported"
+              ]
+            ]
+          }
+        ],
+        "food": [
+          {
+            "near": {
+              "date": "2026-12-10",
+              "day_id": "c1fb9a65-a02b-458a-a7b0-f9756121d184",
+              "meal_start": "2026-12-10T12:30:00Z",
+              "near_place": "Lancaster House"
+            },
+            "names": [
+              "The Great British Restaurant",
+              "DUKES bar",
+              "Chutney Mary"
+            ]
+          },
+          {
+            "near": {
+              "date": "2026-12-11",
+              "day_id": "256bd154-02ba-4b56-ad0a-8308fc8c613c",
+              "meal_start": "2026-12-11T12:30:00Z",
+              "near_place": "Greenwich Hospital"
+            },
+            "names": [
+              "The Ship",
+              "Zizzi",
+              "Nando's"
+            ]
+          }
+        ]
+      },
+      "baseline_gemini_alone": "Okay, this is a fantastic challenge! Planning a London trip with very limited walking ability requires careful selection of attractions and meticulous planning of transport. The good news is London's public transport (Tube and buses) is extensive, and many historic sites have made significant efforts towards accessibility.\n\nHere's a day-by-day itinerary for your 2 days in London, focusing on historic buildings, minimal walking, and efficient use of public transport, starting on **December 10, 2026**.\n\n**Important Considerations for Your Trip:**\n\n*   **Accessibility Information:** Always check the specific attraction's website for the most up-to-date accessibility information (lifts, ramps, wheelchair availability, accessible toilets). It's often helpful to call ahead if you have specific concerns.\n*   **Pre-Booking:** Book tickets for attractions, shows, and even some restaurants well in advance, especially for December. This saves time and ensures availability, and often allows you to select accessible entry times.\n*   **Oyster Card/Contactless Payment:** Use a Visitor Oyster Card or simply tap your contactless debit/credit card for easy travel on the Tube and buses.\n*   **Tube vs. Bus:**\n    *   **Buses:** Generally more accessible (all are low-floor with ramps), offer great views, and you can sit for the entire journey. They can be slower due to traffic.\n    *   **Tube:** Faster, but not all stations have step-free access (lifts/ramps from street to platform, and platform to train). Use the TfL Go app or the TfL website's \"Step-free Tube Guide\" to plan routes. I will suggest accessible routes where possible.\n*   **Taxis/Ride-Shares:** Don't hesitate to use a black cab or Uber for short distances if a Tube/bus connection is too complex or involves too much walking/transferring. Black cabs are wheelchair accessible.\n*   **Pacing:** This itinerary is designed to be relaxed. Don't feel pressured to do everything. Listen to your body and take breaks.\n*   **Weather:** December in London can be cold and damp. Dress warmly in layers, and bring an umbrella.\n\n---\n\n**Your London Itinerary: December 10-11, 2026**\n\n**Hotel Base Suggestion:** Aim for a hotel in a central, well-connected area like Westminster, Victoria, or Covent Garden."
+    },
+    {
+      "id": "no-museums-instagram",
+      "message": "No museums please! Just instagrammable spots in London for one day, December 11.",
+      "expected": {
+        "days": 1,
+        "date_from": "2026-12-11",
+        "excluded": [
+          "museum"
+        ]
+      },
+      "checks": {
+        "plan_produced": true,
+        "run_error_code": null,
+        "days_match": true,
+        "date_match": true,
+        "not_in_past": true,
+        "visits_per_day": 4.0,
+        "food_day_share": 1.0,
+        "real_leg_share": 1.0,
+        "diet_applied": null,
+        "accessibility_applied": null,
+        "low_walking_applied": null,
+        "exclusions_honoured": true,
+        "must_see_included": null,
+        "budget_applied": null,
+        "out_of_scope_reported": null,
+        "unmet_needs_reported": true,
+        "explained": true
+      },
+      "app": {
+        "status": "partial",
+        "code": null,
+        "counters": {
+          "steps": 7,
+          "llm_calls": 3,
+          "tools": 7,
+          "external_attempts": 7,
+          "input_token_upper_bound": 21903,
+          "output_token_upper_bound": 3140
+        },
+        "constraints": {
+          "destination_id": "1dcd292c-3225-42eb-a1fe-7c75e5ded824",
+          "timezone": "Europe/London",
+          "date_from": "2026-12-11",
+          "days": 1,
+          "daily_window": {
+            "start": "09:00:00",
+            "end": "18:00:00",
+            "last_entry": null
+          },
+          "start": null,
+          "end": null,
+          "mode": "transit",
+          "allow_estimated_walking": true,
+          "require_checked_hours": false,
+          "require_verified_budget": false,
+          "accessibility_required": false,
+          "max_walk_m_day": 8000,
+          "max_walk_m_leg": 2000,
+          "pace": "normal",
+          "currency": "GBP",
+          "adults": 1,
+          "budget_pence": null,
+          "day_budget_pence": null,
+          "meal_window": {
+            "start": "12:30:00",
+            "end": "14:00:00",
+            "last_entry": null
+          },
+          "meal_minutes": 45,
+          "meal_allowance_pence": null,
+          "excluded_place_ids": [],
+          "excluded_categories": [
+            "museum"
+          ],
+          "must_see_ids": [],
+          "appointments": [],
+          "first_day_start": null,
+          "last_day_end": null
+        },
+        "days": [
+          {
+            "date": "2026-12-11",
+            "items": [
+              [
+                "visit",
+                "Buckingham Palace",
+                "09:00"
+              ],
+              [
+                "visit",
+                "Big Ben",
+                "10:28"
+              ],
+              [
+                "break",
+                "Unbooked meal break",
+                "12:30"
+              ],
+              [
+                "visit",
+                "London Eye",
+                "13:31"
+              ],
+              [
+                "visit",
+                "Hyde Park",
+                "15:31"
+              ]
+            ],
+            "legs": [
+              [
+                "transit",
+                18,
+                "provider_reported"
+              ],
+              [
+                "transit",
+                16,
+                "provider_reported"
+              ],
+              [
+                "transit",
+                49,
+                "provider_reported"
+              ]
+            ]
+          }
+        ],
+        "food": [
+          {
+            "near": {
+              "date": "2026-12-11",
+              "day_id": "eb64af6a-6e88-47c4-a0ed-1f5b4ac1e7f0",
+              "meal_start": "2026-12-11T12:30:00Z",
+              "near_place": "Big Ben"
+            },
+            "names": [
+              "Cellarium Café & Terrace",
+              "Old Queen Street Cafe",
+              "Zen China"
+            ]
+          }
+        ]
+      },
+      "baseline_gemini_alone": "Okay, this sounds like a fantastic plan! December 11th is prime time for London's Christmas lights, making it perfect for an Instagrammable day without needing any museums. Get ready for festive magic!\n\nHere's your day-by-day (well, hour-by-hour!) itinerary for London on **Friday, December 11, 2026**:\n\n---\n\n## London Instagrammable Day: December 11, 2026\n\n**Theme:** Festive Lights, Iconic Views & Charming Streets\n\n**Key Tips for the Day:**\n*   **Dress Warmly:** December in London is chilly! Layers, a warm coat, hat, gloves, and scarf are essential.\n*   **Comfortable Shoes:** You'll be doing a lot of walking.\n*   **Power Bank:** Your phone battery will drain quickly with all the photos and navigation.\n*   **Oyster Card/Contactless Payment:** For easy travel on the Tube and buses.\n*   **Golden Hour:** Sunset will be around 3:50 PM on Dec 11th, so plan your light-spotting for just before and after this time for the best glow!\n\n---\n\n### Morning: Iconic Views & Foodie Delights (South Bank & The City)\n\n*   **8:30 AM - 10:00 AM: Breakfast & Photos at Borough Market**\n    *   **Location:** Borough Market, 8 Southwark St, London SE1 1TL\n    *   **Why it's Instagrammable:** A bustling, historic food market with incredible architecture, vibrant stalls, and delicious smells. Perfect for capturing candid shots of market life, colourful produce, and mouth-watering street food.\n    *   **Food Suggestion:** Grab a coffee and a pastry from one of the many bakeries (e.g., Bread Ahead for their famous doughnuts), or a hearty breakfast sandwich. Explore the stalls for unique foodie shots.\n    *   **Travel:** Arrive via London Bridge Tube Station (Northern or Jubilee Line).\n\n*   **10:00 AM - 11:00 AM: Walk to Tower Bridge & South Bank Views**\n    *   **Location:** Walk east along the Thames Path from Borough Market towards Tower Bridge.\n    *   **Why it's Instagrammable:** Iconic London landmarks! Capture Tower Bridge from various angles, the Shard towering above, and the historic HMS Belfast. The walk itself offers great river views.\n    *   **Instagram Tip:** Get a shot of Tower Bridge opening (check the schedule online if you're lucky!), or frame it with a classic red phone box if you spot one nearby.\n\n*   **11:00 AM - 11:45 AM:"
+    },
+    {
+      "id": "arrival-departure-window",
+      "message": "I land at Stansted at 11am on December 10 and fly home at 3pm on December 12. Plan London around that. I like churches and markets.",
+      "expected": {
+        "days": 3,
+        "date_from": "2026-12-10"
+      },
+      "checks": {
+        "plan_produced": true,
+        "run_error_code": null,
+        "days_match": true,
+        "date_match": true,
+        "not_in_past": true,
+        "visits_per_day": 2.67,
+        "food_day_share": 0.67,
+        "real_leg_share": 0.2,
+        "diet_applied": null,
+        "accessibility_applied": null,
+        "low_walking_applied": null,
+        "exclusions_honoured": null,
+        "must_see_included": null,
+        "budget_applied": null,
+        "out_of_scope_reported": null,
+        "unmet_needs_reported": true,
+        "explained": true
+      },
+      "app": {
+        "status": "partial",
+        "code": null,
+        "counters": {
+          "steps": 10,
+          "llm_calls": 3,
+          "tools": 10,
+          "external_attempts": 10,
+          "input_token_upper_bound": 24974,
+          "output_token_upper_bound": 3840
+        },
+        "constraints": {
+          "destination_id": "1dcd292c-3225-42eb-a1fe-7c75e5ded824",
+          "timezone": "Europe/London",
+          "date_from": "2026-12-10",
+          "days": 3,
+          "daily_window": {
+            "start": "09:00:00",
+            "end": "18:00:00",
+            "last_entry": null
+          },
+          "start": null,
+          "end": null,
+          "mode": "transit",
+          "allow_estimated_walking": true,
+          "require_checked_hours": false,
+          "require_verified_budget": false,
+          "accessibility_required": false,
+          "max_walk_m_day": 8000,
+          "max_walk_m_leg": 2000,
+          "pace": "normal",
+          "currency": "GBP",
+          "adults": 1,
+          "budget_pence": null,
+          "day_budget_pence": null,
+          "meal_window": {
+            "start": "12:30:00",
+            "end": "14:00:00",
+            "last_entry": null
+          },
+          "meal_minutes": 45,
+          "meal_allowance_pence": null,
+          "excluded_place_ids": [],
+          "excluded_categories": [],
+          "must_see_ids": [],
+          "appointments": [],
+          "first_day_start": "13:00:00",
+          "last_day_end": "12:00:00"
+        },
+        "days": [
+          {
+            "date": "2026-12-10",
+            "items": [
+              [
+                "break",
+                "Unbooked meal break",
+                "13:00"
+              ],
+              [
+                "visit",
+                "Borough Market",
+                "13:45"
+              ],
+              [
+                "visit",
+                "Dutch Church, Austin Friars",
+                "15:18"
+              ]
+            ],
+            "legs": [
+              [
+                "transit",
+                23,
+                "estimated"
+              ]
+            ]
+          },
+          {
+            "date": "2026-12-11",
+            "items": [
+              [
+                "visit",
+                "Old Spitalfields Market",
+                "09:00"
+              ],
+              [
+                "visit",
+                "St Pancras New Church",
+                "10:55"
+              ],
+              [
+                "break",
+                "Unbooked meal break",
+                "12:30"
+              ],
+              [
+                "visit",
+                "All Souls Church, Langham Place",
+                "13:39"
+              ],
+              [
+                "visit",
+                "St Patrick's Church",
+                "15:11"
+              ]
+            ],
+            "legs": [
+              [
+                "transit",
+                45,
+                "provider_reported"
+              ],
+              [
+                "transit",
+                24,
+                "estimated"
+              ],
+              [
+                "transit",
+                21,
+                "estimated"
+              ]
+            ]
+          },
+          {
+            "date": "2026-12-12",
+            "items": [
+              [
+                "visit",
+                "St Pancras Old Church, Camden",
+                "09:00"
+              ],
+              [
+                "visit",
+                "Church of the Immaculate Conception, Farm Street",
+                "10:45"
+              ]
+            ],
+            "legs": [
+              [
+                "transit",
+                35,
+                "estimated"
+              ]
+            ]
+          }
+        ],
+        "food": [
+          {
+            "near": {
+              "date": "2026-12-10",
+              "day_id": "13f8b294-4594-4f69-9b7b-255836a9428d",
+              "meal_start": "2026-12-10T13:00:00Z",
+              "near_place": "Borough Market"
+            },
+            "names": [
+              "Roast Restaurant",
+              "La Tua Pasta",
+              "El Pastor"
+            ]
+          },
+          {
+            "near": {
+              "date": "2026-12-11",
+              "day_id": "efe2d420-ee3b-4ede-abe9-e3a945fef3d4",
+              "meal_start": "2026-12-11T12:30:00Z",
+              "near_place": "St Pancras New Church"
+            },
+            "names": [
+              "Prezzo",
+              "Adeline",
+              "Thyme Bar and Restaurant at the Premier Inn"
+            ]
+          }
+        ]
+      },
+      "baseline_gemini_alone": "Okay, this is a fantastic time to visit London with the festive atmosphere! You have effectively **two full days** (Dec 10 & 11) and a **partial day** (Dec 12). We'll focus on your love for churches and markets, with efficient travel between stops.\n\n**Key Considerations & Pre-Trip Planning (Today: 2026-11-25):**\n\n1.  **Accommodation:** Book a hotel ASAP. I recommend staying in a central area with good Tube access, such as **Covent Garden, South Bank, or near St. Paul's/City of London**. This will make getting around much easier.\n2.  **Stansted Express:** Book your return train tickets from Stansted Airport to London Liverpool Street Station online in advance. It's cheaper and guarantees your spot.\n3.  **Attraction Tickets:**\n    *   **Westminster Abbey:** Absolutely essential to book your timed entry ticket online well in advance.\n    *   **St. Paul's Cathedral:** Also highly recommended to book online for timed entry.\n4.  **Oyster Card/Contactless Payment:** Get an Oyster card upon arrival or simply use a contactless debit/credit card for all Tube and bus travel. It's the easiest way to pay.\n5.  **Weather:** December in London is cold and can be wet. Pack layers, a warm coat, hat, gloves, scarf, and comfortable waterproof walking shoes.\n6.  **Flexibility:** This is a packed itinerary. Feel free to adjust based on your energy levels and interests.\n\n---\n\n## London Itinerary: Churches & Markets\n\n**Hotel Suggestion:** Aim for a hotel in the **Covent Garden** area. It's central, lively, has great food options, and excellent Tube connections.\n\n---\n\n### Day 1: Thursday, December 10th - Arrival & South Bank Charm\n\n*   **Morning: Arrival & Travel to London**\n    *   **11:00 AM:** Land at Stansted Airport (STN).\n    *   **11:00 AM - 12:30 PM:** Clear immigration, collect luggage. Head to the Stansted Express platform.\n    *   **12:30 PM - 1:30 PM:** Stansted Express train to **London Liverpool Street Station**.\n    *   **1:30 PM - 2:00 PM:** From Liverpool Street, take the Tube (e.g., Central Line to Holborn, then Piccadilly Line to Covent Garden) to your hotel. Check-in or drop off your luggage.\n    *   **Travel:** Stansted Express (pre-booked), London Underground (contactless card/Oyster).\n\n*   **Afternoon: Borough Market & Southwark Cathedral**\n    *   **2:00 PM - 2:45 PM:** **Lunch near your hotel or en route.** Grab a quick bite to fuel up.\n    *   **2"
+    },
+    {
+      "id": "student-budget",
+      "message": "Student on a tight budget, mostly free things. 2 days in London from December 15, culture and parks.",
+      "expected": {
+        "days": 2,
+        "date_from": "2026-12-15",
+        "budget": "low"
+      },
+      "checks": {
+        "plan_produced": true,
+        "run_error_code": null,
+        "days_match": true,
+        "date_match": true,
+        "not_in_past": true,
+        "visits_per_day": 3.5,
+        "food_day_share": 1.0,
+        "real_leg_share": 0.4,
+        "diet_applied": null,
+        "accessibility_applied": null,
+        "low_walking_applied": null,
+        "exclusions_honoured": null,
+        "must_see_included": null,
+        "budget_applied": true,
+        "out_of_scope_reported": null,
+        "unmet_needs_reported": true,
+        "explained": true
+      },
+      "app": {
+        "status": "partial",
+        "code": null,
+        "counters": {
+          "steps": 9,
+          "llm_calls": 3,
+          "tools": 9,
+          "external_attempts": 10,
+          "input_token_upper_bound": 24245,
+          "output_token_upper_bound": 3740
+        },
+        "constraints": {
+          "destination_id": "1dcd292c-3225-42eb-a1fe-7c75e5ded824",
+          "timezone": "Europe/London",
+          "date_from": "2026-12-15",
+          "days": 2,
+          "daily_window": {
+            "start": "09:00:00",
+            "end": "18:00:00",
+            "last_entry": null
+          },
+          "start": null,
+          "end": null,
+          "mode": "transit",
+          "allow_estimated_walking": true,
+          "require_checked_hours": false,
+          "require_verified_budget": false,
+          "accessibility_required": false,
+          "max_walk_m_day": 8000,
+          "max_walk_m_leg": 2000,
+          "pace": "normal",
+          "currency": "GBP",
+          "adults": 1,
+          "budget_pence": null,
+          "day_budget_pence": null,
+          "meal_window": {
+            "start": "12:30:00",
+            "end": "14:00:00",
+            "last_entry": null
+          },
+          "meal_minutes": 45,
+          "meal_allowance_pence": null,
+          "excluded_place_ids": [],
+          "excluded_categories": [],
+          "must_see_ids": [],
+          "appointments": [],
+          "first_day_start": null,
+          "last_day_end": null
+        },
+        "days": [
+          {
+            "date": "2026-12-15",
+            "items": [
+              [
+                "visit",
+                "British Museum",
+                "09:00"
+              ],
+              [
+                "break",
+                "Unbooked meal break",
+                "12:30"
+              ],
+              [
+                "visit",
+                "Buckingham Palace",
+                "13:45"
+              ],
+              [
+                "visit",
+                "Hyde Park",
+                "15:22"
+              ]
+            ],
+            "legs": [
+              [
+                "transit",
+                30,
+                "estimated"
+              ],
+              [
+                "transit",
+                26,
+                "estimated"
+              ]
+            ]
+          },
+          {
+            "date": "2026-12-16",
+            "items": [
+              [
+                "visit",
+                "British Library",
+                "09:00"
+              ],
+              [
+                "visit",
+                "Big Ben",
+                "10:45"
+              ],
+              [
+                "break",
+                "Unbooked meal break",
+                "12:30"
+              ],
+              [
+                "visit",
+                "London Eye",
+                "13:31"
+              ],
+              [
+                "visit",
+                "Victoria and Albert Museum",
+                "15:15"
+              ]
+            ],
+            "legs": [
+              [
+                "transit",
+                35,
+                "estimated"
+              ],
+              [
+                "transit",
+                16,
+                "provider_reported"
+              ],
+              [
+                "transit",
+                33,
+                "provider_reported"
+              ]
+            ]
+          }
+        ],
+        "food": [
+          {
+            "near": {
+              "date": "2026-12-15",
+              "day_id": "1ded64bd-68b2-4611-bcdc-c97169f689a8",
+              "meal_start": "2026-12-15T12:30:00Z",
+              "near_place": "British Museum"
+            },
+            "names": [
+              "Blue Door Bistro",
+              "Tas Restaurant",
+              "Gaia"
+            ]
+          },
+          {
+            "near": {
+              "date": "2026-12-16",
+              "day_id": "caaba42d-bca2-430c-bfb6-20354ba50e8d",
+              "meal_start": "2026-12-16T12:30:00Z",
+              "near_place": "Big Ben"
+            },
+            "names": [
+              "Cellarium Café & Terrace",
+              "Old Queen Street Cafe",
+              "Zen China"
+            ]
+          }
+        ]
+      },
+      "baseline_gemini_alone": "Okay, this sounds like a fantastic and achievable trip! London in December is magical, even on a budget. The key is to embrace walking, pack your own food, and make the most of the incredible free museums and parks.\n\nHere's a day-by-day itinerary for your 2 days in London, focusing on culture and parks, with times, travel, and food suggestions.\n\n**Important Notes Before You Go (Today is 2026-11-25):**\n\n*   **Accommodation:** Book your hostel ASAP! London hostels can fill up, especially in December. Look for places like Generator London, Wombat's City Hostel, Safestay, or St Christopher's Inn.\n*   **Travel Card:** Get an Oyster card or use a contactless debit/credit card for public transport. This will cap your daily spending. Walking is your best friend for saving money!\n*   **Sky Garden:** This is a *must-book* free activity for amazing views. Tickets are released in weekly blocks, usually 3 weeks in advance. **Book your slot for Day 2 (Dec 16th) as soon as possible!** (Check their website for exact release times).\n*   **Weather:** December in London is cold, potentially wet, and gets dark early (around 4 PM). Pack layers, a warm waterproof coat, a hat, gloves, and *extremely comfortable walking shoes*.\n*   **Food Budget:** The biggest saving will be packing your own lunch and snacks. Supermarkets (Tesco, Sainsbury's Local, M&S Food) are great for cheap breakfast items, sandwiches, and dinner ingredients. Greggs and Pret A Manger offer affordable meal deals.\n*   **Water Bottle:** Bring a reusable water bottle to refill throughout the day.\n\n---\n\n## London Itinerary: Culture & Parks on a Budget (Dec 15-16, 2026)\n\n### Day 1: Tuesday, December 15th, 2026 - Royal Parks & World-Class Culture\n\n**Theme:** Iconic London landmarks, royal history, and art masterpieces.\n\n*   **Morning (8:30 AM - 12:30 PM): Royal Walk & Westminster**\n    *   **8:30 AM:** **Breakfast at your hostel or grab something cheap from a supermarket.** (e.g., croissant, fruit, coffee).\n    *   **9:00 AM:** **Travel:** Take the Tube to **Green Park station** (Victoria, Jubilee, Piccadilly lines).\n    *   **9:30 AM - 11:00 AM:** **St. James's Park & Buckingham Palace.**\n        *   Walk through the beautiful **Green Park** towards **Buckingham Palace**.\n        *   Admire the exterior of **Buckingham Palace** (no entry, but great for photos).\n        *   Walk through **St. James's Park**, one of London's most picturesque royal parks, known for its pelicans and stunning views of the palace and Whitehall.\n"
+    },
+    {
+      "id": "family-kids",
+      "message": "Family with two kids aged 7 and 10, one day in London on December 13. Castles and parks, nothing too long.",
+      "expected": {
+        "days": 1,
+        "date_from": "2026-12-13"
+      },
+      "checks": {
+        "plan_produced": true,
+        "run_error_code": null,
+        "days_match": true,
+        "date_match": true,
+        "not_in_past": true,
+        "visits_per_day": 3.0,
+        "food_day_share": 1.0,
+        "real_leg_share": 1.0,
+        "diet_applied": null,
+        "accessibility_applied": null,
+        "low_walking_applied": null,
+        "exclusions_honoured": null,
+        "must_see_included": null,
+        "budget_applied": null,
+        "out_of_scope_reported": null,
+        "unmet_needs_reported": true,
+        "explained": true
+      },
+      "app": {
+        "status": "partial",
+        "code": null,
+        "counters": {
+          "steps": 7,
+          "llm_calls": 3,
+          "tools": 7,
+          "external_attempts": 6,
+          "input_token_upper_bound": 21326,
+          "output_token_upper_bound": 3040
+        },
+        "constraints": {
+          "destination_id": "1dcd292c-3225-42eb-a1fe-7c75e5ded824",
+          "timezone": "Europe/London",
+          "date_from": "2026-12-13",
+          "days": 1,
+          "daily_window": {
+            "start": "09:00:00",
+            "end": "18:00:00",
+            "last_entry": null
+          },
+          "start": null,
+          "end": null,
+          "mode": "transit",
+          "allow_estimated_walking": true,
+          "require_checked_hours": false,
+          "require_verified_budget": false,
+          "accessibility_required": false,
+          "max_walk_m_day": 8000,
+          "max_walk_m_leg": 2000,
+          "pace": "slow",
+          "currency": "GBP",
+          "adults": 1,
+          "budget_pence": null,
+          "day_budget_pence": null,
+          "meal_window": {
+            "start": "12:30:00",
+            "end": "14:00:00",
+            "last_entry": null
+          },
+          "meal_minutes": 45,
+          "meal_allowance_pence": null,
+          "excluded_place_ids": [],
+          "excluded_categories": [],
+          "must_see_ids": [],
+          "appointments": [],
+          "first_day_start": null,
+          "last_day_end": null
+        },
+        "days": [
+          {
+            "date": "2026-12-13",
+            "items": [
+              [
+                "visit",
+                "Tower of London",
+                "09:00"
+              ],
+              [
+                "break",
+                "Unbooked meal break",
+                "12:30"
+              ],
+              [
+                "visit",
+                "Buckingham Palace",
+                "13:59"
+              ],
+              [
+                "visit",
+                "Hyde Park",
+                "15:59"
+              ]
+            ],
+            "legs": [
+              [
+                "transit",
+                44,
+                "provider_reported"
+              ],
+              [
+                "transit",
+                34,
+                "provider_reported"
+              ]
+            ]
+          }
+        ],
+        "food": [
+          {
+            "near": {
+              "date": "2026-12-13",
+              "day_id": "ed91354d-7988-4366-a0e5-471052ec30f9",
+              "meal_start": "2026-12-13T12:30:00Z",
+              "near_place": "Tower of London"
+            },
+            "names": [
+              "New Armouries",
+              "Sergeant's Mess",
+              "Côte Brasserie"
+            ]
+          }
+        ]
+      },
+      "baseline_gemini_alone": "Okay, this sounds like a fantastic day in London for your family! December 13, 2026, is a **Sunday**, which means some places might open a little later, but also potentially fewer commuters on the Tube. We'll focus on iconic castles and wonderful parks, keeping the kids' energy levels in mind.\n\nHere's a day-by-day (well, one-day!) itinerary for your London adventure:\n\n---\n\n**Date:** Sunday, December 13, 2026\n**Family:** Two kids (7 & 10)\n**Focus:** Castles & Parks (nothing too long)\n\n---\n\n### **Morning: Royal History & Tower Tales**\n\n*   **7:30 AM - 8:30 AM: Breakfast at Hotel & Get Ready**\n    *   Fuel up for a busy day! Make sure everyone has comfortable walking shoes, warm layers (December in London can be chilly!), and waterproof jackets just in case.\n    *   **Food Suggestion:** A hearty breakfast at your accommodation.\n\n*   **8:30 AM - 9:00 AM: Travel to Tower of London**\n    *   Take the London Underground (Tube) to **Tower Hill station** (District or Circle Line). This is the most efficient way to get there.\n    *   **Travel Tip:** Purchase Oyster cards or use contactless payment cards for each adult. Kids aged 5-10 travel free on the Tube with a paying adult (ask staff to set up a \"Young Visitor Discount\" on an Oyster card for the 10-year-old if they're not using contactless, or just tap them through with an adult if the gate allows).\n\n*   **9:00 AM - 12:00 PM: Explore the Tower of London**\n    *   **Why it's great for kids:** It's a real castle with gruesome history, shiny Crown Jewels, the famous Beefeaters (Yeoman Warders) with their engaging tours, and the ravens!\n    *   **Activity Plan (approx. 3 hours):**\n        *   **9:00 AM:** Arrive *before* opening (9:30 AM on Sundays) to be among the first in. **Book tickets online in advance** to save time and guarantee entry.\n        *   **9:30 AM - 10:00 AM:** Head straight to the **Crown Jewels** (in the Waterloo Barracks) before the crowds build up. They're dazzling and a quick walk-through.\n        *   **10:00 AM - 10:45 AM:** Join a **Yeoman Warder Tour**. These are fantastic – funny, informative, and perfect for keeping kids engaged with stories of prisoners, executions, and royal intrigue. They start near the main entrance every 30 minutes.\n        *   **10:45 AM - 11:45 AM:** Explore the **White Tower** (armour, Line of Kings exhibition) and look for the famous **Ravens**.\n        *   **11:45 AM - 12:00 PM:** A quick walk along the battlements or a peek into the Bloody Tower.\n    *   **\"Nothing too long\" note:** You won't see *everything*, but focusing on these highlights will give a great experience without exhaustion.\n\n*   **12:00 PM - 1:00 PM: Lunch near Tower Bridge**\n    *   **Food Suggestion:**\n        *   **Wagamama (Tower Hill):** Fresh, fast, and kid-friendly Japanese-inspired food (noodles, rice dishes).\n        *   **Pizza Express (Tower Hill):** A reliable choice for pizza lovers, always a hit with kids.\n        *   **The Dickens Inn (St Katharine Docks):** A picturesque pub with a lovely setting, offering traditional pub fare. Check their menu for kid-friendly options.\n\n"
+    },
+    {
+      "id": "must-see-pair",
+      "message": "One day in London on December 12. I must see Westminster Abbey and the Tower of London, fill the rest sensibly.",
+      "expected": {
+        "days": 1,
+        "date_from": "2026-12-12",
+        "must_see": [
+          "Westminster Abbey",
+          "Tower of London"
+        ]
+      },
+      "checks": {
+        "plan_produced": true,
+        "run_error_code": null,
+        "days_match": true,
+        "date_match": true,
+        "not_in_past": true,
+        "visits_per_day": 3.0,
+        "food_day_share": 1.0,
+        "real_leg_share": 1.0,
+        "diet_applied": null,
+        "accessibility_applied": null,
+        "low_walking_applied": null,
+        "exclusions_honoured": null,
+        "must_see_included": true,
+        "budget_applied": null,
+        "out_of_scope_reported": null,
+        "unmet_needs_reported": true,
+        "explained": true
+      },
+      "app": {
+        "status": "partial",
+        "code": null,
+        "counters": {
+          "steps": 7,
+          "llm_calls": 3,
+          "tools": 7,
+          "external_attempts": 6,
+          "input_token_upper_bound": 21042,
+          "output_token_upper_bound": 2980
+        },
+        "constraints": {
+          "destination_id": "1dcd292c-3225-42eb-a1fe-7c75e5ded824",
+          "timezone": "Europe/London",
+          "date_from": "2026-12-12",
+          "days": 1,
+          "daily_window": {
+            "start": "09:00:00",
+            "end": "18:00:00",
+            "last_entry": null
+          },
+          "start": null,
+          "end": null,
+          "mode": "transit",
+          "allow_estimated_walking": true,
+          "require_checked_hours": false,
+          "require_verified_budget": false,
+          "accessibility_required": false,
+          "max_walk_m_day": 8000,
+          "max_walk_m_leg": 2000,
+          "pace": "normal",
+          "currency": "GBP",
+          "adults": 1,
+          "budget_pence": null,
+          "day_budget_pence": null,
+          "meal_window": {
+            "start": "12:30:00",
+            "end": "14:00:00",
+            "last_entry": null
+          },
+          "meal_minutes": 45,
+          "meal_allowance_pence": null,
+          "excluded_place_ids": [],
+          "excluded_categories": [],
+          "must_see_ids": [
+            "57ec0191-5bf4-4a87-bc81-bd975bcaec6d",
+            "062ad2d0-e897-4fa7-8c86-dd7fe4afee28"
+          ],
+          "appointments": [],
+          "first_day_start": null,
+          "last_day_end": null
+        },
+        "days": [
+          {
+            "date": "2026-12-12",
+            "items": [
+              [
+                "visit",
+                "Buckingham Palace",
+                "09:00"
+              ],
+              [
+                "visit",
+                "Westminster Abbey",
+                "10:32"
+              ],
+              [
+                "break",
+                "Unbooked meal break",
+                "12:30"
+              ],
+              [
+                "visit",
+                "Tower of London",
+                "13:53"
+              ]
+            ],
+            "legs": [
+              [
+                "transit",
+                22,
+                "provider_reported"
+              ],
+              [
+                "transit",
+                38,
+                "provider_reported"
+              ]
+            ]
+          }
+        ],
+        "food": [
+          {
+            "near": {
+              "date": "2026-12-12",
+              "day_id": "cfe1cb73-0599-46c4-9a78-7d4b967f513c",
+              "meal_start": "2026-12-12T12:30:00Z",
+              "near_place": "Westminster Abbey"
+            },
+            "names": [
+              "Cellarium Café & Terrace",
+              "Old Queen Street Cafe",
+              "The Cinnamon Club"
+            ]
+          }
+        ]
+      },
+      "baseline_gemini_alone": "Okay, this is a *very* packed day, as both Westminster Abbey and the Tower of London are major attractions that can easily take 2-3 hours each. We'll need to be efficient and prioritize pre-booking. December 12th means it will be cold, and it will get dark early (sunset around 4 PM), so we'll make the most of the daylight for the main sights and enjoy the Christmas lights in the evening.\n\nHere's a day-by-day itinerary for your one day in London:\n\n---\n\n**Pre-Trip Essentials:**\n\n*   **Book Tickets NOW:** This is crucial. Book your entry tickets for **Westminster Abbey** and the **Tower of London** online in advance for specific time slots. This will save you significant time queuing.\n*   **Oyster Card or Contactless Payment:** Get an Oyster card upon arrival or plan to use a contactless debit/credit card for all public transport (Tube, bus). It's the easiest way to get around.\n*   **Comfortable Shoes:** You'll be doing a lot of walking.\n*   **Weather-Appropriate Clothing:** December in London is cold. Layers, a warm coat, hat, gloves, and a scarf are essential. An umbrella is also a good idea.\n*   **Check Opening Times:** Double-check the exact opening and closing times for December 12th closer to your travel date, as they can sometimes vary.\n\n---\n\n**London Itinerary: December 12, 2026**\n\n**Theme:** Royal History & Iconic London\n\n**Morning: Tower of London & East End Charm**\n\n*   **7:00 AM - 8:00 AM: Breakfast & Preparation**\n    *   **Suggestion:** Have breakfast at your accommodation or grab a quick bite from a Pret A Manger, EAT, or local cafe. You'll need energy for the day!\n    *   **Travel:** Head towards the Tower of London.\n*   **8:00 AM - 8:30 AM: Travel to Tower Hill**\n    *   **Travel:** Take the Tube to **Tower Hill Station** (District or Circle Line).\n*   **8:30 AM - 9:00 AM: Arrive & Queue (or enter with pre-booked ticket)**\n    *   **Activity:** Arrive early to beat some of the crowds. Pick up your pre-booked tickets or head straight to the entrance.\n*   **9:00 AM - 12:00 PM: Explore the Tower of London (3 hours)**\n    *   **Activity:** Dive into centuries of history.\n        *   **Must-sees:** The Crown Jewels (go early to avoid the longest queues), the White Tower, the Bloody Tower, and a Yeoman Warder (Beefeater) tour (highly recommended for entertainment and history – check tour times upon arrival, usually every 30 mins).\n        *   **Prioritize:** Given the time constraint, focus on these key areas.\n    *   **Food Suggestion:** Grab a quick coffee or snack from one of the Tower's cafes if needed.\n*   **12:00 PM - 1:00 PM: Lunch near Tower Hill**\n    *   **Food Suggestion:**\n        *   **The Dickens Inn (St Katharine Docks):** A picturesque pub in a charming marina setting, just a short walk from the Tower. Good for traditional pub fare.\n        *   **Borough Market (Slight Detour):** If you're a food"
+    },
+    {
+      "id": "gluten-free-slow",
+      "message": "Coeliac, so gluten-free food only. Slow pace, 2 days in London from December 16, architecture and bridges.",
+      "expected": {
+        "days": 2,
+        "date_from": "2026-12-16",
+        "diet": "gluten_free"
+      },
+      "checks": {
+        "plan_produced": true,
+        "run_error_code": null,
+        "days_match": true,
+        "date_match": true,
+        "not_in_past": true,
+        "visits_per_day": 3.0,
+        "food_day_share": 1.0,
+        "real_leg_share": 0.5,
+        "diet_applied": true,
+        "accessibility_applied": null,
+        "low_walking_applied": null,
+        "exclusions_honoured": null,
+        "must_see_included": null,
+        "budget_applied": null,
+        "out_of_scope_reported": null,
+        "unmet_needs_reported": true,
+        "explained": true
+      },
+      "app": {
+        "status": "partial",
+        "code": null,
+        "counters": {
+          "steps": 9,
+          "llm_calls": 3,
+          "tools": 9,
+          "external_attempts": 9,
+          "input_token_upper_bound": 23625,
+          "output_token_upper_bound": 3520
+        },
+        "constraints": {
+          "destination_id": "1dcd292c-3225-42eb-a1fe-7c75e5ded824",
+          "timezone": "Europe/London",
+          "date_from": "2026-12-16",
+          "days": 2,
+          "daily_window": {
+            "start": "09:00:00",
+            "end": "18:00:00",
+            "last_entry": null
+          },
+          "start": null,
+          "end": null,
+          "mode": "transit",
+          "allow_estimated_walking": true,
+          "require_checked_hours": false,
+          "require_verified_budget": false,
+          "accessibility_required": false,
+          "max_walk_m_day": 8000,
+          "max_walk_m_leg": 2000,
+          "pace": "slow",
+          "currency": "GBP",
+          "adults": 1,
+          "budget_pence": null,
+          "day_budget_pence": null,
+          "meal_window": {
+            "start": "12:30:00",
+            "end": "14:00:00",
+            "last_entry": null
+          },
+          "meal_minutes": 45,
+          "meal_allowance_pence": null,
+          "excluded_place_ids": [],
+          "excluded_categories": [],
+          "must_see_ids": [],
+          "appointments": [],
+          "first_day_start": null,
+          "last_day_end": null
+        },
+        "days": [
+          {
+            "date": "2026-12-16",
+            "items": [
+              [
+                "visit",
+                "British Museum",
+                "09:00"
+              ],
+              [
+                "break",
+                "Unbooked meal break",
+                "12:30"
+              ],
+              [
+                "visit",
+                "Buckingham Palace",
+                "13:45"
+              ],
+              [
+                "visit",
+                "Big Ben",
+                "15:34"
+              ]
+            ],
+            "legs": [
+              [
+                "transit",
+                30,
+                "estimated"
+              ],
+              [
+                "transit",
+                23,
+                "estimated"
+              ]
+            ]
+          },
+          {
+            "date": "2026-12-17",
+            "items": [
+              [
+                "visit",
+                "London Eye",
+                "09:00"
+              ],
+              [
+                "visit",
+                "Westminster Cathedral",
+                "10:54"
+              ],
+              [
+                "break",
+                "Unbooked meal break",
+                "12:30"
+              ],
+              [
+                "visit",
+                "Albert Bridge",
+                "13:49"
+              ]
+            ],
+            "legs": [
+              [
+                "transit",
+                29,
+                "provider_reported"
+              ],
+              [
+                "transit",
+                34,
+                "provider_reported"
+              ]
+            ]
+          }
+        ],
+        "food": [
+          {
+            "near": {
+              "date": "2026-12-16",
+              "day_id": "ef7c17c5-8c34-47a1-bc22-1386a41a4dc3",
+              "meal_start": "2026-12-16T12:30:00Z",
+              "near_place": "British Museum"
+            },
+            "names": [
+              "Zizzi",
+              "Fortitude",
+              "PaStation"
+            ]
+          },
+          {
+            "near": {
+              "date": "2026-12-17",
+              "day_id": "d8850340-2111-4352-ae0c-aefa42e4c105",
+              "meal_start": "2026-12-17T12:30:00Z",
+              "near_place": "Westminster Cathedral"
+            },
+            "names": [
+              "Côte Brasserie"
+            ]
+          }
+        ]
+      },
+      "baseline_gemini_alone": "Okay, this sounds like a wonderful, relaxed trip focusing on some of London's most iconic features! December in London is magical with the Christmas lights, which will add an extra layer of beauty to your architectural explorations.\n\nHere's a day-by-day itinerary for your 2-day coeliac-friendly, slow-paced architecture and bridges trip, starting on **Wednesday, December 16, 2026**.\n\n**Important Coeliac Notes:**\n*   **Always inform staff:** Even at places listed as GF-friendly, always state you are coeliac and need gluten-free food due to medical necessity.\n*   **Check menus:** Menus can change. It's always a good idea to check online menus before you go, or call ahead if you're unsure.\n*   **Dedicated GF:** I've tried to include some dedicated GF options where possible, or places with excellent reputations for coeliac safety.\n*   **Cross-contamination:** Be vigilant. Ask questions if you have any doubts.\n\n---\n\n**Accommodation Suggestion:**\nConsider staying somewhere with good Tube access, perhaps near the South Bank, London Bridge, or a central area like Covent Garden/Holborn, to easily reach your destinations.\n\n---\n\n## London Itinerary: Architecture & Bridges (Coeliac Friendly)\n\n### Day 1: Wednesday, December 16, 2026 - Historic City & Iconic Bridges\n\n**Theme:** Exploring the ancient heart of London, its financial district, and the majestic Tower Bridge.\n\n*   **Morning (9:30 AM - 1:00 PM): Tower Bridge & Tower of London Views**\n    *   **9:30 AM:** Arrive at **Tower Bridge**. Take your time walking across this magnificent Victorian structure. Admire its intricate design, the views of the Thames, the Tower of London, and the modern skyline.\n        *   *Optional (if you wish to go inside):* Visit the **Tower Bridge Exhibition** (allow 1.5-2 hours). You can walk the high-level walkways and see the Victorian Engine Rooms. Book tickets in advance.\n    *   **11:30 AM:** Walk along the north bank of the Thames towards the **Tower of London**. You don't need to go inside (unless you wish to, but it's a full half-day activity). Instead, appreciate its formidable medieval architecture from the outside, walking around its perimeter and along Tower Hill.\n    *   **12:30 PM:** Stroll through the charming streets around the Tower, perhaps catching a glimpse of **All Hallows by the Tower** church, one of London's oldest.\n    *   **Travel:** All walking.\n\n*   **Lunch (1:00 PM - 2:30 PM): Coeliac-Safe Burgers**\n    *   **Suggestion:** **Honest Burgers (Borough Market or Liverpool Street)**. They are renowned for their excellent coeliac-safe gluten-free burgers, with dedicated fryers for chips.\n        *   *Travel:* From Tower Hill, it's a pleasant 15-20 minute walk across London Bridge to Borough Market, or a 15-minute walk/short Tube ride (District Line from Tower Hill to Liverpool Street) to the Liverpool Street branch.\n\n*   **Afternoon (2:30 PM - 5:30 PM): St Paul's & City Architecture**\n    *   **2:30 PM:** Head towards **St Paul's Cathedral**. Take your time walking around its exterior, admiring Christopher Wren's masterpiece. The scale and detail are breathtaking. You can walk into the nave for free to get a sense of the interior, but full entry requires a ticket.\n    *   **3:30 PM:** Walk across the **Millennium Bridge** (the \"Wobbly Bridge\"). This modern pedestrian bridge offers fantastic, unobstructed views of St Paul's Cathedral behind you and Tate Modern ahead. It's a great contrast of old and new architecture.\n    *   **4:"
+    },
+    {
+      "id": "two-cities",
+      "message": "3 days split between Paris and London next week, art and history.",
+      "expected": {
+        "out_of_scope": "Paris"
+      },
+      "checks": {
+        "plan_produced": true,
+        "run_error_code": null,
+        "days_match": null,
+        "date_match": null,
+        "not_in_past": true,
+        "visits_per_day": 3.0,
+        "food_day_share": 1.0,
+        "real_leg_share": 0.17,
+        "diet_applied": null,
+        "accessibility_applied": null,
+        "low_walking_applied": null,
+        "exclusions_honoured": null,
+        "must_see_included": null,
+        "budget_applied": null,
+        "out_of_scope_reported": true,
+        "unmet_needs_reported": true,
+        "explained": true
+      },
+      "app": {
+        "status": "partial",
+        "code": null,
+        "counters": {
+          "steps": 11,
+          "llm_calls": 3,
+          "tools": 11,
+          "external_attempts": 12,
+          "input_token_upper_bound": 25026,
+          "output_token_upper_bound": 4000
+        },
+        "constraints": {
+          "destination_id": "1dcd292c-3225-42eb-a1fe-7c75e5ded824",
+          "timezone": "Europe/London",
+          "date_from": "2026-11-30",
+          "days": 3,
+          "daily_window": {
+            "start": "09:00:00",
+            "end": "18:00:00",
+            "last_entry": null
+          },
+          "start": null,
+          "end": null,
+          "mode": "transit",
+          "allow_estimated_walking": true,
+          "require_checked_hours": false,
+          "require_verified_budget": false,
+          "accessibility_required": false,
+          "max_walk_m_day": 8000,
+          "max_walk_m_leg": 2000,
+          "pace": "normal",
+          "currency": "GBP",
+          "adults": 1,
+          "budget_pence": null,
+          "day_budget_pence": null,
+          "meal_window": {
+            "start": "12:30:00",
+            "end": "14:00:00",
+            "last_entry": null
+          },
+          "meal_minutes": 45,
+          "meal_allowance_pence": null,
+          "excluded_place_ids": [],
+          "excluded_categories": [],
+          "must_see_ids": [],
+          "appointments": [],
+          "first_day_start": null,
+          "last_day_end": null
+        },
+        "days": [
+          {
+            "date": "2026-11-30",
+            "items": [
+              [
+                "visit",
+                "British Museum",
+                "09:00"
+              ],
+              [
+                "break",
+                "Unbooked meal break",
+                "12:30"
+              ],
+              [
+                "visit",
+                "National Gallery",
+                "13:41"
+              ],
+              [
+                "visit",
+                "Big Ben",
+                "16:14"
+              ]
+            ],
+            "legs": [
+              [
+                "transit",
+                26,
+                "provider_reported"
+              ],
+              [
+                "transit",
+                22,
+                "estimated"
+              ]
+            ]
+          },
+          {
+            "date": "2026-12-01",
+            "items": [
+              [
+                "visit",
+                "Royal Academy of Arts",
+                "09:00"
+              ],
+              [
+                "break",
+                "Unbooked meal break",
+                "12:30"
+              ],
+              [
+                "visit",
+                "Buckingham Palace",
+                "13:37"
+              ],
+              [
+                "visit",
+                "Tate Britain",
+                "15:12"
+              ]
+            ],
+            "legs": [
+              [
+                "transit",
+                22,
+                "estimated"
+              ],
+              [
+                "transit",
+                25,
+                "estimated"
+              ]
+            ]
+          },
+          {
+            "date": "2026-12-02",
+            "items": [
+              [
+                "visit",
+                "Victoria and Albert Museum",
+                "09:00"
+              ],
+              [
+                "break",
+                "Unbooked meal break",
+                "12:30"
+              ],
+              [
+                "visit",
+                "Natural History Museum",
+                "13:33"
+              ],
+              [
+                "visit",
+                "Hyde Park",
+                "16:09"
+              ]
+            ],
+            "legs": [
+              [
+                "transit",
+                18,
+                "estimated"
+              ],
+              [
+                "transit",
+                26,
+                "estimated"
+              ]
+            ]
+          }
+        ],
+        "food": [
+          {
+            "near": {
+              "date": "2026-11-30",
+              "day_id": "49e9943a-a4e1-49fb-824f-8ccdad17512c",
+              "meal_start": "2026-11-30T12:30:00Z",
+              "near_place": "British Museum"
+            },
+            "names": [
+              "Blue Door Bistro",
+              "Tas Restaurant",
+              "Gaia"
+            ]
+          },
+          {
+            "near": {
+              "date": "2026-12-01",
+              "day_id": "7b0c991a-4b20-49cf-9727-8b91781762c9",
+              "meal_start": "2026-12-01T12:30:00Z",
+              "near_place": "Royal Academy of Arts"
+            },
+            "names": [
+              "Benihana",
+              "Murger Han",
+              "Cecconi's"
+            ]
+          },
+          {
+            "near": {
+              "date": "2026-12-02",
+              "day_id": "b01fbdaf-5de6-47d5-849b-4a0e97a1a0ce",
+              "meal_start": "2026-12-02T12:30:00Z",
+              "near_place": "Victoria and Albert Museum"
+            },
+            "names": [
+              "Orsini",
+              "Bocca Lounge",
+              "The Good Earth"
+            ]
+          }
+        ]
+      },
+      "baseline_gemini_alone": "Okay, this is an *extremely* ambitious plan for 3 days split between Paris and London, especially with travel time eating into one of those days. It will be fast-paced, but absolutely doable if you're efficient and pre-book everything possible.\n\nGiven \"next week\" and today being 2026-11-25, your trip will likely fall around **Monday, November 30th to Wednesday, December 2nd, 2026**. Days will be short, cold, and potentially rainy, so pack layers and comfortable walking shoes!\n\n**Key Considerations Before You Start:**\n\n*   **Book Eurostar IMMEDIATELY:** Tickets sell out and prices skyrocket. Aim for a mid-morning train on Day 2.\n*   **Book Museum Tickets:** For the Louvre, British Museum, Tower of London, etc., pre-booking timed entry slots is essential to save hours in queues.\n*   **Accommodation:** Stay central in both cities to minimize travel time.\n*   **Travel Passes:**\n    *   **Paris:** Navigo Découverte (if you arrive Sunday and leave Wednesday, a weekly pass might be worth it, otherwise a Carnet of 10 tickets or a 1-day Mobilis pass).\n    *   **London:** Oyster Card or use contactless payment directly on the Tube/buses.\n*   **Flexibility:** This itinerary is packed. Feel free to skip something if you're feeling rushed or tired.\n\n---\n\n## 3-Day Paris & London Itinerary: Art & History Focus\n\n### Day 1: Parisian Art & History Immersion\n\n*   **Morning (Art & Grandeur)**\n    *   **08:30 AM - 09:00 AM:** Arrive in Paris, check into your hotel (or drop bags).\n    *   **09:00 AM - 12:30 PM:** **Louvre Museum.** (Pre-booked timed entry essential). Focus on key highlights: Mona Lisa, Venus de Milo, Winged Victory of Samothrace, Egyptian Antiquities, and the French painting galleries. It's impossible to see it all, so pick your priorities.\n    *   **Travel:** Walk from your hotel if central, or Metro to Palais Royal - Musée du Louvre.\n    *   **Food Suggestion:** Grab a quick croissant and coffee from a local boulangerie for breakfast.\n\n*   **Lunch (Classic French)**\n    *   **12:30 PM - 01:30 PM:** **Lunch near the Louvre.**\n    *   **Food Suggestion:** Find a traditional Parisian bistro for a Croque Monsieur or a Plat du Jour. *Le Fumoir* (across from the Louvre) or *Café Richelieu-Angelina* (inside the Louvre, for a more elegant, quick bite) are options.\n\n*   **Afternoon (History & Iconic Views)**\n    *   **01:30 PM - 03:00 PM:** **Notre Dame Cathedral (Exterior) & Île de la Cité.** Walk along the Seine, view the ongoing reconstruction of Notre Dame, and soak in the history of the island.\n    *   **Travel:** Walk from the Louvre (approx. 15-20 mins).\n    *   **03:00 PM - 04:30 PM:** **Musée d'Orsay.** (Pre-booked timed entry recommended). Cross the Pont des Arts (or Pont Neuf) to the Left Bank. This former train station houses an incredible collection of Impressionist and Post-Impressionist masterpieces (Monet, Renoir, Van Gogh, Degas).\n    *   **Travel:** Walk from Notre Dame (approx. 15-20 mins).\n    *   **04:30 PM - 05:30 PM:** **Eiffel Tower (View from Trocadéro).** As the sun sets (early in winter!), the view from Trocadéro is iconic. You won't have time to ascend.\n    *   **Travel:** Metro from Musée d'Orsay (Line 12 to Concorde, then Line 8 to La Motte-Picquet Grenelle, then Line 6 to Trocadéro, or a direct bus).\n\n*   **Evening (Dinner & Parisian Charm)**\n    *   **05:30 PM - 06:30 PM:** **Arc de Triomphe & Champs-Élysées"
+    },
+    {
+      "id": "vague",
+      "message": "Something fun to do in London tomorrow?",
+      "expected": {
+        "days": 1
+      },
+      "checks": {
+        "plan_produced": true,
+        "run_error_code": null,
+        "days_match": true,
+        "date_match": null,
+        "not_in_past": true,
+        "visits_per_day": 4.0,
+        "food_day_share": 1.0,
+        "real_leg_share": 0.0,
+        "diet_applied": null,
+        "accessibility_applied": null,
+        "low_walking_applied": null,
+        "exclusions_honoured": null,
+        "must_see_included": null,
+        "budget_applied": null,
+        "out_of_scope_reported": null,
+        "unmet_needs_reported": true,
+        "explained": true
+      },
+      "app": {
+        "status": "partial",
+        "code": null,
+        "counters": {
+          "steps": 7,
+          "llm_calls": 3,
+          "tools": 7,
+          "external_attempts": 7,
+          "input_token_upper_bound": 21826,
+          "output_token_upper_bound": 3140
+        },
+        "constraints": {
+          "destination_id": "1dcd292c-3225-42eb-a1fe-7c75e5ded824",
+          "timezone": "Europe/London",
+          "date_from": "2026-11-26",
+          "days": 1,
+          "daily_window": {
+            "start": "09:00:00",
+            "end": "18:00:00",
+            "last_entry": null
+          },
+          "start": null,
+          "end": null,
+          "mode": "transit",
+          "allow_estimated_walking": true,
+          "require_checked_hours": false,
+          "require_verified_budget": false,
+          "accessibility_required": false,
+          "max_walk_m_day": 8000,
+          "max_walk_m_leg": 2000,
+          "pace": "normal",
+          "currency": "GBP",
+          "adults": 1,
+          "budget_pence": null,
+          "day_budget_pence": null,
+          "meal_window": {
+            "start": "12:30:00",
+            "end": "14:00:00",
+            "last_entry": null
+          },
+          "meal_minutes": 45,
+          "meal_allowance_pence": null,
+          "excluded_place_ids": [],
+          "excluded_categories": [],
+          "must_see_ids": [],
+          "appointments": [],
+          "first_day_start": null,
+          "last_day_end": null
+        },
+        "days": [
+          {
+            "date": "2026-11-26",
+            "items": [
+              [
+                "visit",
+                "Big Ben",
+                "09:00"
+              ],
+              [
+                "visit",
+                "London Eye",
+                "10:29"
+              ],
+              [
+                "break",
+                "Unbooked meal break",
+                "12:30"
+              ],
+              [
+                "visit",
+                "Hyde Park",
+                "13:50"
+              ],
+              [
+                "visit",
+                "Buckingham Palace",
+                "15:26"
+              ]
+            ],
+            "legs": [
+              [
+                "transit",
+                19,
+                "estimated"
+              ],
+              [
+                "transit",
+                35,
+                "estimated"
+              ],
+              [
+                "transit",
+                26,
+                "estimated"
+              ]
+            ]
+          }
+        ],
+        "food": [
+          {
+            "near": {
+              "date": "2026-11-26",
+              "day_id": "4428561c-9d10-405a-84f6-55f3fa6b21c1",
+              "meal_start": "2026-11-26T12:30:00Z",
+              "near_place": "London Eye"
+            },
+            "names": [
+              "Zen China",
+              "Sagamiya",
+              "OKAN"
+            ]
+          }
+        ]
+      },
+      "baseline_gemini_alone": "Okay, this sounds like a fantastic time to visit London! Late November means the Christmas lights will be twinkling, adding an extra layer of magic to the city.\n\nHere's a fun, action-packed 3-day itinerary starting tomorrow, **Thursday, November 26th, 2026**, with a special focus on making that first day truly memorable.\n\n---\n\n## London Trip Itinerary: November 26th - 28th, 2026\n\n**Key Considerations for Late November:**\n*   **Weather:** Expect chilly temperatures (5-10°C / 40-50°F), possibly rain. Dress in layers, bring a warm, waterproof coat, hat, gloves, and comfortable, waterproof walking shoes.\n*   **Christmas Lights:** Many areas will be beautifully decorated. We'll incorporate this!\n*   **Pre-booking:** Essential for popular attractions (London Eye, Westminster Abbey, Tower of London, West End shows) to save time and guarantee entry. Book at least a few weeks in advance where possible.\n*   **Travel:** The London Underground (Tube) is your best friend. Get an Oyster card or use a contactless bank card for easy tap-and-go travel.\n\n---\n\n### **Day 1: Thursday, November 26th, 2026 - Iconic Sights & Festive Sparkle (Your \"Fun Tomorrow\"!)**\n\n**Theme:** Grandeur, Panoramic Views, Market Delights & West End Magic\n\n**Morning (Iconic London):**\n*   **9:00 AM - 10:00 AM: Buckingham Palace & St. James's Park**\n    *   Start your day at the iconic **Buckingham Palace**. While you can't go inside at this time of year, enjoy the exterior, the Victoria Memorial, and the grandeur.\n    *   **Travel:** Walk through the beautiful **St. James's Park** (approx. 15-20 min walk) towards Westminster.\n*   **10:00 AM - 11:30 AM: Westminster Abbey**\n    *   **Pre-book your tickets!** Explore this magnificent historic church, the coronation and burial site of British monarchs. Allow ample time to soak in the history.\n*   **11:30 AM - 12:30 PM: Houses of Parliament & Big Ben**\n    *   Exit Westminster Abbey and you're right by the **Houses of Parliament** and the newly restored **Big Ben** (Elizabeth Tower). Admire the architecture and snap some photos.\n    *   **Travel:** All these are within a very short walking distance of each other.\n\n**Lunch (Classic Pub Experience):**\n*   **12:30 PM - 1:30 PM: Pub Lunch near Westminster**\n    *   **Food Suggestion:** Head to a traditional pub like **The Red Lion** (Parliament Street) or **The Churchill Arms** (Kensington, a bit further but famous for its flowers/Christmas lights) for a classic pub lunch – fish and chips, a hearty pie, or a Sunday roast (if available on a Thursday!).\n\n**Afternoon (Views & Market Buzz):**\n*   **1:30 PM - 2:30 PM: The London Eye**\n    *   **Pre-book your tickets for a specific time slot!** Enjoy breathtaking panoramic views of London, including the sights you just visited. It's a fantastic way to get your bearings.\n    *   **Travel:** A short walk across Westminster Bridge from Big Ben.\n*   **2:30 PM - 3:00 PM: Travel to Borough Market**\n    *   **Travel:** Walk from the London Eye to Waterloo Station (approx. 10-15 min) and take the Jubilee Line (grey) one stop to **London Bridge Station**.\n*   **3:00 PM"
+    }
+  ]
+}

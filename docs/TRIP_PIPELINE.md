@@ -1,0 +1,51 @@
+# Trip pipeline: understand → retrieve → select → verify → narrate
+
+Implemented 25 November 2026 (plan: [PLAN_TRIP_PIPELINE.md](PLAN_TRIP_PIPELINE.md); baseline: [evaluation/trip-eval-baseline](evaluation/trip-eval-baseline/README.md)).
+
+## Why
+
+The first measured version let Gemini drive a tool-choosing loop. Real runs showed the loop dropping needs the tool schema could not express (diet, wheelchair, budget), failing on must-see names, timing out, regenerating plans until a limit, and never explaining its choices. The model now has three bounded jobs; everything that decides what is real or feasible is code.
+
+## Flow (live, Gemini, `task=auto`)
+
+| Step | Who | What | Code |
+| --- | --- | --- | --- |
+| ① Understand | Gemini, strict `responseJsonSchema` | `TripRequest`: intent, dates, days, arrival/departure hints, interests, must-see names, avoided categories, accessibility, walking, pace, diet, budget, children, free-text `other_needs` | `trip_pipeline.TripPipeline.understand`, `trip_contracts.TripRequest` |
+| ② Retrieve | code | Must-see names resolved by search; each interest searched; one search per allowed catalogue category; popularity (Wikidata sitelinks) and attributed photos joined; ≤30 eligible candidates | `retrieve` |
+| ③ Select | Gemini, strict schema | Picks numbered candidates with a reason tied to the user's words; unknown numbers are discarded, must-sees are always kept | `select` |
+| ④ Verify & schedule | code | Planner constraints from the request (transit + walking caps for limited mobility, `accessibility_required`, pace, exclusions, must-sees, consent), then real legs (TfL with step-free preference / ORS), regeneration, restaurants near meal breaks filtered by Geoapify diet and wheelchair conditions | `constraints`, `refinement.py`, `AgentService.refine` |
+| ⑤ Narrate | Gemini, strict schema | Overview, per-stop "why" and photo tip citing numbered excerpts, a note per need | `narrate` |
+
+Intent `question` falls back to the existing tool loop after ①; `out_of_scope` ends after ① with the reason. Each step is stored as an ordinary run receipt (`understand_trip`, `select_trip`, `narrate_trip`), so ownership, replay, SSE, budgets and the 12-step/20-request/4-model-call limits are unchanged. A plan request uses three model calls.
+
+## What the server, not the model, decides
+
+- **Needs coverage.** Statuses are computed by code: `applied`, `partly`, `not_applied` or `not_verifiable` (e.g. halal food is `partly`: OSM tags can be missing; "avoid crowds" is `not_verifiable`; Paris is `not_applied`). The model may only add a note.
+- **Narration checks.** Stops not in the plan are dropped; cited excerpt numbers must belong to that stop; a photo tip without a valid citation is removed. Opening hours, prices, accessibility and crowd levels are never asserted.
+- **Food filters.** Geoapify `conditions` combine with AND (verified live: vegetarian 67, halal 4, both 3 within 1.5 km of Covent Garden). Filtered searches use a 1.5 km radius; each suggestion lists the tags Geoapify reported.
+
+## Catalogue changes
+
+Discovery now ranks each category by Wikidata sitelink count. Ranking inside WDQS timed out for deep classes on the public endpoint, so up to four 150-item ordinal pages per category are read with their sitelink counts and ranked locally; a failed later page keeps earlier pages, and 502/504 are retried. New categories: bridge, palace, square, market (Q132510; Q37654 is the economics concept), tower, garden, tourist attraction. Places store `popularity` and an `image` (Commons thumbnail, creator, licence, links) only when attribution is complete. Migration `0007_catalogue`. Commons images are loaded by the browser from `upload.wikimedia.org` (CSP and privacy page updated).
+
+## Results
+
+12/12 persona requests produce a plan with every stated need listed and explained (baseline: 9/12, none explained); diet, accessibility, must-see, budget and out-of-scope needs are now handled. Details and regressions: [evaluation/trip-eval-pipeline](evaluation/trip-eval-pipeline/README.md).
+
+## Fixes found while measuring
+
+- Public transport is the default mode (Buckingham Palace → London Eye exceeded the 2 km walking leg cap); `walking: keen` keeps walking.
+- Arrival/departure narrow the first and last day (`TripConstraints.first_day_start` / `last_day_end`); a day without lunch time gets no forced meal block.
+- One slow TfL or Geoapify request no longer stops the run; only the run deadline does. TfL's request timeout is 12 s.
+- Run receipts are ordered numerically (`tool:10` after `tool:9`); with more than ten receipts the results previously pointed at the wrong receipts.
+- The LangGraph recursion backstop is 30 (receipts, steps and model calls stay capped in the nodes).
+- Diet-filtered food uses Geoapify's broad `catering` class (halal places are mostly cafes/takeaways); halal/kosher search 3 km.
+- Commons thumbnails come from `thumb.wikimedia.org` as well as `upload.wikimedia.org`; rejected images are stored as SQL NULL.
+
+## Known gaps
+
+- No area clustering: stops far apart can share a day.
+- Without the estimated-travel consent each day holds one stop until real legs exist.
+- Step-free access is preferred for TfL legs and filtered for restaurants, but not verified for venues.
+- Admission prices remain unknown; low-budget requests are `partly` covered.
+- Under back-to-back requests TfL timeouts can open the circuit breaker, leaving estimated legs.

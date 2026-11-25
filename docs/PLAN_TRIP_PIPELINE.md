@@ -1,6 +1,6 @@
 # Plan: understand → retrieve → select → verify → narrate
 
-Status: proposed on 25 November 2026, awaiting the owner's go-ahead per phase.
+Status (25 Nov 2026): phases 0–5, 7 and 8 implemented and measured; phase 6 done except area clustering; phase 9 pending (re-run after the TfL timeout change, human rubric, README, demo). See [TRIP_PIPELINE.md](TRIP_PIPELINE.md).
 
 ## Goal
 
