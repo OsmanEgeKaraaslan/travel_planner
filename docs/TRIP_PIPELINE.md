@@ -30,7 +30,7 @@ Discovery now ranks each category by Wikidata sitelink count. Ranking inside WDQ
 
 ## Results
 
-12/12 persona requests produce a plan with every stated need listed and explained (baseline: 9/12, none explained); diet, accessibility, must-see, budget and out-of-scope needs are now handled. Details and regressions: [evaluation/trip-eval-pipeline](evaluation/trip-eval-pipeline/README.md); route quality pass: [evaluation/trip-eval-quality](evaluation/trip-eval-quality/README.md).
+12/12 persona requests produce a plan with every stated need listed and explained (baseline: 9/12, none explained); diet, accessibility, must-see, budget and out-of-scope needs are now handled. Details and regressions: [evaluation/trip-eval-pipeline](evaluation/trip-eval-pipeline/README.md); route quality pass: [evaluation/trip-eval-quality](evaluation/trip-eval-quality/README.md); owner personas: [evaluation/trip-eval-personas](evaluation/trip-eval-personas/README.md).
 
 ## Fixes found while measuring
 
@@ -48,6 +48,8 @@ Discovery now ranks each category by Wikidata sitelink count. Ranking inside WDQ
 - Spare stops are well-known places (sitelinks ≥ 10) within 2 km, never neighbourhoods; well-known eligible places near each day's centre join the spare pool, and interests also add the best-known places whose sources mention them.
 - TfL's 12 requests per run are shared between routed days (five legs a day for one or two days).
 - One-day plans drop non-must picks more than 5 km from the first pick.
+- Places with nothing to visit are withdrawn at ingestion: types all non-site (Roman city, collection, organisation, business, ward) or never built/lost (proposed bridge, abandoned project, former settlement). "Unfinished building" is not one (Westminster Cathedral).
+- The server backs up the model on safety needs (`backstop`): a wheelchair mentioned anywhere sets accessibility, children set `with_children` (live: "our son uses a wheelchair" was missed).
 - Connect timeout 6 s (two runs failed on 3 s connects to Gemini).
 - Gemini's read timeout is 20 s (5 of 36 calls exceeded 8 s in one evaluation run).
 - Commons thumbnails come from `thumb.wikimedia.org` as well as `upload.wikimedia.org`; rejected images are stored as SQL NULL.

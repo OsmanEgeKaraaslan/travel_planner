@@ -302,10 +302,15 @@ def main() -> None:
     parser.add_argument("--baseline", action="store_true")
     parser.add_argument("--only", nargs="*")
     parser.add_argument("--pause", type=float, default=20)
+    # A JSON list of {"id", "message", "expected"} replaces the built-in personas.
+    parser.add_argument("--scenarios", type=Path)
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
+    scenarios = (
+        json.loads(args.scenarios.read_text(encoding="utf-8")) if args.scenarios else SCENARIOS
+    )
     results = []
-    for scenario in SCENARIOS:
+    for scenario in scenarios:
         if args.only and scenario["id"] not in args.only:
             continue
         print("…", scenario["id"], flush=True)
@@ -342,10 +347,30 @@ def main() -> None:
                     {
                         "near": (r.get("data") or {}).get("near"),
                         "names": [s["name"] for s in (r.get("data") or {}).get("suggestions", [])],
+                        "tags": [s.get("tags", []) for s in (r.get("data") or {}).get("suggestions", [])],
                     }
                     for r in (outcome["run"].get("result") or {}).get("results", [])
                     if r.get("tool") == "search_restaurants"
                 ],
+                # The narrated explanation and need statuses, for reading the plan.
+                "story": next(
+                    (
+                        {
+                            "overview": (r.get("data") or {}).get("overview"),
+                            "stops": [
+                                (x.get("name"), x.get("why"), x.get("photo_tip"))
+                                for x in (r.get("data") or {}).get("stops", [])
+                            ],
+                            "needs": [
+                                (n.get("need"), n.get("status"), n.get("note"))
+                                for n in (r.get("data") or {}).get("needs", [])
+                            ],
+                        }
+                        for r in (outcome["run"].get("result") or {}).get("results", [])
+                        if r.get("tool") == "narrate_trip"
+                    ),
+                    None,
+                ),
             },
         }
         if args.baseline:

@@ -143,6 +143,34 @@ def entry(hit: Any) -> dict[str, Any]:
     }
 
 
+WHEELCHAIR = re.compile(r"wheel ?chair|tekerlekli sandalye", re.IGNORECASE)
+CHILDREN = re.compile(
+    r"\b(kids?|children|child|sons?|daughters?|toddlers?|bab(?:y|ies)|çocu\w*)\b",
+    re.IGNORECASE,
+)
+
+
+def backstop(request: TripRequest, texts: list[str]) -> TripRequest:
+    """Server checks on the model's reading of safety-relevant needs.
+
+    Live, "our son uses a wheelchair" came back as accessibility "none" with the whole
+    message copied into other_needs, so step-free legs and wheelchair food filters were
+    skipped. A wheelchair mentioned anywhere always sets accessibility; children
+    mentioned set with_children; an "other need" that repeats a whole message is dropped.
+    """
+    said = " ".join(texts)
+    changes: dict[str, Any] = {}
+    if request.accessibility == "none" and WHEELCHAIR.search(said):
+        changes["accessibility"] = "wheelchair"
+    if not request.with_children and CHILDREN.search(said):
+        changes["with_children"] = True
+    whole = {" ".join(t.split()).casefold() for t in texts if t}
+    kept = [n for n in request.other_needs if n.casefold() not in whole and len(n) <= 100]
+    if kept != request.other_needs:
+        changes["other_needs"] = kept
+    return request.model_copy(update=changes) if changes else request
+
+
 def interest_categories(interests: list[str]) -> list[str]:
     found: list[str] = []
     for interest in interests:
@@ -242,7 +270,7 @@ class TripPipeline:
             request = TripRequest.model_validate(answer)
         except ValidationError as exc:
             raise ProviderFault("INVALID_MODEL_ACTION") from exc
-        return request, usage
+        return backstop(request, [m.get("content", "") for m in messages[-6:]]), usage
 
     # ---- 2. retrieve ----------------------------------------------------------------
     def retrieve(

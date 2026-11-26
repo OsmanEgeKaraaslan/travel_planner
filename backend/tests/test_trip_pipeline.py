@@ -13,7 +13,7 @@ from sqlalchemy import select, text
 from app.agent_contracts import TurnInput
 from app.agent_models import AgentRun, ToolExecution
 from app.trip_contracts import TripRequest
-from app.trip_pipeline import TripPipeline, interest_categories, mention_words
+from app.trip_pipeline import TripPipeline, backstop, interest_categories, mention_words
 
 pytestmark = pytest.mark.integration
 
@@ -90,6 +90,19 @@ def test_named_category_adds_its_best_known_eligible_places(service, db):
     assert found[0]["entity_id"] == star  # popularity order, eligibility kept
     candidates, _ = service.trip.retrieve(request(interests=["museums"]), london)
     assert str(star) in [c["id"] for c in candidates][:18]
+
+
+def test_backstop_keeps_safety_needs_the_model_missed():
+    message = "Muslim family, 2 days. Our son uses a wheelchair, and we only eat halal."
+    missed = request(other_needs=[message], diet=["halal"])
+    fixed = backstop(missed, [message])
+    assert fixed.accessibility == "wheelchair" and fixed.with_children
+    assert fixed.other_needs == []  # the copied message is not a need of its own
+    plain = request(other_needs=["avoid crowds"])
+    assert backstop(plain, ["Two adults, avoid crowds please."]) == plain
+    assert (
+        backstop(request(), ["Sonum tekerlekli sandalye kullanıyor"]).accessibility == "wheelchair"
+    )
 
 
 def test_interest_mentions_are_plain_content_words():

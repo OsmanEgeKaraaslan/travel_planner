@@ -72,6 +72,42 @@ class Gone(ValueError):
 
 
 DESTROYED = "Q19860854"  # "destroyed building or structure"
+# Types meaning there is nothing to visit: never built, abandoned or a lost settlement
+# (live: Garden Bridge, a cancelled footbridge; Biota!, an abandoned aquarium project).
+# "Unfinished building" is not one: Westminster Cathedral carries it for its interior.
+NOT_STANDING = frozenset(
+    {
+        DESTROYED,
+        "Q44665130",  # proposed bridge
+        "Q21514702",  # abandoned project
+        "Q22674925",  # former settlement
+    }
+)
+# Types that describe no single site. A place typed only with these is not a stop
+# (live: Londinium, "Roman city", was planned as a stop). Museums that are also
+# charities or public bodies keep their museum type and stay.
+NOT_A_SITE = frozenset(
+    {
+        "Q2202509",  # Roman city
+        "Q22674925",  # former settlement
+        "Q2668072",  # collection
+        "Q7328910",  # art collection
+        "Q43229",  # organization
+        "Q106668099",  # corporate body
+        "Q163740",  # nonprofit organization
+        "Q708676",  # charitable organization
+        "Q4830453",  # business
+        "Q2085381",  # publishing house
+        "Q109729298",  # art dealer
+        "Q170584",  # project
+        "Q21514702",  # abandoned project
+        "Q955824",  # learned society
+        "Q327333",  # government agency
+        "Q3343298",  # non-departmental public body
+        "Q589282",  # ward or electoral division of the United Kingdom
+        "Q5162904",  # conservation area
+    }
+)
 
 
 def gone(entity: dict[str, Any]) -> bool:
@@ -83,7 +119,8 @@ def gone(entity: dict[str, Any]) -> bool:
     keeps a place unless its type says the structure was destroyed (Baynard's Castle
     is a scheduled monument of buried remains).
     """
-    if DESTROYED in entity_ids(entity, "P31"):
+    types = set(entity_ids(entity, "P31"))
+    if types & NOT_STANDING or (types and types <= NOT_A_SITE):
         return True
     return bool(statement_values(entity, "P576")) and not statement_values(entity, "P1435")
 
@@ -102,7 +139,7 @@ def normalize(
         raise ValueError("Destination lacks an explicit European-continent assertion")
     name = entity.get("labels", {}).get("en", {}).get("value", "")
     if kind == "place" and gone(entity):
-        raise Gone("Place no longer exists (Wikidata P576/destroyed-structure type)")
+        raise Gone("No place to visit (Wikidata P576, or a destroyed/unbuilt/non-site type)")
     coordinates = statement_values(entity, "P625")
     coordinates = [value for value in coordinates if value.get("globe", "").endswith("/Q2")]
     if not coordinates:

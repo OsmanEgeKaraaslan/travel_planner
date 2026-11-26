@@ -1,0 +1,27 @@
+[
+  {
+    "id": "two-young-historians",
+    "message": "Two of us, both 23 and big history nerds. 3 days in London from December 18. We love medieval and Roman history and we're happy to walk a lot.",
+    "expected": {"days": 3, "date_from": "2026-12-18"}
+  },
+  {
+    "id": "vegan-art-lover",
+    "message": "I'm a 33-year-old woman, vegan, and a huge art fan. 2 days in London from December 19.",
+    "expected": {"days": 2, "date_from": "2026-12-19", "diet": "vegan"}
+  },
+  {
+    "id": "halal-family",
+    "message": "We're a Muslim family with two kids visiting London for 2 days from December 20. Food must be halal.",
+    "expected": {"days": 2, "date_from": "2026-12-20", "diet": "halal"}
+  },
+  {
+    "id": "solo-traveller",
+    "message": "Travelling solo, one day in London on December 21. Show me the best of the city.",
+    "expected": {"days": 1, "date_from": "2026-12-21"}
+  },
+  {
+    "id": "halal-family-wheelchair-child",
+    "message": "Muslim family visiting London for 2 days from December 22. Our son uses a wheelchair, and we only eat halal.",
+    "expected": {"days": 2, "date_from": "2026-12-22", "diet": "halal", "accessibility": "wheelchair"}
+  }
+]

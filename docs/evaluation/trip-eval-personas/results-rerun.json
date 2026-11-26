@@ -1,0 +1,606 @@
+{
+  "generated_at": "2026-11-26T2347Z",
+  "results": [
+    {
+      "id": "halal-family",
+      "message": "We're a Muslim family with two kids visiting London for 2 days from December 20. Food must be halal.",
+      "expected": {
+        "days": 2,
+        "date_from": "2026-12-20",
+        "diet": "halal"
+      },
+      "checks": {
+        "plan_produced": true,
+        "run_error_code": null,
+        "days_match": true,
+        "date_match": true,
+        "not_in_past": true,
+        "visits_per_day": 4.0,
+        "max_day_spread_km": 3.1,
+        "food_day_share": 1.0,
+        "real_leg_share": 1.0,
+        "diet_applied": true,
+        "accessibility_applied": null,
+        "low_walking_applied": null,
+        "exclusions_honoured": null,
+        "must_see_included": null,
+        "budget_applied": null,
+        "out_of_scope_reported": null,
+        "unmet_needs_reported": true,
+        "explained": true
+      },
+      "app": {
+        "status": "partial",
+        "code": null,
+        "counters": {
+          "steps": 9,
+          "llm_calls": 3,
+          "tools": 9,
+          "external_attempts": 12,
+          "input_token_upper_bound": 25438,
+          "output_token_upper_bound": 3840
+        },
+        "constraints": {
+          "destination_id": "1dcd292c-3225-42eb-a1fe-7c75e5ded824",
+          "timezone": "Europe/London",
+          "date_from": "2026-12-20",
+          "days": 2,
+          "daily_window": {
+            "start": "09:00:00",
+            "end": "18:00:00",
+            "last_entry": null
+          },
+          "start": null,
+          "end": null,
+          "mode": "transit",
+          "allow_estimated_walking": true,
+          "require_checked_hours": false,
+          "require_verified_budget": false,
+          "accessibility_required": false,
+          "max_walk_m_day": 8000,
+          "max_walk_m_leg": 2000,
+          "pace": "slow",
+          "currency": "GBP",
+          "adults": 1,
+          "budget_pence": null,
+          "day_budget_pence": null,
+          "meal_window": {
+            "start": "12:30:00",
+            "end": "14:00:00",
+            "last_entry": null
+          },
+          "meal_minutes": 45,
+          "meal_allowance_pence": null,
+          "excluded_place_ids": [],
+          "excluded_categories": [],
+          "must_see_ids": [],
+          "appointments": [],
+          "first_day_start": null,
+          "last_day_end": null
+        },
+        "days": [
+          {
+            "date": "2026-12-20",
+            "items": [
+              [
+                "visit",
+                "British Museum",
+                "09:00"
+              ],
+              [
+                "break",
+                "Unbooked meal break",
+                "12:30"
+              ],
+              [
+                "visit",
+                "British Library",
+                "13:44"
+              ],
+              [
+                "visit",
+                "Waterloo Bridge",
+                "15:42"
+              ],
+              [
+                "visit",
+                "Hungerford Bridge and Golden Jubilee Bridges",
+                "16:39"
+              ]
+            ],
+            "legs": [
+              [
+                "transit",
+                29,
+                "provider_reported"
+              ],
+              [
+                "transit",
+                33,
+                "provider_reported"
+              ],
+              [
+                "transit",
+                21,
+                "provider_reported"
+              ]
+            ]
+          },
+          {
+            "date": "2026-12-21",
+            "items": [
+              [
+                "visit",
+                "London Eye",
+                "09:00"
+              ],
+              [
+                "visit",
+                "Big Ben",
+                "10:32"
+              ],
+              [
+                "visit",
+                "Buckingham Palace",
+                "11:24"
+              ],
+              [
+                "break",
+                "Unbooked meal break",
+                "12:30"
+              ],
+              [
+                "visit",
+                "Hyde Park",
+                "13:51"
+              ]
+            ],
+            "legs": [
+              [
+                "transit",
+                22,
+                "provider_reported"
+              ],
+              [
+                "transit",
+                26,
+                "provider_reported"
+              ],
+              [
+                "transit",
+                36,
+                "provider_reported"
+              ]
+            ]
+          }
+        ],
+        "food": [
+          {
+            "near": {
+              "date": "2026-12-20",
+              "day_id": "85108eae-c678-4a3c-8145-c4a3f7ed20e8",
+              "meal_start": "2026-12-20T12:30:00Z",
+              "near_place": "British Museum"
+            },
+            "names": [
+              "Chaiiwala",
+              "Chicken Shop",
+              "Hiba Express"
+            ],
+            "tags": [
+              [
+                "halal"
+              ],
+              [
+                "halal"
+              ],
+              [
+                "halal",
+                "vegan",
+                "vegetarian",
+                "wheelchair"
+              ]
+            ]
+          },
+          {
+            "near": {
+              "date": "2026-12-21",
+              "day_id": "9e621362-bc58-4ab0-a9ca-98f4f1a2c51e",
+              "meal_start": "2026-12-21T12:30:00Z",
+              "near_place": "Buckingham Palace"
+            },
+            "names": [
+              "Mykonoss Victoria",
+              "EL&N",
+              "Wok and Fire"
+            ],
+            "tags": [
+              [
+                "halal",
+                "vegan",
+                "vegetarian"
+              ],
+              [
+                "halal"
+              ],
+              [
+                "halal",
+                "wheelchair"
+              ]
+            ]
+          }
+        ],
+        "story": {
+          "overview": "This London plan offers a mix of cultural exploration, iconic landmarks, and relaxing green spaces, suitable for families. You'll discover human history, art, and culture, see famous bridges and buildings, and have opportunities for outdoor enjoyment.",
+          "stops": [
+            [
+              "British Museum",
+              "The British Museum is a fantastic choice for families with children, offering a vast collection of human history, art, and culture that can spark curiosity in young minds.",
+              null
+            ],
+            [
+              "British Library",
+              "The British Library is a major research library with extensive collections, close to your other stops if time allows.",
+              null
+            ],
+            [
+              "Waterloo Bridge",
+              "Waterloo Bridge offers good views of Westminster and the River Thames, commemorating the Battle of Waterloo.",
+              "a view of Westminster from the bridge"
+            ],
+            [
+              "Hungerford Bridge and Golden Jubilee Bridges",
+              "The Hungerford Bridge and Golden Jubilee Bridges are railway and pedestrian bridges over the Thames, close to your other stops if time allows.",
+              null
+            ],
+            [
+              "London Eye",
+              "The London Eye offers a unique and exciting perspective of the city, which is a memorable experience for families with children.",
+              null
+            ],
+            [
+              "Big Ben",
+              "Big Ben is an iconic London landmark, perfect for a quick photo stop that children will recognize and enjoy.",
+              null
+            ],
+            [
+              "Buckingham Palace",
+              "Buckingham Palace is a must-see landmark for photos and to experience a piece of royal history, which can be exciting for children.",
+              null
+            ],
+            [
+              "Hyde Park",
+              "Hyde Park provides a large green space for children to run around and enjoy some outdoor time.",
+              null
+            ]
+          ],
+          "needs": [
+            [
+              "halal food",
+              "partly",
+              "Restaurants near meal breaks are filtered by OpenStreetMap diet tags. Tags can be missing or outdated; confirm with the restaurant directly."
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "halal-family-wheelchair-child",
+      "message": "Muslim family visiting London for 2 days from December 22. Our son uses a wheelchair, and we only eat halal.",
+      "expected": {
+        "days": 2,
+        "date_from": "2026-12-22",
+        "diet": "halal",
+        "accessibility": "wheelchair"
+      },
+      "checks": {
+        "plan_produced": true,
+        "run_error_code": null,
+        "days_match": true,
+        "date_match": true,
+        "not_in_past": true,
+        "visits_per_day": 4.5,
+        "max_day_spread_km": 4.0,
+        "food_day_share": 1.0,
+        "real_leg_share": 1.0,
+        "diet_applied": true,
+        "accessibility_applied": true,
+        "low_walking_applied": null,
+        "exclusions_honoured": null,
+        "must_see_included": null,
+        "budget_applied": null,
+        "out_of_scope_reported": null,
+        "unmet_needs_reported": true,
+        "explained": true
+      },
+      "app": {
+        "status": "partial",
+        "code": null,
+        "counters": {
+          "steps": 9,
+          "llm_calls": 3,
+          "tools": 9,
+          "external_attempts": 12,
+          "input_token_upper_bound": 26395,
+          "output_token_upper_bound": 4060
+        },
+        "constraints": {
+          "destination_id": "1dcd292c-3225-42eb-a1fe-7c75e5ded824",
+          "timezone": "Europe/London",
+          "date_from": "2026-12-22",
+          "days": 2,
+          "daily_window": {
+            "start": "09:00:00",
+            "end": "18:00:00",
+            "last_entry": null
+          },
+          "start": null,
+          "end": null,
+          "mode": "transit",
+          "allow_estimated_walking": true,
+          "require_checked_hours": false,
+          "require_verified_budget": false,
+          "accessibility_required": true,
+          "max_walk_m_day": 1500,
+          "max_walk_m_leg": 400,
+          "pace": "slow",
+          "currency": "GBP",
+          "adults": 1,
+          "budget_pence": null,
+          "day_budget_pence": null,
+          "meal_window": {
+            "start": "12:30:00",
+            "end": "14:00:00",
+            "last_entry": null
+          },
+          "meal_minutes": 45,
+          "meal_allowance_pence": null,
+          "excluded_place_ids": [],
+          "excluded_categories": [],
+          "must_see_ids": [],
+          "appointments": [],
+          "first_day_start": null,
+          "last_day_end": null
+        },
+        "days": [
+          {
+            "date": "2026-12-22",
+            "items": [
+              [
+                "visit",
+                "British Museum",
+                "09:00"
+              ],
+              [
+                "break",
+                "Unbooked meal break",
+                "12:30"
+              ],
+              [
+                "visit",
+                "British Library",
+                "13:46"
+              ],
+              [
+                "visit",
+                "Waterloo Bridge",
+                "15:53"
+              ],
+              [
+                "visit",
+                "Hungerford Bridge and Golden Jubilee Bridges",
+                "16:53"
+              ]
+            ],
+            "legs": [
+              [
+                "transit",
+                31,
+                "provider_reported"
+              ],
+              [
+                "transit",
+                41,
+                "provider_reported"
+              ],
+              [
+                "transit",
+                25,
+                "provider_reported"
+              ]
+            ]
+          },
+          {
+            "date": "2026-12-23",
+            "items": [
+              [
+                "visit",
+                "London Eye",
+                "09:00"
+              ],
+              [
+                "visit",
+                "Big Ben",
+                "10:32"
+              ],
+              [
+                "visit",
+                "Buckingham Palace",
+                "11:24"
+              ],
+              [
+                "break",
+                "Unbooked meal break",
+                "12:30"
+              ],
+              [
+                "visit",
+                "Hyde Park",
+                "13:51"
+              ],
+              [
+                "visit",
+                "Natural History Museum",
+                "15:41"
+              ]
+            ],
+            "legs": [
+              [
+                "transit",
+                22,
+                "provider_reported"
+              ],
+              [
+                "transit",
+                26,
+                "provider_reported"
+              ],
+              [
+                "transit",
+                36,
+                "provider_reported"
+              ],
+              [
+                "transit",
+                40,
+                "provider_reported"
+              ]
+            ]
+          }
+        ],
+        "food": [
+          {
+            "near": {
+              "date": "2026-12-22",
+              "day_id": "55b83ea7-a12b-4779-b77f-8185b5788af2",
+              "meal_start": "2026-12-22T12:30:00Z",
+              "near_place": "British Museum"
+            },
+            "names": [
+              "Hiba Express",
+              "PaStation",
+              "EL&N"
+            ],
+            "tags": [
+              [
+                "halal",
+                "vegan",
+                "vegetarian",
+                "wheelchair"
+              ],
+              [
+                "gluten_free",
+                "halal",
+                "vegan",
+                "vegetarian",
+                "wheelchair"
+              ],
+              [
+                "halal",
+                "wheelchair"
+              ]
+            ]
+          },
+          {
+            "near": {
+              "date": "2026-12-23",
+              "day_id": "b1e4d125-3b85-457a-a1fd-2d529c4f9a5c",
+              "meal_start": "2026-12-23T12:30:00Z",
+              "near_place": "Buckingham Palace"
+            },
+            "names": [
+              "Honest Burgers",
+              "Boulebar South Bank",
+              "Pizza Pilgrims"
+            ],
+            "tags": [
+              [
+                "gluten_free",
+                "halal",
+                "vegan",
+                "vegetarian",
+                "wheelchair"
+              ],
+              [
+                "gluten_free",
+                "halal",
+                "vegan",
+                "vegetarian",
+                "wheelchair"
+              ],
+              [
+                "gluten_free",
+                "halal",
+                "vegan",
+                "vegetarian",
+                "wheelchair"
+              ]
+            ]
+          }
+        ],
+        "story": {
+          "overview": "This London plan includes iconic landmarks and engaging museums, perfect for families with children. You'll explore human history, art, and culture, enjoy city views, and find open spaces for kids to play.",
+          "stops": [
+            [
+              "British Museum",
+              "The British Museum is a public museum dedicated to human history, art, and culture, with a permanent collection of eight million artifacts, which would be engaging for children.",
+              null
+            ],
+            [
+              "British Library",
+              "The British Library is a major research library with vast collections, close to your other stops if time allows.",
+              null
+            ],
+            [
+              "Waterloo Bridge",
+              "Waterloo Bridge offers good views of Westminster due to its strategic location, close to your other stops if time allows.",
+              "A view of Westminster from the bridge."
+            ],
+            [
+              "Hungerford Bridge and Golden Jubilee Bridges",
+              "The Hungerford Bridge and Golden Jubilee Bridges are railway and pedestrian bridges over the Thames, close to your other stops if time allows.",
+              null
+            ],
+            [
+              "London Eye",
+              "The London Eye is a popular observation wheel offering great views of the city, which children often enjoy.",
+              null
+            ],
+            [
+              "Big Ben",
+              "Big Ben is an iconic landmark and the nickname for the Great Bell of the Great Clock of Westminster, a must-see for photos.",
+              null
+            ],
+            [
+              "Buckingham Palace",
+              "Buckingham Palace is the official London residence of the British monarch, offering a great photo opportunity for families.",
+              "The facade of the palace."
+            ],
+            [
+              "Hyde Park",
+              "Hyde Park is a large urban park, perfect for children to run around and enjoy some open space.",
+              null
+            ],
+            [
+              "Natural History Museum",
+              "The Natural History Museum exhibits a vast range of specimens from natural history, which is often fascinating for children.",
+              null
+            ]
+          ],
+          "needs": [
+            [
+              "Accessibility",
+              "partly",
+              "Step-free access at each venue and station is not verified, so please confirm directly with the locations. Public transport between stops and restaurants are selected with wheelchair accessibility in mind."
+            ],
+            [
+              "halal food",
+              "partly",
+              "Restaurants near meal breaks are filtered by OpenStreetMap diet tags. These tags can be missing or outdated, so it's advisable to confirm halal options directly with the restaurant."
+            ]
+          ]
+        }
+      }
+    }
+  ]
+}

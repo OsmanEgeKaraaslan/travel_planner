@@ -346,3 +346,22 @@ def test_destroyed_structure_is_withdrawn_even_when_listed(db, pipeline):
     pipeline.execute(force_refresh=True)
     with db() as session:
         assert session.scalar(select(Place)) is None
+
+
+@pytest.mark.parametrize(
+    ("types", "kept"),
+    [
+        (["Q2202509"], False),  # a Roman city only: no single site
+        (["Q33506", "Q708676"], True),  # a museum that is also a charity
+        (["Q12280", "Q44665130"], False),  # a proposed (never built) bridge
+        (["Q56242215", "Q1570262"], True),  # a cathedral whose interior is unfinished
+    ],
+)
+def test_places_without_a_site_to_visit_are_not_published(db, pipeline, types, kept):
+    record = pipeline.source.records["Q900001"]
+    record["claims"]["P31"] = [
+        {"rank": "normal", "mainsnak": {"datavalue": {"value": {"id": q}}}} for q in types
+    ]
+    pipeline.execute(force_refresh=True)
+    with db() as session:
+        assert (session.scalar(select(Place)) is not None) is kept
