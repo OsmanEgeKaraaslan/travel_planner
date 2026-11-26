@@ -635,6 +635,17 @@ class AgentService:
             must_ids,
         )
         if groups:
+            # Well-known places near each day's centre join the pool, so thin days can
+            # be topped up even when the interest search found nothing close by.
+            centres = [
+                (float(where[g[0]]["latitude"]), float(where[g[0]]["longitude"]))
+                for g in groups
+                if g
+            ]
+            avoid = [c for c in request.avoid_categories]
+            for spare in self.trip.spares(london, centres, set(where), avoid):
+                candidates.append(spare)
+                where[spare["id"]] = spare
             # One spare nearby option per day; the planner keeps it only if time allows
             # (live single-day plans ended early, e.g. straight after the Tower of London).
             per_day = PACE_STOPS["slow" if request.with_children else request.pace] + 1
@@ -649,9 +660,10 @@ class AgentService:
                         "image": where[pid].get("image"),
                     }
                 )
-            if len(groups) > 1:
-                grouped = {i for g in groups for i in g}
-                picks = [p for p in picks if p["id"] in grouped]
+            # Picks left out of every area are not offered to the planner either
+            # (live: a dropped far park came back into a one-day plan).
+            grouped = {i for g in groups for i in g}
+            picks = [p for p in picks if p["id"] in grouped or p["id"] not in where]
         # Recorded after grouping so the receipt shows the stops actually planned.
         selected = len(receipts)
         counted["receipts"] = [

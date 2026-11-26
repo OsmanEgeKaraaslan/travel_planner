@@ -329,10 +329,12 @@ def test_area_groups_put_each_area_on_its_own_day():
     assert groups[0][0] == "abbey"  # the first (most important) stop seeds day one
 
 
-def test_area_groups_keep_close_stops_together_and_single_days_whole():
+def test_area_groups_keep_close_stops_together_and_single_days_compact():
     assert area_groups(WESTMINSTER, 3) == [["abbey", "big-ben"]]  # one area only
-    assert area_groups(WESTMINSTER + GREENWICH, 1) == [
-        ["abbey", "big-ben", "queens-house", "observatory"]
+    # A single day drops picks ~9 km from its first stop, unless they are must-sees.
+    assert area_groups(WESTMINSTER + GREENWICH, 1) == [["abbey", "big-ben"]]
+    assert area_groups(WESTMINSTER + GREENWICH, 1, must={"observatory"}) == [
+        ["abbey", "big-ben", "observatory"]
     ]
     assert area_groups([], 2) == []
 
@@ -485,3 +487,31 @@ def test_fill_prefers_well_known_places_and_skips_weak_spares():
     ]
     filled = fill_groups([["tower"]], pool, per_day=3)
     assert filled == [["tower", "tower-bridge", "monument"]]
+
+
+def test_transit_legs_are_shared_between_routed_days():
+    def day(n):
+        return {
+            "id": f"d{n}",
+            "date": f"2026-12-1{n}",
+            "items": [
+                {"kind": "visit", "place_id": f"p{n}{k}", "end": "2026-12-10T10:00:00Z"}
+                for k in range(6)
+            ],
+        }
+
+    def plan(days):
+        return {
+            "constraints": {"mode": "transit"},
+            "days": [day(n) for n in range(days)],
+            "candidates": [
+                {"id": f"p{n}{k}", "latitude": 51.5, "longitude": -0.1 + k / 100}
+                for n in range(days)
+                for k in range(6)
+            ],
+        }
+
+    # Twelve TfL requests per run: 5 legs a day for one or two days, 4 for three.
+    assert [len(c["arguments"]["points"]) for c in route_choices(plan(1), True)] == [6]
+    assert [len(c["arguments"]["points"]) for c in route_choices(plan(2), True)] == [6, 6]
+    assert [len(c["arguments"]["points"]) for c in route_choices(plan(3), True)] == [5, 5, 5]

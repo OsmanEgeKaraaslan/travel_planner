@@ -40,6 +40,9 @@ ENDPOINTS = {
 # Gemini structured answers over ~30 candidates exceeded 8 s in 5 of 36 live calls
 # (2026-11-26); runs have a 90 s deadline, so 20 s still leaves room to finish.
 READ_TIMEOUT_S = {"tfl": 12, "gemini": 20}
+# 3 s connects to Gemini timed out twice in one evaluation (2026-11-26) and failed those
+# runs outright; a connect timeout means nothing was sent, so waiting longer is safe.
+CONNECT_TIMEOUT_S = 6
 
 
 class ProviderFault(Exception):
@@ -264,7 +267,9 @@ class PaidHTTP:
                 params=query,
                 headers=headers,
                 json=body,
-                timeout=httpx.Timeout(min(read_limit, remaining), connect=min(3, remaining)),
+                timeout=httpx.Timeout(
+                    min(read_limit, remaining), connect=min(CONNECT_TIMEOUT_S, remaining)
+                ),
             ) as response:
                 if response.status_code == 429:
                     raise ProviderFault("RATE_LIMITED")

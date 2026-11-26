@@ -10,7 +10,10 @@ import math
 from typing import Any
 
 REFINED_DAYS = 3  # Keeps a full refinement inside the 12-step / 20-request run limits.
-MAX_ROUTE_POINTS = 5  # At most four legs per day (TfL needs one request per leg).
+MAX_ROUTE_POINTS = 6  # The planner schedules at most six visits a day.
+# TfL needs one request per leg and allows 12 per run (agent_policy.CALL_CAPS), so
+# legs are shared between the routed days: 5 each for one or two days, 4 for three.
+TRANSIT_LEGS = 12
 CLUSTER_SPLIT_M = 1500  # Areas closer than this may share a day without penalty.
 OUTLIER_M = 5000  # A stop this far from its day's centre is dropped (unless a must-see).
 SAME_SITE_M = 150  # Closer picks are one visit (live: White Tower beside Tower of London).
@@ -47,10 +50,17 @@ def route_choices(snapshot: dict[str, Any], routable: bool) -> list[dict[str, An
     if not routable or mode not in {"walk", "transit"}:
         return []
     where = _coordinates(snapshot)
+    days = [
+        [v for v in _visits(day) if str(v.get("place_id")) in where]
+        for day in snapshot.get("days", [])[:REFINED_DAYS]
+    ]
+    routed = sum(len(v) >= 2 for v in days) or 1
+    per_day = MAX_ROUTE_POINTS
+    if mode == "transit":
+        per_day = min(MAX_ROUTE_POINTS, TRANSIT_LEGS // routed + 1)
     choices = []
-    for day in snapshot.get("days", [])[:REFINED_DAYS]:
-        visits = [v for v in _visits(day) if str(v.get("place_id")) in where]
-        points = [where[str(v["place_id"])] for v in visits][:MAX_ROUTE_POINTS]
+    for visits in days:
+        points = [where[str(v["place_id"])] for v in visits][:per_day]
         if len(points) < 2:
             continue
         arguments: dict[str, Any] = {
@@ -198,9 +208,21 @@ def area_groups(
     """
     must = must or set()
     placed = [s for s in stops if s.get("latitude") is not None and s.get("longitude") is not None]
-    if days <= 1 or len(placed) <= 1:
+    if len(placed) <= 1:
         return [[s["id"] for s in placed]] if placed else []
     point = {s["id"]: (float(s["latitude"]), float(s["longitude"])) for s in placed}
+    if days <= 1:
+        # One day, one area: far picks are dropped as on longer trips (live single
+        # days crossed ~6 km of London). 4 km was too tight: it left a family day with
+        # the Tower of London alone. Must-sees always stay.
+        centre = point[placed[0]["id"]]
+        return [
+            [
+                s["id"]
+                for s in placed
+                if s["id"] in must or _metres(point[s["id"]], centre) <= OUTLIER_M
+            ]
+        ]
     # Centres follow priority (the model's order), not distance: farthest-first made
     # low-priority outliers such as Kew a day's centre in real runs.
     seeds = [placed[0]["id"]]

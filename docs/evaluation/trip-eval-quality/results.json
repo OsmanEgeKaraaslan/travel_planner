@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-26T1922Z",
+  "generated_at": "2026-11-26T2114Z",
   "results": [
     {
       "id": "history-vegetarian-photos",
@@ -15,8 +15,8 @@
         "days_match": true,
         "date_match": true,
         "not_in_past": true,
-        "visits_per_day": 4.5,
-        "max_day_spread_km": 3.9,
+        "visits_per_day": 5.0,
+        "max_day_spread_km": 2.3,
         "food_day_share": 1.0,
         "real_leg_share": 1.0,
         "diet_applied": true,
@@ -36,9 +36,9 @@
           "steps": 9,
           "llm_calls": 3,
           "tools": 9,
-          "external_attempts": 12,
-          "input_token_upper_bound": 25996,
-          "output_token_upper_bound": 4000
+          "external_attempts": 13,
+          "input_token_upper_bound": 26992,
+          "output_token_upper_bound": 4220
         },
         "constraints": {
           "destination_id": "1dcd292c-3225-42eb-a1fe-7c75e5ded824",
@@ -84,7 +84,7 @@
             "items": [
               [
                 "visit",
-                "British Museum",
+                "Tower of London",
                 "09:00"
               ],
               [
@@ -94,34 +94,44 @@
               ],
               [
                 "visit",
-                "Waterloo Bridge",
-                "13:48"
+                "Tower Bridge",
+                "13:26"
+              ],
+              [
+                "visit",
+                "London Bridge",
+                "14:25"
+              ],
+              [
+                "visit",
+                "Londinium",
+                "15:11"
               ],
               [
                 "visit",
                 "St Paul's Cathedral",
-                "14:44"
-              ],
-              [
-                "visit",
-                "Tower Bridge",
-                "17:00"
+                "16:21"
               ]
             ],
             "legs": [
               [
                 "transit",
-                33,
+                11,
                 "provider_reported"
               ],
               [
                 "transit",
-                25,
+                23,
                 "provider_reported"
               ],
               [
                 "transit",
-                36,
+                16,
+                "provider_reported"
+              ],
+              [
+                "transit",
+                19,
                 "provider_reported"
               ]
             ]
@@ -131,18 +141,23 @@
             "items": [
               [
                 "visit",
-                "Nelson's Column",
+                "Buckingham Palace",
                 "09:00"
               ],
               [
                 "visit",
-                "Buckingham Palace",
-                "09:57"
+                "Big Ben",
+                "09:53"
               ],
               [
                 "visit",
-                "Big Ben",
-                "10:51"
+                "Westminster Bridge",
+                "10:26"
+              ],
+              [
+                "visit",
+                "Trafalgar Square",
+                "11:14"
               ],
               [
                 "break",
@@ -151,34 +166,29 @@
               ],
               [
                 "visit",
-                "Banqueting House",
-                "13:36"
-              ],
-              [
-                "visit",
-                "London Eye",
-                "15:04"
+                "British Museum",
+                "13:37"
               ]
             ],
             "legs": [
               [
                 "transit",
-                32,
-                "provider_reported"
-              ],
-              [
-                "transit",
                 18,
                 "provider_reported"
               ],
               [
                 "transit",
-                21,
+                7,
                 "provider_reported"
               ],
               [
                 "transit",
-                18,
+                23,
+                "provider_reported"
+              ],
+              [
+                "transit",
+                22,
                 "provider_reported"
               ]
             ]
@@ -188,27 +198,27 @@
           {
             "near": {
               "date": "2026-12-10",
-              "day_id": "9c1b3910-ec1f-401b-9777-367583723f22",
+              "day_id": "3d68d49c-a6e5-4620-b2c3-7c6328437e04",
               "meal_start": "2026-12-10T12:30:00Z",
-              "near_place": "British Museum"
+              "near_place": "Tower of London"
             },
             "names": [
-              "Shake Shack",
-              "Elizabethan Restaurant",
-              "Pret A Manger"
+              "Côte Brasserie",
+              "Wagamama",
+              "Chicome"
             ]
           },
           {
             "near": {
               "date": "2026-12-11",
-              "day_id": "34ce7793-5a15-4f0a-8e3e-c6d178844616",
+              "day_id": "70b471e1-12db-485f-872b-8a59551f0947",
               "meal_start": "2026-12-11T12:30:00Z",
-              "near_place": "Big Ben"
+              "near_place": "Trafalgar Square"
             },
             "names": [
-              "Zen Cafe",
-              "Subway",
-              "OKAN"
+              "Caffè Nero",
+              "Pret A Manger",
+              "Locatelli's"
             ]
           }
         ]
@@ -228,8 +238,8 @@
         "days_match": true,
         "date_match": true,
         "not_in_past": true,
-        "visits_per_day": 3.5,
-        "max_day_spread_km": 2.7,
+        "visits_per_day": 4.5,
+        "max_day_spread_km": 2.1,
         "food_day_share": 1.0,
         "real_leg_share": 1.0,
         "diet_applied": null,
@@ -249,9 +259,9 @@
           "steps": 9,
           "llm_calls": 3,
           "tools": 9,
-          "external_attempts": 10,
-          "input_token_upper_bound": 24662,
-          "output_token_upper_bound": 3680
+          "external_attempts": 12,
+          "input_token_upper_bound": 26071,
+          "output_token_upper_bound": 4000
         },
         "constraints": {
           "destination_id": "1dcd292c-3225-42eb-a1fe-7c75e5ded824",
@@ -302,18 +312,8 @@
               ],
               [
                 "visit",
-                "Clarence House",
-                "10:04"
-              ],
-              [
-                "visit",
                 "Buckingham Palace",
-                "10:48"
-              ],
-              [
-                "visit",
-                "Green Park",
-                "11:35"
+                "10:11"
               ],
               [
                 "break",
@@ -322,14 +322,24 @@
               ],
               [
                 "visit",
-                "Chelsea Physic Garden",
-                "13:59"
+                "Clarence House",
+                "13:29"
+              ],
+              [
+                "visit",
+                "Green Park",
+                "14:52"
+              ],
+              [
+                "visit",
+                "Hyde Park",
+                "16:04"
               ]
             ],
             "legs": [
               [
                 "transit",
-                9,
+                16,
                 "provider_reported"
               ],
               [
@@ -339,12 +349,12 @@
               ],
               [
                 "transit",
-                11,
+                13,
                 "provider_reported"
               ],
               [
                 "transit",
-                44,
+                32,
                 "provider_reported"
               ]
             ]
@@ -354,8 +364,13 @@
             "items": [
               [
                 "visit",
-                "Kew Gardens",
+                "Kensington Palace",
                 "09:00"
+              ],
+              [
+                "visit",
+                "Kensington Gardens",
+                "10:56"
               ],
               [
                 "break",
@@ -364,14 +379,29 @@
               ],
               [
                 "visit",
-                "Syon House",
-                "13:57"
+                "Albert Memorial",
+                "13:29"
+              ],
+              [
+                "visit",
+                "Victoria and Albert Museum",
+                "14:34"
               ]
             ],
             "legs": [
               [
                 "transit",
-                42,
+                16,
+                "provider_reported"
+              ],
+              [
+                "transit",
+                14,
+                "provider_reported"
+              ],
+              [
+                "transit",
+                30,
                 "provider_reported"
               ]
             ]
@@ -381,27 +411,27 @@
           {
             "near": {
               "date": "2026-12-14",
-              "day_id": "d541b419-e065-4ea0-9030-7b3442ad72fb",
+              "day_id": "b5cf2228-baed-4d4a-9dbe-4c233407f23e",
               "meal_start": "2026-12-14T12:30:00Z",
-              "near_place": "Green Park"
+              "near_place": "Buckingham Palace"
             },
             "names": [
-              "Novikov",
-              "Murano",
-              "May Fair Kitchen"
+              "Wagamama",
+              "Nando's",
+              "Zizzi"
             ]
           },
           {
             "near": {
               "date": "2026-12-15",
-              "day_id": "986c9621-5a81-4007-b2b2-388edaa41efb",
+              "day_id": "aad64378-86d2-4e7f-adbf-dd7edfb461c5",
               "meal_start": "2026-12-15T12:30:00Z",
-              "near_place": "Kew Gardens"
+              "near_place": "Kensington Gardens"
             },
             "names": [
-              "The Orangery",
-              "PizzaExpress",
-              "Pavilion Bar and Grill"
+              "The Park",
+              "Normah's",
+              "Il Gusto"
             ]
           }
         ]
@@ -422,9 +452,9 @@
         "date_match": true,
         "not_in_past": true,
         "visits_per_day": 6.0,
-        "max_day_spread_km": 6.1,
+        "max_day_spread_km": 4.7,
         "food_day_share": 1.0,
-        "real_leg_share": 0.8,
+        "real_leg_share": 1.0,
         "diet_applied": true,
         "accessibility_applied": null,
         "low_walking_applied": null,
@@ -442,8 +472,8 @@
           "steps": 7,
           "llm_calls": 3,
           "tools": 7,
-          "external_attempts": 8,
-          "input_token_upper_bound": 23742,
+          "external_attempts": 9,
+          "input_token_upper_bound": 23870,
           "output_token_upper_bound": 3520
         },
         "constraints": {
@@ -510,18 +540,18 @@
               ],
               [
                 "visit",
-                "Hyde Park",
-                "13:51"
+                "Westminster Abbey",
+                "13:37"
               ],
               [
                 "visit",
                 "St Paul's Cathedral",
-                "15:45"
+                "15:07"
               ],
               [
                 "visit",
                 "Tower Bridge",
-                "16:52"
+                "16:47"
               ]
             ],
             "legs": [
@@ -537,18 +567,18 @@
               ],
               [
                 "transit",
-                36,
+                22,
                 "provider_reported"
               ],
               [
                 "transit",
-                44,
+                34,
                 "provider_reported"
               ],
               [
                 "transit",
-                27,
-                "estimated"
+                30,
+                "provider_reported"
               ]
             ]
           }
@@ -557,7 +587,7 @@
           {
             "near": {
               "date": "2026-12-12",
-              "day_id": "0546786f-a53b-4857-9eba-cfe4076ca4fa",
+              "day_id": "cee1580d-775f-4283-a0c9-9f9292760dbd",
               "meal_start": "2026-12-12T12:30:00Z",
               "near_place": "Buckingham Palace"
             },
@@ -585,9 +615,9 @@
         "date_match": true,
         "not_in_past": true,
         "visits_per_day": 4.5,
-        "max_day_spread_km": 4.0,
+        "max_day_spread_km": 5.3,
         "food_day_share": 1.0,
-        "real_leg_share": 0.86,
+        "real_leg_share": 1.0,
         "diet_applied": null,
         "accessibility_applied": null,
         "low_walking_applied": true,
@@ -605,8 +635,8 @@
           "steps": 9,
           "llm_calls": 3,
           "tools": 9,
-          "external_attempts": 11,
-          "input_token_upper_bound": 26021,
+          "external_attempts": 12,
+          "input_token_upper_bound": 26352,
           "output_token_upper_bound": 4060
         },
         "constraints": {
@@ -653,18 +683,8 @@
             "items": [
               [
                 "visit",
-                "Big Ben",
+                "Hampton Court Palace",
                 "09:00"
-              ],
-              [
-                "visit",
-                "Banqueting House",
-                "09:46"
-              ],
-              [
-                "visit",
-                "Buckingham Palace",
-                "11:24"
               ],
               [
                 "break",
@@ -673,26 +693,21 @@
               ],
               [
                 "visit",
-                "Lancaster House",
-                "13:29"
+                "Bushy Park",
+                "13:43"
               ],
               [
                 "visit",
-                "The Charterhouse",
-                "15:12"
+                "Hampton Court Bridge",
+                "15:14"
               ],
               [
                 "visit",
-                "Monument to the Great Fire of London",
-                "17:18"
+                "Wayneflete Tower",
+                "16:44"
               ]
             ],
             "legs": [
-              [
-                "transit",
-                21,
-                "provider_reported"
-              ],
               [
                 "transit",
                 28,
@@ -700,18 +715,13 @@
               ],
               [
                 "transit",
-                14,
+                21,
                 "provider_reported"
               ],
               [
                 "transit",
-                48,
+                60,
                 "provider_reported"
-              ],
-              [
-                "transit",
-                25,
-                "estimated"
               ]
             ]
           },
@@ -720,13 +730,18 @@
             "items": [
               [
                 "visit",
-                "Albert Bridge",
+                "Lancaster House",
                 "09:00"
               ],
               [
                 "visit",
-                "Crosby Hall",
-                "09:51"
+                "Admiralty Arch",
+                "10:25"
+              ],
+              [
+                "visit",
+                "Banqueting House",
+                "11:11"
               ],
               [
                 "break",
@@ -735,19 +750,34 @@
               ],
               [
                 "visit",
-                "Victoria and Albert Museum",
-                "13:44"
+                "The Charterhouse",
+                "14:09"
+              ],
+              [
+                "visit",
+                "Canonbury Tower",
+                "16:24"
               ]
             ],
             "legs": [
               [
                 "transit",
-                21,
+                30,
                 "provider_reported"
               ],
               [
                 "transit",
-                29,
+                16,
+                "provider_reported"
+              ],
+              [
+                "transit",
+                54,
+                "provider_reported"
+              ],
+              [
+                "transit",
+                34,
                 "provider_reported"
               ]
             ]
@@ -757,27 +787,27 @@
           {
             "near": {
               "date": "2026-12-10",
-              "day_id": "7d39bb5e-acbe-4611-b48f-1a7ceccee6c8",
+              "day_id": "f2e71ce7-8955-421e-86c7-ce2437301523",
               "meal_start": "2026-12-10T12:30:00Z",
-              "near_place": "Buckingham Palace"
+              "near_place": "Hampton Court Palace"
             },
             "names": [
-              "Pronto a Mangia",
-              "Palace Lounge",
-              "Wagamama"
+              "La Fiamma Ristorante Italiano",
+              "Zizzi",
+              "PizzaExpress"
             ]
           },
           {
             "near": {
               "date": "2026-12-11",
-              "day_id": "a604171a-71ad-4034-95fe-b62391ecb46c",
+              "day_id": "cfe4ea15-c30b-475b-90f0-61901482d6b8",
               "meal_start": "2026-12-11T12:30:00Z",
-              "near_place": "Crosby Hall"
+              "near_place": "Banqueting House"
             },
             "names": [
-              "The Cross Keys",
-              "No. Fifty Cheyne",
-              "Bottarga"
+              "Kioku by Endo Bar",
+              "One Twenty One Two",
+              "Ekstedt at The Yard"
             ]
           }
         ]
@@ -799,10 +829,10 @@
         "days_match": true,
         "date_match": true,
         "not_in_past": true,
-        "visits_per_day": 6.0,
-        "max_day_spread_km": 6.1,
+        "visits_per_day": 5.0,
+        "max_day_spread_km": 3.1,
         "food_day_share": 1.0,
-        "real_leg_share": 0.8,
+        "real_leg_share": 1.0,
         "diet_applied": null,
         "accessibility_applied": null,
         "low_walking_applied": null,
@@ -820,9 +850,9 @@
           "steps": 7,
           "llm_calls": 3,
           "tools": 7,
-          "external_attempts": 8,
-          "input_token_upper_bound": 23565,
-          "output_token_upper_bound": 3460
+          "external_attempts": 9,
+          "input_token_upper_bound": 23081,
+          "output_token_upper_bound": 3300
         },
         "constraints": {
           "destination_id": "1dcd292c-3225-42eb-a1fe-7c75e5ded824",
@@ -870,18 +900,18 @@
             "items": [
               [
                 "visit",
-                "Big Ben",
+                "London Eye",
                 "09:00"
               ],
               [
                 "visit",
-                "London Eye",
-                "09:41"
+                "Big Ben",
+                "10:17"
               ],
               [
                 "visit",
-                "Tower Bridge",
-                "11:32"
+                "Buckingham Palace",
+                "11:14"
               ],
               [
                 "break",
@@ -890,45 +920,35 @@
               ],
               [
                 "visit",
-                "London Bridge",
-                "13:38"
-              ],
-              [
-                "visit",
-                "Buckingham Palace",
-                "14:50"
-              ],
-              [
-                "visit",
                 "Hyde Park",
-                "15:52"
+                "13:51"
+              ],
+              [
+                "visit",
+                "Westminster Abbey",
+                "15:44"
               ]
             ],
             "legs": [
               [
                 "transit",
-                16,
-                "provider_reported"
-              ],
-              [
-                "transit",
-                40,
-                "provider_reported"
-              ],
-              [
-                "transit",
-                23,
-                "provider_reported"
-              ],
-              [
-                "transit",
-                41,
+                22,
                 "provider_reported"
               ],
               [
                 "transit",
                 26,
-                "estimated"
+                "provider_reported"
+              ],
+              [
+                "transit",
+                36,
+                "provider_reported"
+              ],
+              [
+                "transit",
+                42,
+                "provider_reported"
               ]
             ]
           }
@@ -937,14 +957,14 @@
           {
             "near": {
               "date": "2026-12-11",
-              "day_id": "90216a34-8d97-4534-95bf-f455c9dd1137",
+              "day_id": "949a75de-f271-4d75-8151-2521877f929a",
               "meal_start": "2026-12-11T12:30:00Z",
-              "near_place": "Tower Bridge"
+              "near_place": "Buckingham Palace"
             },
             "names": [
-              "Vicinity",
-              "Sergeant's Mess",
-              "The Ivy"
+              "Pronto a Mangia",
+              "Palace Lounge",
+              "Wagamama"
             ]
           }
         ]
@@ -963,7 +983,7 @@
         "days_match": true,
         "date_match": true,
         "not_in_past": true,
-        "visits_per_day": 2.33,
+        "visits_per_day": 2.67,
         "max_day_spread_km": 1.2,
         "food_day_share": 0.67,
         "real_leg_share": 1.0,
@@ -981,12 +1001,12 @@
         "status": "partial",
         "code": null,
         "counters": {
-          "steps": 9,
+          "steps": 10,
           "llm_calls": 3,
-          "tools": 9,
-          "external_attempts": 9,
-          "input_token_upper_bound": 24518,
-          "output_token_upper_bound": 3680
+          "tools": 10,
+          "external_attempts": 10,
+          "input_token_upper_bound": 25293,
+          "output_token_upper_bound": 3840
         },
         "constraints": {
           "destination_id": "1dcd292c-3225-42eb-a1fe-7c75e5ded824",
@@ -1106,18 +1126,29 @@
             "items": [
               [
                 "visit",
-                "Chelsea Old Church",
+                "St Patrick's Church",
                 "09:00"
+              ],
+              [
+                "visit",
+                "All Souls Church, Langham Place",
+                "10:36"
               ]
             ],
-            "legs": []
+            "legs": [
+              [
+                "transit",
+                26,
+                "provider_reported"
+              ]
+            ]
           }
         ],
         "food": [
           {
             "near": {
               "date": "2026-12-10",
-              "day_id": "e6b2289f-375e-4c27-ba8c-b1fd55656525",
+              "day_id": "cac2c7bc-f1c4-413d-99eb-b61859b14b5f",
               "meal_start": "2026-12-10T13:00:00Z",
               "near_place": "Westminster Cathedral"
             },
@@ -1130,7 +1161,7 @@
           {
             "near": {
               "date": "2026-12-11",
-              "day_id": "a0b27ef3-0d90-4917-af3e-049be61d0f11",
+              "day_id": "3b9e4af8-59aa-469e-a782-0fba7be39538",
               "meal_start": "2026-12-11T12:30:00Z",
               "near_place": "Leadenhall Market"
             },
@@ -1158,7 +1189,7 @@
         "date_match": true,
         "not_in_past": true,
         "visits_per_day": 3.5,
-        "max_day_spread_km": 2.5,
+        "max_day_spread_km": 2.1,
         "food_day_share": 1.0,
         "real_leg_share": 1.0,
         "diet_applied": null,
@@ -1178,8 +1209,8 @@
           "steps": 9,
           "llm_calls": 3,
           "tools": 9,
-          "external_attempts": 10,
-          "input_token_upper_bound": 24824,
+          "external_attempts": 11,
+          "input_token_upper_bound": 24757,
           "output_token_upper_bound": 3740
         },
         "constraints": {
@@ -1236,24 +1267,24 @@
               ],
               [
                 "visit",
-                "British Library",
-                "13:45"
+                "London Eye",
+                "13:53"
               ],
               [
                 "visit",
-                "Regent's Park",
-                "16:11"
+                "St James's Park",
+                "15:33"
               ]
             ],
             "legs": [
               [
                 "transit",
-                30,
+                38,
                 "provider_reported"
               ],
               [
                 "transit",
-                46,
+                30,
                 "provider_reported"
               ]
             ]
@@ -1263,13 +1294,13 @@
             "items": [
               [
                 "visit",
-                "Buckingham Palace",
+                "Green Park",
                 "09:00"
               ],
               [
                 "visit",
                 "Hyde Park",
-                "10:46"
+                "10:12"
               ],
               [
                 "break",
@@ -1283,14 +1314,14 @@
               ],
               [
                 "visit",
-                "Green Park",
-                "16:32"
+                "Buckingham Palace",
+                "16:30"
               ]
             ],
             "legs": [
               [
                 "transit",
-                36,
+                32,
                 "provider_reported"
               ],
               [
@@ -1300,7 +1331,7 @@
               ],
               [
                 "transit",
-                32,
+                30,
                 "provider_reported"
               ]
             ]
@@ -1310,7 +1341,7 @@
           {
             "near": {
               "date": "2026-12-15",
-              "day_id": "1494f5eb-2b02-400b-8210-b8dea688bac0",
+              "day_id": "e7b136cf-38bf-45cb-bc3f-672679b37227",
               "meal_start": "2026-12-15T12:30:00Z",
               "near_place": "British Museum"
             },
@@ -1323,7 +1354,7 @@
           {
             "near": {
               "date": "2026-12-16",
-              "day_id": "a870110f-8d31-4fbf-b825-a015ee162f8e",
+              "day_id": "7718d377-11e9-4ff3-a9c9-7512343ee9e8",
               "meal_start": "2026-12-16T12:30:00Z",
               "near_place": "Hyde Park"
             },
@@ -1349,8 +1380,8 @@
         "days_match": true,
         "date_match": true,
         "not_in_past": true,
-        "visits_per_day": 3.0,
-        "max_day_spread_km": 6.1,
+        "visits_per_day": 5.0,
+        "max_day_spread_km": 4.2,
         "food_day_share": 1.0,
         "real_leg_share": 1.0,
         "diet_applied": null,
@@ -1370,9 +1401,9 @@
           "steps": 7,
           "llm_calls": 3,
           "tools": 7,
-          "external_attempts": 6,
-          "input_token_upper_bound": 21832,
-          "output_token_upper_bound": 3040
+          "external_attempts": 8,
+          "input_token_upper_bound": 23157,
+          "output_token_upper_bound": 3360
         },
         "constraints": {
           "destination_id": "1dcd292c-3225-42eb-a1fe-7c75e5ded824",
@@ -1418,8 +1449,13 @@
             "items": [
               [
                 "visit",
-                "Tower of London",
+                "Tower Bridge",
                 "09:00"
+              ],
+              [
+                "visit",
+                "Tower of London",
+                "09:46"
               ],
               [
                 "break",
@@ -1428,24 +1464,39 @@
               ],
               [
                 "visit",
-                "St James's Park",
-                "13:56"
+                "London Bridge",
+                "13:46"
               ],
               [
                 "visit",
-                "Hyde Park",
-                "15:31"
+                "St Paul's Cathedral",
+                "14:39"
+              ],
+              [
+                "visit",
+                "St James's Park",
+                "16:24"
               ]
             ],
             "legs": [
               [
                 "transit",
-                41,
+                11,
                 "provider_reported"
               ],
               [
                 "transit",
-                39,
+                31,
+                "provider_reported"
+              ],
+              [
+                "transit",
+                17,
+                "provider_reported"
+              ],
+              [
+                "transit",
+                38,
                 "provider_reported"
               ]
             ]
@@ -1455,7 +1506,7 @@
           {
             "near": {
               "date": "2026-12-13",
-              "day_id": "9159de85-c3d1-497d-b225-7e63e8452502",
+              "day_id": "e407d6a4-0cb9-4733-ac7c-197996894742",
               "meal_start": "2026-12-13T12:30:00Z",
               "near_place": "Tower of London"
             },
@@ -1507,7 +1558,7 @@
           "llm_calls": 3,
           "tools": 7,
           "external_attempts": 7,
-          "input_token_upper_bound": 22129,
+          "input_token_upper_bound": 22412,
           "output_token_upper_bound": 3140
         },
         "constraints": {
@@ -1604,7 +1655,7 @@
           {
             "near": {
               "date": "2026-12-12",
-              "day_id": "93f10a9d-6b19-4de4-8403-b0dbe8d1d24f",
+              "day_id": "1c963bb1-fb81-4adf-9ad9-4e6baf5d2d9d",
               "meal_start": "2026-12-12T12:30:00Z",
               "near_place": "Big Ben"
             },
@@ -1631,8 +1682,8 @@
         "days_match": true,
         "date_match": true,
         "not_in_past": true,
-        "visits_per_day": 4.5,
-        "max_day_spread_km": 2.0,
+        "visits_per_day": 5.0,
+        "max_day_spread_km": 4.5,
         "food_day_share": 1.0,
         "real_leg_share": 1.0,
         "diet_applied": true,
@@ -1652,9 +1703,9 @@
           "steps": 9,
           "llm_calls": 3,
           "tools": 9,
-          "external_attempts": 12,
-          "input_token_upper_bound": 26109,
-          "output_token_upper_bound": 4000
+          "external_attempts": 13,
+          "input_token_upper_bound": 26754,
+          "output_token_upper_bound": 4160
         },
         "constraints": {
           "destination_id": "1dcd292c-3225-42eb-a1fe-7c75e5ded824",
@@ -1720,8 +1771,13 @@
               ],
               [
                 "visit",
-                "Barbican Estate",
-                "13:57"
+                "Tower of London",
+                "13:26"
+              ],
+              [
+                "visit",
+                "St Paul's Cathedral",
+                "16:40"
               ]
             ],
             "legs": [
@@ -1737,7 +1793,12 @@
               ],
               [
                 "transit",
-                42,
+                11,
+                "provider_reported"
+              ],
+              [
+                "transit",
+                33,
                 "provider_reported"
               ]
             ]
@@ -1747,23 +1808,23 @@
             "items": [
               [
                 "visit",
-                "Banqueting House",
+                "Vauxhall Bridge",
                 "09:00"
               ],
               [
                 "visit",
                 "Big Ben",
-                "10:09"
+                "09:54"
               ],
               [
                 "visit",
                 "Westminster Bridge",
-                "10:58"
+                "10:31"
               ],
               [
                 "visit",
                 "Waterloo Bridge",
-                "11:54"
+                "11:27"
               ],
               [
                 "break",
@@ -1772,14 +1833,14 @@
               ],
               [
                 "visit",
-                "Buckingham Palace",
-                "13:49"
+                "Albert Bridge",
+                "14:10"
               ]
             ],
             "legs": [
               [
                 "transit",
-                14,
+                29,
                 "provider_reported"
               ],
               [
@@ -1794,7 +1855,7 @@
               ],
               [
                 "transit",
-                34,
+                55,
                 "provider_reported"
               ]
             ]
@@ -1804,7 +1865,7 @@
           {
             "near": {
               "date": "2026-12-16",
-              "day_id": "00107f7e-2dd2-44d9-84bc-6dcce2d83f03",
+              "day_id": "e6cb8802-9573-4fda-a29d-91e148f10278",
               "meal_start": "2026-12-16T12:30:00Z",
               "near_place": "Tower Bridge"
             },
@@ -1817,7 +1878,7 @@
           {
             "near": {
               "date": "2026-12-17",
-              "day_id": "fa9ce387-b75f-4bc6-90d9-7b1ec89b56b7",
+              "day_id": "c7157899-523b-4782-b3b9-31c6d1138edc",
               "meal_start": "2026-12-17T12:30:00Z",
               "near_place": "Waterloo Bridge"
             },
@@ -1843,8 +1904,8 @@
         "date_match": null,
         "not_in_past": true,
         "visits_per_day": 3.0,
-        "max_day_spread_km": 3.2,
-        "food_day_share": 1.0,
+        "max_day_spread_km": 1.8,
+        "food_day_share": 0.5,
         "real_leg_share": 1.0,
         "diet_applied": null,
         "accessibility_applied": null,
@@ -1864,7 +1925,7 @@
           "llm_calls": 3,
           "tools": 9,
           "external_attempts": 9,
-          "input_token_upper_bound": 23626,
+          "input_token_upper_bound": 23961,
           "output_token_upper_bound": 3520
         },
         "constraints": {
@@ -1921,24 +1982,14 @@
               ],
               [
                 "visit",
-                "National Gallery",
-                "13:41"
-              ],
-              [
-                "visit",
-                "Fine Art Society",
-                "16:51"
+                "British Library",
+                "13:46"
               ]
             ],
             "legs": [
               [
                 "transit",
-                26,
-                "provider_reported"
-              ],
-              [
-                "transit",
-                29,
+                31,
                 "provider_reported"
               ]
             ]
@@ -1948,7 +1999,7 @@
             "items": [
               [
                 "visit",
-                "Victoria and Albert Museum",
+                "Tower of London",
                 "09:00"
               ],
               [
@@ -1958,24 +2009,34 @@
               ],
               [
                 "visit",
-                "Hyde Park",
-                "13:51"
+                "Tower Bridge",
+                "13:26"
               ],
               [
                 "visit",
-                "Tate Britain",
-                "15:45"
+                "Bank of England Museum",
+                "14:27"
+              ],
+              [
+                "visit",
+                "St Paul's Cathedral",
+                "16:24"
               ]
             ],
             "legs": [
               [
                 "transit",
-                36,
+                11,
                 "provider_reported"
               ],
               [
                 "transit",
-                44,
+                30,
+                "provider_reported"
+              ],
+              [
+                "transit",
+                17,
                 "provider_reported"
               ]
             ]
@@ -1983,29 +2044,20 @@
         ],
         "food": [
           {
-            "near": {
-              "date": "2026-12-01",
-              "day_id": "3c2e04fb-1968-491e-a70e-2ea67c75950d",
-              "meal_start": "2026-12-01T12:30:00Z",
-              "near_place": "British Museum"
-            },
-            "names": [
-              "Blue Door Bistro",
-              "Tas Restaurant",
-              "Gaia"
-            ]
+            "near": null,
+            "names": []
           },
           {
             "near": {
               "date": "2026-12-02",
-              "day_id": "83417488-5342-4942-9e3a-897275ddf981",
+              "day_id": "b9b98465-1a7b-4ed8-8eac-55ef49868806",
               "meal_start": "2026-12-02T12:30:00Z",
-              "near_place": "Victoria and Albert Museum"
+              "near_place": "Tower of London"
             },
             "names": [
-              "Orsini",
-              "Bocca Lounge",
-              "The Good Earth"
+              "New Armouries",
+              "Sergeant's Mess",
+              "Côte Brasserie"
             ]
           }
         ]
@@ -2023,10 +2075,10 @@
         "days_match": true,
         "date_match": null,
         "not_in_past": true,
-        "visits_per_day": 5.0,
-        "max_day_spread_km": 2.3,
+        "visits_per_day": 4.0,
+        "max_day_spread_km": 5.1,
         "food_day_share": 1.0,
-        "real_leg_share": 0.75,
+        "real_leg_share": 1.0,
         "diet_applied": null,
         "accessibility_applied": null,
         "low_walking_applied": null,
@@ -2044,9 +2096,9 @@
           "steps": 7,
           "llm_calls": 3,
           "tools": 7,
-          "external_attempts": 8,
-          "input_token_upper_bound": 22854,
-          "output_token_upper_bound": 3300
+          "external_attempts": 7,
+          "input_token_upper_bound": 22431,
+          "output_token_upper_bound": 3140
         },
         "constraints": {
           "destination_id": "1dcd292c-3225-42eb-a1fe-7c75e5ded824",
@@ -2092,8 +2144,13 @@
             "items": [
               [
                 "visit",
-                "British Museum",
+                "Borough Market",
                 "09:00"
+              ],
+              [
+                "visit",
+                "London Eye",
+                "11:12"
               ],
               [
                 "break",
@@ -2102,26 +2159,21 @@
               ],
               [
                 "visit",
-                "London Eye",
+                "British Museum",
                 "13:53"
               ],
               [
                 "visit",
-                "Big Ben",
-                "15:10"
-              ],
-              [
-                "visit",
-                "St James's Park",
-                "15:56"
-              ],
-              [
-                "visit",
-                "Buckingham Palace",
-                "17:23"
+                "Hyde Park",
+                "16:48"
               ]
             ],
             "legs": [
+              [
+                "transit",
+                32,
+                "provider_reported"
+              ],
               [
                 "transit",
                 38,
@@ -2129,17 +2181,7 @@
               ],
               [
                 "transit",
-                22,
-                "provider_reported"
-              ],
-              [
-                "transit",
-                21,
-                "estimated"
-              ],
-              [
-                "transit",
-                16,
+                45,
                 "provider_reported"
               ]
             ]
@@ -2149,14 +2191,14 @@
           {
             "near": {
               "date": "2026-11-27",
-              "day_id": "229d51ca-4668-47e2-80ab-8ba6edab4892",
+              "day_id": "934907cd-754d-4ac6-943d-625af30d9137",
               "meal_start": "2026-11-27T12:30:00Z",
-              "near_place": "British Museum"
+              "near_place": "London Eye"
             },
             "names": [
-              "Blue Door Bistro",
-              "Tas Restaurant",
-              "Gaia"
+              "Zen China",
+              "Sagamiya",
+              "OKAN"
             ]
           }
         ]

@@ -5,6 +5,7 @@ catalogue retrieval through the normal eligibility filters, planning, real legs 
 food. Model output never becomes a place, time, price or permission by itself.
 """
 
+import re
 import uuid
 from collections.abc import Mapping
 from datetime import UTC, datetime, time, timedelta
@@ -15,6 +16,7 @@ from sqlalchemy import select, text
 
 from app.models import Destination, Place
 from app.provider_http import Guard, ProviderFault
+from app.refinement import FILL_MIN_POPULARITY, FILL_RADIUS_M, FILL_SKIP, _metres
 from app.search import eligible_sql
 from app.search_contracts import PlaceSearch
 from app.trip_contracts import (
@@ -73,6 +75,74 @@ INTEREST_CATEGORIES = {
 }
 
 
+# Words too general to find places by mention.
+VAGUE_WORDS = frozenset(
+    {
+        "things",
+        "stuff",
+        "places",
+        "place",
+        "spots",
+        "spot",
+        "london",
+        "famous",
+        "best",
+        "activities",
+        "activity",
+        "with",
+        "from",
+        "into",
+        "about",
+        "some",
+        "very",
+        "most",
+        "sightseeing",
+        "trip",
+        "tour",
+        "visit",
+        "visits",
+        "interesting",
+        "nice",
+        "good",
+        "kids",
+        "children",
+        "child",
+        "family",
+        "families",
+        "people",
+        "friends",
+    }
+)
+
+
+def stem(word: str) -> str:
+    if word.endswith("ies") and len(word) > 4:
+        return word[:-3] + "y"
+    if word.endswith(("ches", "shes", "sses")):
+        return word[:-2]
+    return word[:-1] if word.endswith("s") and not word.endswith("ss") else word
+
+
+def mention_words(interest: str) -> list[str]:
+    """Content words of an interest (letters only, so they are safe in ILIKE patterns)."""
+    words = re.findall(r"[a-z]{4,}", interest.casefold())
+    return [stem(w) for w in words if w not in VAGUE_WORDS][:3]
+
+
+def entry(hit: Any) -> dict[str, Any]:
+    """A retrieved search hit as a planning candidate with its first cited excerpt."""
+    excerpt = hit.evidence[0].text if hit.evidence else ""
+    return {
+        "id": str(hit.id),
+        "name": hit.name,
+        "category": hit.category,
+        "latitude": hit.latitude,
+        "longitude": hit.longitude,
+        "about": " ".join(excerpt.split())[:420],
+        "citations": [c.model_dump(mode="json") for e in hit.evidence[:1] for c in e.citations][:3],
+    }
+
+
 def interest_categories(interests: list[str]) -> list[str]:
     found: list[str] = []
     for interest in interests:
@@ -105,8 +175,10 @@ so different travellers do not all get the same postcard list. Never choose an a
 category. Include every must_see candidate. For each pick give a short reason tied to the
 user's own words and `minutes`: a realistic time on site for this traveller in this season
 (an exterior-only photo stop such as Big Ben or a bridge is 15-25; major museums 120-180;
-large parks 45-60; palaces whose interiors are closed are photo stops). Do not add places
-that are not listed."""
+large parks 45-60; palaces whose interiors are closed are photo stops). Skip places a
+visitor cannot enter or usefully see from outside when the `about` text says so (private
+homes, offices, government venues, places that no longer stand) unless the user asks for
+them. Do not add places that are not listed."""
 
 NARRATE = """Explain this London plan to the user as JSON. Be brief. For each numbered stop
 write `why` (at most 30 words linking the stop to the user's words, using only the selection reason
@@ -200,18 +272,7 @@ class TripPipeline:
         def keep(hit: Any, rank: int | None) -> None:
             key = str(hit.id)
             if key not in found:
-                text = hit.evidence[0].text if hit.evidence else ""
-                found[key] = {
-                    "id": key,
-                    "name": hit.name,
-                    "category": hit.category,
-                    "latitude": hit.latitude,
-                    "longitude": hit.longitude,
-                    "about": " ".join(text.split())[:420],
-                    "citations": [
-                        c.model_dump(mode="json") for e in hit.evidence[:1] for c in e.citations
-                    ][:3],
-                }
+                found[key] = entry(hit)
             if rank is not None:
                 relevance[key] = min(relevance.get(key, 99), rank)
 
@@ -238,17 +299,20 @@ class TripPipeline:
                     keep(hit, None)
         # The best-known eligible places in categories the interests name, ranked by
         # popularity and treated as relevant matches.
-        for category in interest_categories(request.interests):
-            if category in avoid:
-                continue
-            for rank, row in enumerate(self.famous(category, london, 6)):
+        # Also the best-known places whose sources mention the interest ("castles" finds
+        # the Tower of London, catalogued as a museum; live, the castle category held
+        # only minor castles).
+        lists = [self.famous(london, 6, category=c) for c in interest_categories(request.interests)]
+        lists += [
+            self.famous(london, 6, mention=words)
+            for words in map(mention_words, request.interests)
+            if words
+        ]
+        for rows in lists:
+            for rank, row in enumerate(r for r in rows if r["category"] not in avoid):
                 key = str(row["entity_id"])
                 if key not in found:
-                    # Searching by name returns the same place with its cited evidence.
-                    hit = next(
-                        (h for h in run(str(row["name"]), 3, [category]) if str(h.id) == key),
-                        None,
-                    )
+                    hit = self.resolve(row, run)
                     if hit is None:
                         continue
                     keep(hit, None)
@@ -278,21 +342,97 @@ class TripPipeline:
         order += [k for k in popular if k not in order]
         return [found[k] for k in order[:30]], must_see
 
-    def famous(self, category: str, london: uuid.UUID, limit: int) -> list[dict[str, Any]]:
-        """Most-described places of a category that pass the normal search eligibility."""
+    def famous(
+        self,
+        london: uuid.UUID,
+        limit: int,
+        category: str | None = None,
+        mention: list[str] | None = None,
+    ) -> list[dict[str, Any]]:
+        """Best-known places that pass the normal search eligibility, by popularity.
+
+        `category` limits the catalogue category; `mention` requires every word in the
+        place's published source text.
+        """
         sql, params = eligible_sql(
-            PlaceSearch(query=category, destination_id=london, categories=[category])
+            PlaceSearch(
+                query=category or "places",
+                destination_id=london,
+                categories=[category] if category else [],
+            )
         )
+        where = ""
+        for n, word in enumerate(mention or []):
+            if not re.fullmatch(r"[a-z]{3,}", word):
+                raise ValueError("Mention words are lower-case letters only")
+            where += (" AND " if where else " WHERE ") + f"e.text ILIKE :mention{n}"
+            params[f"mention{n}"] = f"%{word}%"
         with self.service.sessions() as db:
             rows = db.execute(
                 text(
-                    sql + "SELECT DISTINCT e.entity_id, e.name, p.popularity FROM eligible e "
-                    "JOIN places p ON p.id = e.entity_id"
+                    sql + "SELECT DISTINCT e.entity_id, e.name, e.category, e.latitude, "
+                    "e.longitude, p.popularity FROM eligible e "
+                    "JOIN places p ON p.id = e.entity_id" + where
                 ),
                 params,
             ).mappings()
             ranked = sorted((dict(r) for r in rows), key=lambda r: -int(r["popularity"] or 0))
         return ranked[:limit]
+
+    @staticmethod
+    def resolve(row: dict[str, Any], run: Any) -> Any:
+        """The same place found by name, so it carries its cited evidence."""
+        key = str(row["entity_id"])
+        return next(
+            (h for h in run(str(row["name"]), 3, [row["category"]]) if str(h.id) == key), None
+        )
+
+    def spares(
+        self,
+        london: uuid.UUID,
+        centres: list[tuple[float, float]],
+        known: set[str],
+        avoid: list[str],
+        per_centre: int = 3,
+    ) -> list[dict[str, Any]]:
+        """Well-known eligible places near each day's centre, as extra candidates.
+
+        The interest search can leave nothing worth adding near a day (live: a family
+        day held only the Tower of London). Spares are offered "if time allows".
+        """
+        rows = [
+            r
+            for r in self.famous(london, 800)
+            if str(r["entity_id"]) not in known
+            and r["category"] not in avoid
+            and r["category"] not in FILL_SKIP
+            and int(r["popularity"] or 0) >= FILL_MIN_POPULARITY
+        ]
+        search = self.service.tools.search
+
+        def run(query: str, limit: int, categories: list[str]) -> list[Any]:
+            try:
+                request = PlaceSearch(
+                    query=query, destination_id=london, limit=limit, categories=categories
+                )
+                return list(search.search(request).results)
+            except (ValueError, ValidationError):
+                return []
+
+        chosen: list[dict[str, Any]] = []
+        for centre in centres:
+            near = [
+                r
+                for r in rows
+                if _metres(centre, (float(r["latitude"]), float(r["longitude"]))) <= FILL_RADIUS_M
+            ][:per_centre]
+            for row in near:
+                if any(c["id"] == str(row["entity_id"]) for c in chosen):
+                    continue
+                hit = self.resolve(row, run)
+                if hit is not None:
+                    chosen.append({**entry(hit), "popularity": row["popularity"]})
+        return chosen
 
     # ---- 3. select ------------------------------------------------------------------
     def select(

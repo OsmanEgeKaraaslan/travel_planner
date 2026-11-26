@@ -13,20 +13,27 @@ Same 12 persona requests as [the pipeline run](../trip-eval-pipeline/README.md),
 | 5 of 36 Gemini calls took over 8 s and ended three runs with `TIMEOUT` | Gemini read timeout 20 s (runs keep their 90 s deadline) |
 | TfL returned most legs, yet plans showed 0.22 real legs | Legs are directional pairs and the re-plan re-ordered stops once real times arrived. The re-plan now keeps each day's fetched order (`GenerateRequest.keep_order`, `Candidate.order`, `planning.keep_sequence`) |
 | Spare stops were a town (Brentford), an office block (Eighty Strand), a lost castle | Spares come from within 2 km, best-known first (Wikidata sitelinks ≥ 10), never neighbourhoods |
+| Six-visit days fetched only four legs | TfL's 12 requests per run are shared between routed days: five legs a day for one or two days |
+| A family "castles and parks" day held only the Tower of London: the castle category has minor castles, the Tower is catalogued as a museum | Interests also bring in the best-known eligible places whose sources mention them (`TripPipeline.famous(mention=...)`), and well-known places near each day's centre join the spare pool (`TripPipeline.spares`) |
+| One-day plans crossed ~6 km | A one-day plan drops non-must picks more than 5 km from its first pick, and dropped picks are not offered to the planner |
+| Two runs failed on 3 s connects to Gemini | Connect timeout 6 s (nothing is sent until a connection exists) |
 
 ## Automatic checks
 
-Final run (after all changes above): 12 / 12 plans, no failed check (diet 3/3, accessibility, low walking, exclusions, must-see, budget, out-of-scope, needs explained 12/12). Visits per day 4.15 (pipeline run: 3.32), food near the meal break 0.97, **real TfL/ORS legs 0.93** (pipeline run: 0.47; the run before `keep_order`: 0.22).
+Final run (after all changes above): 12 / 12 plans, no failed check (diet 3/3, accessibility, low walking, exclusions, must-see, budget, out-of-scope, needs explained 12/12). Visits per day 4.35 (pipeline run: 3.32), food near the meal break 0.93, **real TfL/ORS legs 1.0** (pipeline run: 0.47; before `keep_order`: 0.22), widest same-day spread 1.2–5.3 km.
+
+TfL's journey planner itself was slow for part of the day (single requests over 20 s, circuit breaker open); one run in that window fell to 0.08 real legs. The final run waited until three probe requests answered within 5 s.
 
 ## Example plans (visits only, final run)
 
-- **History, vegetarian, photos, 2 days:** British Museum · Waterloo Bridge · St Paul's Cathedral · Tower Bridge / Nelson's Column · Buckingham Palace · Big Ben · Banqueting House · London Eye (all 7 legs from TfL).
-- **Coeliac, slow, architecture and bridges:** Millennium Bridge · London Bridge · Tower Bridge · Barbican Estate / Banqueting House · Big Ben · Westminster Bridge · Waterloo Bridge · Buckingham Palace.
-- **Wheelchair, royal history:** St James's Park · Clarence House · Buckingham Palace · Green Park · Chelsea Physic Garden / Kew Gardens · Syon House (step-free TfL legs preferred).
+- **History, vegetarian, photos, 2 days:** Tower of London · Tower Bridge · London Bridge · Londinium · St Paul's Cathedral / Buckingham Palace · Big Ben · Westminster Bridge · Trafalgar Square · British Museum (all 8 legs from TfL).
+- **Family with kids, castles and parks:** Tower Bridge · Tower of London · London Bridge · St Paul's Cathedral · St James's Park.
+- **Wheelchair, royal history:** St James's Park · Buckingham Palace · Clarence House · Green Park · Hyde Park / Kensington Palace · Kensington Gardens · Albert Memorial · Victoria and Albert Museum (step-free TfL legs preferred).
 - **Must see Westminster Abbey and the Tower:** Buckingham Palace · Westminster Abbey · Big Ben · Tower of London.
 
 ## Still weak
 
-- Legs are still fetched one TfL request at a time; a day with six visits fetches the first four legs only.
+- Legs are fetched one TfL request at a time, so a slow TfL hour leaves estimates (labelled as such).
 - The model itself sometimes picks lesser stops (Crosby Hall, Lancaster House: not normally open to visitors). Opening for visitors is not in the catalogue.
-- Single-day plans keep all model picks in one group and can still span ~6 km.
+- "Londinium" (the Roman city, no single site) and buildings not open to visitors can still be picked; the catalogue has no visitor-access field.
+- A low-walking request got a Hampton Court day: reasonable by transit, but far from central London.

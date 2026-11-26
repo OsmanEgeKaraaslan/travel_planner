@@ -45,7 +45,10 @@ Discovery now ranks each category by Wikidata sitelink count. Ranking inside WDQ
 - Places that no longer stand are quarantined at ingestion: Wikidata type "destroyed building or structure" (Q19860854), or dissolved/demolished (P576) without a heritage listing, since for listed churches P576 dates the dissolved institution (live: Palace of Whitehall and Baynard's Castle were offered as royal stops; Temple Church stays).
 - Two catalogue entries for one visit (within 150 m, or one name inside the other) count once (`refinement.same_site`; live: White Tower beside the Tower of London).
 - The re-plan after fetching legs keeps each day's order (`keep_order`): legs are directional pairs, and re-ordering left most unused (real-leg share 0.22 → 0.93).
-- Spare stops are well-known places (sitelinks ≥ 10) within 2 km, never neighbourhoods.
+- Spare stops are well-known places (sitelinks ≥ 10) within 2 km, never neighbourhoods; well-known eligible places near each day's centre join the spare pool, and interests also add the best-known places whose sources mention them.
+- TfL's 12 requests per run are shared between routed days (five legs a day for one or two days).
+- One-day plans drop non-must picks more than 5 km from the first pick.
+- Connect timeout 6 s (two runs failed on 3 s connects to Gemini).
 - Gemini's read timeout is 20 s (5 of 36 calls exceeded 8 s in one evaluation run).
 - Commons thumbnails come from `thumb.wikimedia.org` as well as `upload.wikimedia.org`; rejected images are stored as SQL NULL.
 
@@ -55,7 +58,6 @@ For multi-day trips the selected stops are split into one area per day (`refinem
 
 ## Known gaps
 
-- A single-day plan keeps all model picks in one group, so it can still span ~6 km.
 - Without the estimated-travel consent each day holds one stop until real legs exist.
 - Step-free access is preferred for TfL legs and filtered for restaurants, but not verified for venues.
 - Admission prices remain unknown; low-budget requests are `partly` covered.

@@ -13,7 +13,7 @@ from sqlalchemy import select, text
 from app.agent_contracts import TurnInput
 from app.agent_models import AgentRun, ToolExecution
 from app.trip_contracts import TripRequest
-from app.trip_pipeline import TripPipeline, interest_categories
+from app.trip_pipeline import TripPipeline, interest_categories, mention_words
 
 pytestmark = pytest.mark.integration
 
@@ -81,15 +81,43 @@ def test_interest_words_name_catalogue_categories():
 def test_named_category_adds_its_best_known_eligible_places(service, db):
     london = service.trip.london()
     assert london is not None
-    eligible = service.trip.famous("museum", london, 50)
+    eligible = service.trip.famous(london, 50, category="museum")
     assert eligible
     star = eligible[-1]["entity_id"]
     with db.begin() as session:
         session.execute(text("UPDATE places SET popularity = 999 WHERE id = :i"), {"i": star})
-    found = service.trip.famous("museum", london, 3)
+    found = service.trip.famous(london, 3, category="museum")
     assert found[0]["entity_id"] == star  # popularity order, eligibility kept
     candidates, _ = service.trip.retrieve(request(interests=["museums"]), london)
     assert str(star) in [c["id"] for c in candidates][:18]
+
+
+def test_interest_mentions_are_plain_content_words():
+    assert mention_words("Castles") == ["castle"]
+    assert mention_words("fun activities for kids") == []  # nothing specific to match
+    assert mention_words("street food; DROP TABLE") == ["street", "food", "drop"]
+    assert mention_words("churches") == ["church"]
+
+
+def test_mentions_and_spares_use_eligible_places_only(service, db):
+    london = service.trip.london()
+    every = service.trip.famous(london, 50)
+    assert every
+    word = next(w for w in "synthetic museum fixture".split())
+    mentioned = service.trip.famous(london, 50, mention=[word])
+    assert {r["entity_id"] for r in mentioned} <= {r["entity_id"] for r in every}
+    with pytest.raises(ValueError):
+        service.trip.famous(london, 5, mention=["%"])
+    star = every[0]
+    with db.begin() as session:
+        session.execute(
+            text("UPDATE places SET popularity = 999 WHERE id = :i"), {"i": star["entity_id"]}
+        )
+    centre = (float(star["latitude"]), float(star["longitude"]))
+    spares = service.trip.spares(london, [centre], set(), [])
+    assert str(star["entity_id"]) in [c["id"] for c in spares]
+    assert spares[0]["citations"]  # resolved through search, so evidence is kept
+    assert not service.trip.spares(london, [centre], {str(star["entity_id"])}, [star["category"]])
 
 
 def test_transit_by_default_and_walking_only_when_the_user_wants_it():
