@@ -462,6 +462,52 @@ def validate(snapshot: Snapshot, *, require_all: bool = True) -> ValidationRepor
     return report
 
 
+def keep_sequence(
+    snapshot: Snapshot,
+    day_index: int,
+    ordered: list[Candidate],
+    used: set[uuid.UUID],
+    c: TripConstraints,
+    candidates: dict[uuid.UUID, Candidate],
+    matrix: RouteMatrix,
+) -> None:
+    """Place a day's visits in the given order; each goes after the previous visit.
+
+    Only the meal break may fall between them. A visit that no longer fits (e.g. a
+    real leg is longer than its estimate) is left out; the rest keep their order.
+    """
+    day = snapshot.days[day_index]
+    for candidate in ordered:
+        if (
+            candidate.id in used
+            or candidate.id in c.excluded_place_ids
+            or candidate.category in c.excluded_categories
+            or candidate.hours.closed
+        ):
+            continue
+        item = visit(candidate, c, snapshot.trip_id)
+        last = max((k for k, i in enumerate(day.items) if i.kind == "visit"), default=-1)
+        best: tuple[int, Day] | None = None
+        for position in range(last + 1, len(day.items) + 1):
+            try:
+                proposal = layout(
+                    day, day.items[:position] + [item] + day.items[position:], c, candidates, matrix
+                )
+            except PlanningConflict:
+                continue
+            trial = snapshot.model_copy(deep=True)
+            trial.days[day_index] = proposal
+            if validate(trial, require_all=False).hard_violations:
+                continue
+            travel = sum(leg.duration_s for leg in proposal.legs)
+            if best is None or travel < best[0]:
+                best = travel, proposal
+        if best is not None:
+            day.items, day.legs = best[1].items, best[1].legs
+            snapshot.days[day_index] = day
+            used.add(candidate.id)
+
+
 def generate(
     c: TripConstraints, values: list[Candidate], matrix: RouteMatrix | None = None
 ) -> Snapshot:
@@ -545,6 +591,13 @@ def generate(
         ordered = sorted(values, key=lambda v: (v.id not in c.must_see_ids, -v.score, str(v.id)))
         for day_index, day in enumerate(snapshot.days):
             evaluations = 0
+            fixed_order = sorted(
+                (v for v in values if v.day == day_index and v.order is not None),
+                key=lambda v: v.order or 0,
+            )
+            if fixed_order:
+                keep_sequence(snapshot, day_index, fixed_order, used, c, candidates, matrix)
+                continue
             while sum(i.kind == "visit" for i in day.items) < 6:
                 best: tuple[float, Day, uuid.UUID] | None = None
                 for candidate in ordered:

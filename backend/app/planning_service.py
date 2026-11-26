@@ -181,8 +181,11 @@ class PlanningService:
             request.constraints.excluded_categories,
         )
         days = {pid: index for index, group in enumerate(request.day_groups) for pid in group}
+        positions = {pid: n for group in request.day_groups for n, pid in enumerate(group)}
         for candidate in candidates:
             candidate.day = days.get(candidate.id)
+            if request.keep_order:
+                candidate.order = positions.get(candidate.id)
             if candidate.id in request.visit_minutes and candidate.duration_minutes is None:
                 # Plan-specific estimate (never replaces checked venue durations).
                 candidate.duration_minutes = bounded_minutes(

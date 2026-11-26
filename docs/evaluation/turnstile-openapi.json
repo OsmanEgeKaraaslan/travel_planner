@@ -1223,6 +1223,19 @@
               }
             ],
             "title": "Day"
+          },
+          "order": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 29.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order"
           }
         },
         "additionalProperties": false,
@@ -2021,6 +2034,11 @@
             "type": "object",
             "maxProperties": 30,
             "title": "Visit Minutes"
+          },
+          "keep_order": {
+            "type": "boolean",
+            "title": "Keep Order",
+            "default": false
           }
         },
         "additionalProperties": false,

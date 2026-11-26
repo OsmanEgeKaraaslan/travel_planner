@@ -88,6 +88,7 @@ def test_route_choices_cover_days_with_two_or_more_visits():
         [str(uuid.UUID(int=4))],
     ]
     assert create["candidate_ids"] == [i for g in create["day_groups"] for i in g]
+    assert create["keep_order"] is True  # legs are directional pairs in this order
 
 
 def test_food_choices_anchor_on_the_visit_before_each_meal():
@@ -304,8 +305,14 @@ def test_slow_tfl_leg_is_skipped_without_stopping_the_run(service, db):
     assert [leg["from"] for leg in result.data["legs"]] == [1]
 
 
-def stop(name, lat, lon):
-    return {"id": name, "latitude": lat, "longitude": lon}
+def stop(name, lat, lon, popularity=20, category="monument"):
+    return {
+        "id": name,
+        "latitude": lat,
+        "longitude": lon,
+        "popularity": popularity,
+        "category": category,
+    }
 
 
 WESTMINSTER = [stop("abbey", 51.4993, -0.1273), stop("big-ben", 51.5007, -0.1246)]
@@ -451,7 +458,7 @@ def test_transit_legs_stop_when_the_run_needs_its_remaining_time(service, db):
 
 
 def named(name, lat, lon):
-    return {"id": name, "name": name, "latitude": lat, "longitude": lon}
+    return {"id": name, "name": name, "latitude": lat, "longitude": lon, "popularity": 50}
 
 
 def test_parts_of_one_site_are_one_visit():
@@ -465,3 +472,16 @@ def test_parts_of_one_site_are_one_visit():
     assert len(distinct([tower, white], must={"White Tower"})) == 2  # must-sees stay
     filled = fill_groups([["Tower of London"]], [tower, white, bridge], per_day=3)
     assert filled == [["Tower of London", "Tower Bridge"]]
+
+
+def test_fill_prefers_well_known_places_and_skips_weak_spares():
+    pool = [
+        stop("tower", 51.5081, -0.0759),
+        stop("office-block", 51.5083, -0.0765, popularity=3),  # nearest, little known
+        stop("district", 51.5090, -0.0770, popularity=40, category="neighborhood"),
+        stop("monument", 51.5101, -0.0860, popularity=20),
+        stop("tower-bridge", 51.5055, -0.0754, popularity=90),
+        stop("far-famous", 51.5300, -0.0759, popularity=99),  # 2.4 km away
+    ]
+    filled = fill_groups([["tower"]], pool, per_day=3)
+    assert filled == [["tower", "tower-bridge", "monument"]]

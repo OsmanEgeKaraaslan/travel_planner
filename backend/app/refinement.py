@@ -15,6 +15,11 @@ CLUSTER_SPLIT_M = 1500  # Areas closer than this may share a day without penalty
 OUTLIER_M = 5000  # A stop this far from its day's centre is dropped (unless a must-see).
 SAME_SITE_M = 150  # Closer picks are one visit (live: White Tower beside Tower of London).
 SPLIT_MIN_M = 800  # A crowded area is split into two days only if its ends are this far apart.
+# Spare stops added near a day's centre: well-known places only. Nearest-first filling
+# added a town (Brentford), an office block (Eighty Strand) and a lost castle.
+FILL_RADIUS_M = 2000
+FILL_MIN_POPULARITY = 10  # Wikidata sitelinks; the catalogue median is 2-12 per category
+FILL_SKIP = frozenset({"neighborhood"})
 TOP_PICKS = 3  # A lone stop among the model's first picks keeps its own day.
 FOOD_RADIUS_KM = 0.8
 FILTERED_RADIUS_KM = 1.5
@@ -82,6 +87,8 @@ def regenerate_choice(snapshot: dict[str, Any]) -> dict[str, Any] | None:
                 "constraints": snapshot["constraints"],
                 "candidate_ids": ids,
                 "day_groups": groups,
+                # Fetched legs are directional; keep the order they were fetched in.
+                "keep_order": True,
                 # Keep the plan's estimated visit lengths; the catalogue has none.
                 "visit_minutes": {
                     str(c["id"]): c["duration_minutes"]
@@ -242,10 +249,12 @@ def fill_groups(
     per_day: int,
     avoid: set[str] | None = None,
 ) -> list[list[str]]:
-    """Top up thin days with retrieved candidates close to that day's first stop.
+    """Top up thin days with well-known retrieved candidates near that day's first stop.
 
     Dropping far-away picks can leave a day with one or two stops; the pool holds
-    other eligible, relevance-ranked candidates, so the nearest ones are added.
+    other eligible, relevance-ranked candidates. Within FILL_RADIUS_M the best-known
+    are added first (nearest breaks ties); neighbourhoods and little-known entries
+    are never added as spare stops.
     """
     point = {
         c["id"]: (float(c["latitude"]), float(c["longitude"]))
@@ -270,9 +279,14 @@ def fill_groups(
                 for i in point
                 if i not in used
                 and home(i) == group[0]
-                and _metres(point[i], point[group[0]]) <= OUTLIER_M
+                and _metres(point[i], point[group[0]]) <= FILL_RADIUS_M
+                and entry[i].get("category") not in FILL_SKIP
+                and int(entry[i].get("popularity") or 0) >= FILL_MIN_POPULARITY
             ),
-            key=lambda i: _metres(point[i], point[group[0]]),
+            key=lambda i: (
+                -int(entry[i].get("popularity") or 0),
+                _metres(point[i], point[group[0]]),
+            ),
         )
         for extra in near:
             if len(group) >= per_day:

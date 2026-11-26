@@ -49,6 +49,7 @@ export function PlanForm({
     setError("");
     onSubmit({
       query: query.trim() || "cultural history",
+      keep_order: false,
       constraints: {
         destination_id: city,
         date_from: date,

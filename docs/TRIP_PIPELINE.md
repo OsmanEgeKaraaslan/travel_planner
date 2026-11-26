@@ -44,6 +44,8 @@ Discovery now ranks each category by Wikidata sitelink count. Ranking inside WDQ
 - Every plan, including single-day ones, gets one spare nearby candidate per day; the planner uses it only if time remains (a single day previously ended at 13:49 after the Tower of London).
 - Places that no longer stand are quarantined at ingestion: Wikidata type "destroyed building or structure" (Q19860854), or dissolved/demolished (P576) without a heritage listing, since for listed churches P576 dates the dissolved institution (live: Palace of Whitehall and Baynard's Castle were offered as royal stops; Temple Church stays).
 - Two catalogue entries for one visit (within 150 m, or one name inside the other) count once (`refinement.same_site`; live: White Tower beside the Tower of London).
+- The re-plan after fetching legs keeps each day's order (`keep_order`): legs are directional pairs, and re-ordering left most unused (real-leg share 0.22 → 0.93).
+- Spare stops are well-known places (sitelinks ≥ 10) within 2 km, never neighbourhoods.
 - Gemini's read timeout is 20 s (5 of 36 calls exceeded 8 s in one evaluation run).
 - Commons thumbnails come from `thumb.wikimedia.org` as well as `upload.wikimedia.org`; rejected images are stored as SQL NULL.
 
@@ -58,3 +60,4 @@ For multi-day trips the selected stops are split into one area per day (`refinem
 - Step-free access is preferred for TfL legs and filtered for restaurants, but not verified for venues.
 - Admission prices remain unknown; low-budget requests are `partly` covered.
 - Under back-to-back requests TfL timeouts can open the circuit breaker, leaving estimated legs.
+- Whether a building is open to visitors is not in the catalogue (Crosby Hall, Lancaster House can be picked).

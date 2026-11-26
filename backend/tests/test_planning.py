@@ -2,6 +2,7 @@
 
 import random
 import time as clock
+import uuid
 from datetime import UTC, date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
@@ -495,3 +496,28 @@ def test_visit_minutes_must_cover_requested_candidates_only():
         GenerateRequest.model_validate({**base, "visit_minutes": {str(candidate(9).id): 20}})
     with pytest.raises(ValidationError):
         GenerateRequest.model_validate({**base, "visit_minutes": {str(ids[0]): 900}})
+
+
+def test_fixed_order_keeps_fetched_legs_in_use():
+    # Reverse pairs are much faster, so a free planner would re-order the day and lose
+    # the legs fetched for the given direction.
+    values = [candidate(n).model_copy(update={"day": 0, "order": n - 1}) for n in (1, 2, 3)]
+    legs = matrix(values)
+    for a, b in [(1, 2), (2, 3)]:
+        legs[str(uuid.UUID(int=a)), str(uuid.UUID(int=b))] = legs[
+            str(uuid.UUID(int=a)), str(uuid.UUID(int=b))
+        ].model_copy(update={"duration_s": 1500})
+    plan = generate(constraints(days=1), values, legs)
+    visits = [i.place_id for i in plan.days[0].items if i.kind == "visit"]
+    assert visits == [v.id for v in values]
+    assert all(leg.evidence == "provider_reported" for leg in plan.days[0].legs)
+
+
+def test_keep_order_needs_day_groups():
+    from app.planning_contracts import GenerateRequest
+
+    ids = [candidate(n).id for n in (1, 2)]
+    base = {"constraints": constraints(days=1).model_dump(mode="json"), "candidate_ids": ids}
+    with pytest.raises(ValidationError):
+        GenerateRequest.model_validate({**base, "keep_order": True})
+    assert GenerateRequest.model_validate({**base, "day_groups": [ids], "keep_order": True})

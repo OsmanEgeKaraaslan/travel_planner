@@ -64,6 +64,8 @@ class Candidate(Point):
     price_evidence: EvidenceState = "unknown"
     # Day index the candidate is reserved for (area grouping); None = any day.
     day: int | None = Field(default=None, ge=0, le=4)
+    # Visit position kept within that day (re-planning with fetched legs); None = free.
+    order: int | None = Field(default=None, ge=0, le=29)
 
     @model_validator(mode="after")
     def price_support(self) -> "Candidate":
@@ -264,6 +266,9 @@ class GenerateRequest(Contract):
     # Estimated visit minutes for this plan (e.g. an exterior-only photo stop); clamped
     # by category in the planner and always labelled as estimates.
     visit_minutes: dict[uuid.UUID, int] = Field(default_factory=dict, max_length=30)
+    # Keep each day group's listed order. Fetched transit legs are directional pairs;
+    # re-ordering after they arrive left most of them unused (live: 0.22 coverage).
+    keep_order: bool = False
 
     @model_validator(mode="after")
     def groups_fit(self) -> "GenerateRequest":
@@ -278,6 +283,8 @@ class GenerateRequest(Contract):
             raise ValueError("Visit minutes may only cover requested candidates")
         if any(not 5 <= v <= 480 for v in self.visit_minutes.values()):
             raise ValueError("Visit minutes must be between 5 and 480")
+        if self.keep_order and not self.day_groups:
+            raise ValueError("Keeping order needs day groups")
         return self
 
 

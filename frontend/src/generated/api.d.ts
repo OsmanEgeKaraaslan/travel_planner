@@ -539,6 +539,8 @@ export interface components {
             price_evidence: "official_checked" | "provider_reported" | "estimated" | "unknown" | "conflicting";
             /** Day */
             day?: number | null;
+            /** Order */
+            order?: number | null;
         };
         /** ChangedItem */
         ChangedItem: {
@@ -837,6 +839,11 @@ export interface components {
             visit_minutes?: {
                 [key: string]: number;
             };
+            /**
+             * Keep Order
+             * @default false
+             */
+            keep_order: boolean;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
