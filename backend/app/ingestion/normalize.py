@@ -67,6 +67,27 @@ def cultural_support(claims: dict[str, Any], excerpt: str) -> bool:
     return sum(bool(re.search(pattern, excerpt, re.I)) for pattern in families) >= 2
 
 
+class Gone(ValueError):
+    """The source says the place was demolished, dissolved or abolished."""
+
+
+DESTROYED = "Q19860854"  # "destroyed building or structure"
+
+
+def gone(entity: dict[str, Any]) -> bool:
+    """A route must not send people to a place that no longer stands.
+
+    Live: Palace of Whitehall and Baynard's Castle were offered as royal stops. P576
+    (dissolved/demolished) alone is too broad: for listed churches it dates the
+    dissolved institution (Temple Church, The Charterhouse), so a heritage listing
+    keeps a place unless its type says the structure was destroyed (Baynard's Castle
+    is a scheduled monument of buried remains).
+    """
+    if DESTROYED in entity_ids(entity, "P31"):
+        return True
+    return bool(statement_values(entity, "P576")) and not statement_values(entity, "P1435")
+
+
 def normalize(
     entity: dict[str, Any],
     kind: str,
@@ -80,6 +101,8 @@ def normalize(
     if kind == "destination" and qid != "Q84" and "Q46" not in entity_ids(entity, "P30"):
         raise ValueError("Destination lacks an explicit European-continent assertion")
     name = entity.get("labels", {}).get("en", {}).get("value", "")
+    if kind == "place" and gone(entity):
+        raise Gone("Place no longer exists (Wikidata P576/destroyed-structure type)")
     coordinates = statement_values(entity, "P625")
     coordinates = [value for value in coordinates if value.get("globe", "").endswith("/Q2")]
     if not coordinates:

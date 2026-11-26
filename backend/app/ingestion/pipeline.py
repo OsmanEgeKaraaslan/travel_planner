@@ -18,7 +18,7 @@ from app.ingestion.contracts import (
     SourceFailure,
     digest,
 )
-from app.ingestion.normalize import cultural_support, normalize
+from app.ingestion.normalize import Gone, cultural_support, normalize
 from app.ingestion.sources import Wikimedia, entity_ids, statement_values
 from app.knowledge import (
     DocumentEmbedding,
@@ -265,6 +265,10 @@ class Pipeline:
                                 candidate.image = images.get(candidate.image_file)
                             outcome = self.publish(candidate)
                             cp[outcome] += 1
+                        except Gone as exc:
+                            # Already-published places are withdrawn, not just skipped.
+                            self.quarantine_existing(qid)
+                            self.issue(run_id, qid, "quarantined", str(exc))
                         except (ValueError, KeyError) as exc:
                             self.issue(run_id, qid, "quarantined", str(exc))
                         except Exception as exc:

@@ -298,3 +298,51 @@ def test_image_without_complete_attribution_is_not_stored(db, pipeline):
             session.scalar(select(func.count()).select_from(Place).where(Place.image.is_(None)))
             == 1
         )
+
+
+def test_demolished_place_is_withdrawn_on_refresh(db, pipeline):
+    pipeline.execute(force_refresh=True)
+    gone = {
+        "rank": "normal",
+        "mainsnak": {"datavalue": {"value": {"time": "+1698-01-04T00:00:00Z"}}},
+    }
+    pipeline.source.records["Q900001"]["claims"]["P576"] = [gone]
+    pipeline.source.records["Q900001"]["lastrevid"] = 2
+    pipeline.execute(force_refresh=True)
+    with db() as session:
+        place = session.scalar(select(Place))
+        assert place.status == "quarantined"
+        published = session.scalars(
+            select(SemanticDocument.published).where(SemanticDocument.place_id == place.id)
+        ).all()
+        assert published and not any(published)
+        issue = session.scalar(
+            select(IngestionIssue).where(IngestionIssue.external_id == "Q900001")
+        )
+        assert "P576" in issue.details
+
+
+def test_listed_building_of_a_dissolved_institution_stays_published(db, pipeline):
+    record = pipeline.source.records["Q900001"]
+    claim = {
+        "rank": "normal",
+        "mainsnak": {"datavalue": {"value": {"time": "+1539-01-01T00:00:00Z"}}},
+    }
+    record["claims"]["P576"] = [claim]
+    record["claims"]["P1435"] = [
+        {"rank": "normal", "mainsnak": {"datavalue": {"value": {"id": "Q15700818"}}}}
+    ]
+    pipeline.execute(force_refresh=True)
+    with db() as session:
+        assert session.scalar(select(Place)).status == "active"
+
+
+def test_destroyed_structure_is_withdrawn_even_when_listed(db, pipeline):
+    record = pipeline.source.records["Q900001"]
+    listed = {"rank": "normal", "mainsnak": {"datavalue": {"value": {"id": "Q219538"}}}}
+    destroyed = {"rank": "normal", "mainsnak": {"datavalue": {"value": {"id": "Q19860854"}}}}
+    record["claims"]["P1435"] = [listed]
+    record["claims"]["P31"].append(destroyed)
+    pipeline.execute(force_refresh=True)
+    with db() as session:
+        assert session.scalar(select(Place)) is None
