@@ -19,7 +19,13 @@ from app.models import Destination
 from app.planning import generate
 from app.planning_facts import apply_receipts
 from app.provider_http import ProviderFault
-from app.refinement import food_choices, regenerate_choice, route_choices
+from app.refinement import (
+    area_groups,
+    fill_groups,
+    food_choices,
+    regenerate_choice,
+    route_choices,
+)
 
 pytestmark = pytest.mark.integration
 
@@ -72,9 +78,13 @@ def test_route_choices_cover_days_with_two_or_more_visits():
     assert route_choices(plan, routable=False) == []
     assert route_choices(snapshot(mode="drive"), routable=True) == []
     regenerate = regenerate_choice(plan)
-    assert regenerate["arguments"]["create"]["candidate_ids"] == [
-        c["id"] for c in plan["candidates"]
+    create = regenerate["arguments"]["create"]
+    # Scheduled stops stay on their days so the fetched legs still apply.
+    assert create["day_groups"] == [
+        [str(uuid.UUID(int=n)) for n in (1, 2, 3)],
+        [str(uuid.UUID(int=4))],
     ]
+    assert create["candidate_ids"] == [i for g in create["day_groups"] for i in g]
 
 
 def test_food_choices_anchor_on_the_visit_before_each_meal():
@@ -289,3 +299,75 @@ def test_slow_tfl_leg_is_skipped_without_stopping_the_run(service, db):
     result = service.tools.invoke("calculate_routes", args, RunGuard(service, run_id, True))
     assert result.status == "partial" and result.code is None
     assert [leg["from"] for leg in result.data["legs"]] == [1]
+
+
+def stop(name, lat, lon):
+    return {"id": name, "latitude": lat, "longitude": lon}
+
+
+WESTMINSTER = [stop("abbey", 51.4993, -0.1273), stop("big-ben", 51.5007, -0.1246)]
+GREENWICH = [stop("queens-house", 51.4810, -0.0036), stop("observatory", 51.4769, -0.0005)]
+
+
+def test_area_groups_put_each_area_on_its_own_day():
+    mixed = [WESTMINSTER[0], GREENWICH[0], WESTMINSTER[1], GREENWICH[1]]
+    groups = area_groups(mixed, 2)
+    assert sorted(map(sorted, groups)) == [
+        ["abbey", "big-ben"],
+        ["observatory", "queens-house"],
+    ]
+    assert groups[0][0] == "abbey"  # the first (most important) stop seeds day one
+
+
+def test_area_groups_keep_close_stops_together_and_single_days_whole():
+    assert area_groups(WESTMINSTER, 3) == [["abbey", "big-ben"]]  # one area only
+    assert area_groups(WESTMINSTER + GREENWICH, 1) == [
+        ["abbey", "big-ben", "queens-house", "observatory"]
+    ]
+    assert area_groups([], 2) == []
+
+
+def test_area_groups_place_must_sees_before_capacity_runs_out():
+    stops = [WESTMINSTER[0], *GREENWICH, stop("st-james", 51.5025, -0.1348), WESTMINSTER[1]]
+    groups = area_groups(stops, 2, must={"big-ben"})
+    assert any("big-ben" in g for g in groups)
+    assert sum(len(g) for g in groups) == len(stops)
+
+
+def test_area_groups_keep_neighbours_together_instead_of_balancing_sizes():
+    # Real failure: equal-size days moved Green Park next to Kew Gardens.
+    central = [
+        stop("buckingham", 51.5014, -0.1419),
+        stop("green-park", 51.5039, -0.1428),
+        stop("st-james", 51.5025, -0.1348),
+        stop("abbey", 51.4993, -0.1273),
+    ]
+    kew = stop("kew", 51.4787, -0.2956)
+    groups = area_groups([central[0], kew, *central[1:]], 2)
+    assert sorted(groups[0]) == sorted(s["id"] for s in central)
+    assert groups[1] == ["kew"]
+
+
+def test_area_groups_drop_far_outliers_but_keep_must_sees():
+    central = [stop("buckingham", 51.5014, -0.1419), stop("abbey", 51.4993, -0.1273)]
+    east = [stop("tower", 51.5081, -0.0759), stop("tower-bridge", 51.5055, -0.0754)]
+    far = stop("kew", 51.4787, -0.2956)
+    groups = area_groups([*central, *east, far], 2)
+    assert "kew" not in {i for g in groups for i in g}
+    kept = area_groups([*central, *east, far], 2, must={"kew"})
+    assert "kew" in {i for g in kept for i in g}
+
+
+def test_fill_groups_tops_up_thin_days_with_nearby_candidates():
+    pool = [
+        stop("tower", 51.5081, -0.0759),
+        stop("tower-bridge", 51.5055, -0.0754),
+        stop("monument", 51.5101, -0.0860),
+        stop("kew", 51.4787, -0.2956),
+        stop("abbey", 51.4993, -0.1273),
+    ]
+    filled = fill_groups([["abbey"], ["tower"]], pool, per_day=3, avoid={"monument"})
+    assert filled[1][:2] == ["tower", "tower-bridge"]  # nearest first
+    assert "monument" not in filled[1]  # avoided ids are never added
+    assert all("kew" not in g for g in filled)  # too far from either day
+    assert len({i for g in filled for i in g}) == sum(len(g) for g in filled)

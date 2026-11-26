@@ -1210,6 +1210,19 @@
             ],
             "title": "Price Evidence",
             "default": "unknown"
+          },
+          "day": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 4.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Day"
           }
         },
         "additionalProperties": false,
@@ -1985,6 +1998,18 @@
             "type": "array",
             "maxItems": 30,
             "title": "Candidate Ids"
+          },
+          "day_groups": {
+            "items": {
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "type": "array"
+            },
+            "type": "array",
+            "maxItems": 5,
+            "title": "Day Groups"
           }
         },
         "additionalProperties": false,
@@ -4115,6 +4140,30 @@
             "type": "array",
             "maxItems": 10,
             "title": "Appointments"
+          },
+          "first_day_start": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Day Start"
+          },
+          "last_day_end": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Day End"
           }
         },
         "additionalProperties": false,

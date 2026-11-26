@@ -36,10 +36,16 @@ from app.model_usage import ModelUsage, summarize_usage
 from app.models import BudgetAccount, Destination, Principal, RuntimeControl
 from app.planning_models import PlanProposal
 from app.provider_http import PaidHTTP, ProviderFault
-from app.refinement import food_choices, regenerate_choice, route_choices
+from app.refinement import (
+    area_groups,
+    fill_groups,
+    food_choices,
+    regenerate_choice,
+    route_choices,
+)
 from app.search import SearchService
 from app.telemetry import observed
-from app.trip_pipeline import TripPipeline
+from app.trip_pipeline import PACE_STOPS, TripPipeline
 from app.turnstile import Turnstile, TurnstileError
 
 log = logging.getLogger(__name__)
@@ -615,6 +621,29 @@ class AgentService:
         counted["input_tokens"] += usage["input_tokens"]
         counted["output_tokens"] += usage["output_tokens"]
         constraints, needs = self.trip.constraints(request, london, consent, must_see)
+        query = " ".join(request.interests)[:240] or "famous landmarks"
+        where = {c["id"]: c for c in candidates}
+        groups = area_groups(
+            [where[p["id"]] for p in picks if p["id"] in where],
+            int(constraints["days"]),
+            set(constraints["must_see_ids"]),
+        )
+        if len(groups) > 1:
+            per_day = PACE_STOPS["slow" if request.with_children else request.pace]
+            groups = fill_groups(groups, candidates, per_day)
+            chosen = {p["id"] for p in picks}
+            for pid in (i for g in groups for i in g if i not in chosen):
+                picks.append(
+                    {
+                        "id": pid,
+                        "name": where[pid]["name"],
+                        "reason": "Close to your other stops that day.",
+                        "image": where[pid].get("image"),
+                    }
+                )
+            grouped = {i for g in groups for i in g}
+            picks = [p for p in picks if p["id"] in grouped]
+        # Recorded after grouping so the receipt shows the stops actually planned.
         selected = len(receipts)
         counted["receipts"] = [
             *receipts,
@@ -622,10 +651,9 @@ class AgentService:
                 run.id,
                 selected,
                 "select_trip",
-                {"picks": picks, "candidates": len(candidates)},
+                {"picks": picks, "candidates": len(candidates), "day_groups": groups},
             ),
         ]
-        query = " ".join(request.interests)[:240] or "famous landmarks"
         return counted | {
             "trip_stage": "plan",
             "trip": {
@@ -643,6 +671,8 @@ class AgentService:
                         "constraints": constraints,
                         "candidate_ids": [p["id"] for p in picks],
                         "query": query,
+                        # One compact area per day; single-day trips need no groups.
+                        **({"day_groups": groups} if len(groups) > 1 else {}),
                     },
                 },
             },

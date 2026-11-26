@@ -537,6 +537,8 @@ export interface components {
              * @enum {string}
              */
             price_evidence: "official_checked" | "provider_reported" | "estimated" | "unknown" | "conflicting";
+            /** Day */
+            day?: number | null;
         };
         /** ChangedItem */
         ChangedItem: {
@@ -829,6 +831,8 @@ export interface components {
             query: string;
             /** Candidate Ids */
             candidate_ids?: string[];
+            /** Day Groups */
+            day_groups?: string[][];
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -1642,6 +1646,10 @@ export interface components {
             must_see_ids?: string[];
             /** Appointments */
             appointments?: components["schemas"]["Appointment"][];
+            /** First Day Start */
+            first_day_start?: string | null;
+            /** Last Day End */
+            last_day_end?: string | null;
         };
         /** TripDiff */
         TripDiff: {

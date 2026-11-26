@@ -6,10 +6,13 @@ action is an ordinary allowlisted tool call, so validation, permissions, quotas,
 budgets and receipts apply exactly as for model-chosen calls.
 """
 
+import math
 from typing import Any
 
 REFINED_DAYS = 3  # Keeps a full refinement inside the 12-step / 20-request run limits.
 MAX_ROUTE_POINTS = 5  # At most four legs per day (TfL needs one request per leg).
+CLUSTER_SPLIT_M = 1500  # Areas closer than this may share a day without penalty.
+OUTLIER_M = 5000  # A stop this far from its day's centre is dropped (unless a must-see).
 FOOD_RADIUS_KM = 0.8
 FILTERED_RADIUS_KM = 1.5
 # Halal/kosher tags are rare in OpenStreetMap (4 halal places within 1.5 km of Covent
@@ -56,15 +59,27 @@ def route_choices(snapshot: dict[str, Any], routable: bool) -> list[dict[str, An
 
 
 def regenerate_choice(snapshot: dict[str, Any]) -> dict[str, Any] | None:
-    """Rebuild from the same constraints and candidates; route receipts now apply."""
-    ids = [str(c["id"]) for c in snapshot.get("candidates", [])][:30]
+    """Rebuild with the scheduled stops kept on their days, so fetched legs apply.
+
+    Re-planning from every candidate could swap stops or days and leave the new
+    pairs on estimates; keeping each day's stops means the real legs fit them.
+    """
+    groups = [
+        [str(item["place_id"]) for item in _visits(day) if item.get("place_id")]
+        for day in snapshot.get("days", [])
+    ]
+    ids = [pid for group in groups for pid in group][:30]
     if not ids:
         return None
     return {
         "tool": "generate_or_optimize_itinerary",
         "arguments": {
             "action": "create",
-            "create": {"constraints": snapshot["constraints"], "candidate_ids": ids},
+            "create": {
+                "constraints": snapshot["constraints"],
+                "candidate_ids": ids,
+                "day_groups": groups,
+            },
         },
     }
 
@@ -122,3 +137,91 @@ def food_choices(
             )
         )
     return choices
+
+
+def _metres(a: tuple[float, float], b: tuple[float, float]) -> float:
+    lat = math.radians((a[0] + b[0]) / 2)
+    dy = (a[0] - b[0]) * 111_320
+    dx = (a[1] - b[1]) * 111_320 * math.cos(lat)
+    return math.hypot(dx, dy)
+
+
+def area_groups(
+    stops: list[dict[str, Any]], days: int, must: set[str] | None = None
+) -> list[list[str]]:
+    """Split ordered stops into one compact area per day (deterministic).
+
+    Centres are the highest-priority stops at least CLUSTER_SPLIT_M apart; each stop
+    joins its nearest centre without a capacity limit (equal-size days pushed
+    neighbours of a central stop onto a far-away day in real runs). Stops more than
+    OUTLIER_M from their centre are dropped unless they are must-sees; the planner
+    already caps visits per day.
+    """
+    must = must or set()
+    placed = [s for s in stops if s.get("latitude") is not None and s.get("longitude") is not None]
+    if days <= 1 or len(placed) <= 1:
+        return [[s["id"] for s in placed]] if placed else []
+    point = {s["id"]: (float(s["latitude"]), float(s["longitude"])) for s in placed}
+    # Centres follow priority (the model's order), not distance: farthest-first made
+    # low-priority outliers such as Kew a day's centre in real runs.
+    seeds = [placed[0]["id"]]
+    for stop in placed[1:]:
+        if len(seeds) >= days:
+            break
+        if min(_metres(point[stop["id"]], point[c]) for c in seeds) >= CLUSTER_SPLIT_M:
+            seeds.append(stop["id"])
+    # Fixed centres (no k-means): moving centroids let an outlier pull a day around
+    # itself and become its own day.
+    groups: list[list[str]] = [[] for _ in seeds]
+    for stop in placed:
+        nearest = min(range(len(seeds)), key=lambda k: _metres(point[stop["id"]], point[seeds[k]]))
+        far = _metres(point[stop["id"]], point[seeds[nearest]]) > OUTLIER_M
+        if not far or stop["id"] in must:
+            groups[nearest].append(stop["id"])
+    kept = groups
+    # Most important area first: the day holding the highest-priority stop.
+    rank = {s["id"]: n for n, s in enumerate(placed)}
+    return sorted((g for g in kept if g), key=lambda g: min(rank[i] for i in g))
+
+
+def fill_groups(
+    groups: list[list[str]],
+    pool: list[dict[str, Any]],
+    per_day: int,
+    avoid: set[str] | None = None,
+) -> list[list[str]]:
+    """Top up thin days with retrieved candidates close to that day's first stop.
+
+    Dropping far-away picks can leave a day with one or two stops; the pool holds
+    other eligible, relevance-ranked candidates, so the nearest ones are added.
+    """
+    point = {
+        c["id"]: (float(c["latitude"]), float(c["longitude"]))
+        for c in pool
+        if c.get("latitude") is not None and c.get("longitude") is not None
+    }
+    used = {i for g in groups for i in g} | (avoid or set())
+    filled = [list(g) for g in groups]
+    seeds = [g[0] for g in filled if g and g[0] in point]
+
+    def home(i: str) -> str:
+        # A candidate may only fill the day whose centre is nearest to it.
+        return min(seeds, key=lambda c: _metres(point[i], point[c]))
+
+    for group in filled:
+        if not group or group[0] not in point:
+            continue
+        near = sorted(
+            (
+                i
+                for i in point
+                if i not in used
+                and home(i) == group[0]
+                and _metres(point[i], point[group[0]]) <= OUTLIER_M
+            ),
+            key=lambda i: _metres(point[i], point[group[0]]),
+        )
+        for extra in near[: max(0, per_day - len(group))]:
+            group.append(extra)
+            used.add(extra)
+    return filled

@@ -180,6 +180,9 @@ class PlanningService:
             request.query,
             request.constraints.excluded_categories,
         )
+        days = {pid: index for index, group in enumerate(request.day_groups) for pid in group}
+        for candidate in candidates:
+            candidate.day = days.get(candidate.id)
         routes = apply_receipts(candidates, request.constraints, receipts or [])
         snapshot = generate(request.constraints, candidates, routes)
         check_if(check)

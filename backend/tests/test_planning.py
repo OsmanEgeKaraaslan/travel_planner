@@ -450,3 +450,24 @@ def test_arrival_and_departure_narrow_first_and_last_day():
 def test_arrival_after_sightseeing_hours_is_rejected_not_widened():
     with pytest.raises(ValidationError):
         constraints(days=1, first_day_start=time(19))
+
+
+def test_day_reserved_candidates_are_only_scheduled_on_their_day():
+    first = candidate(1).model_copy(update={"day": 1})
+    second = candidate(2).model_copy(update={"day": 0})
+    plan = generate(constraints(days=2), [first, second], {})
+    by_day = [{i.place_id for i in d.items if i.kind == "visit"} for d in plan.days]
+    assert first.id in by_day[1] and first.id not in by_day[0]
+    assert second.id in by_day[0]
+
+
+def test_day_groups_must_fit_trip_and_candidates():
+    from app.planning_contracts import GenerateRequest
+
+    ids = [candidate(n).id for n in (1, 2)]
+    base = {"constraints": constraints(days=1).model_dump(mode="json"), "candidate_ids": ids}
+    with pytest.raises(ValidationError):
+        GenerateRequest.model_validate({**base, "day_groups": [[ids[0]], [ids[1]]]})
+    with pytest.raises(ValidationError):
+        GenerateRequest.model_validate({**base, "day_groups": [[candidate(9).id]]})
+    assert GenerateRequest.model_validate({**base, "day_groups": [ids]}).day_groups == [ids]

@@ -42,9 +42,13 @@ Discovery now ranks each category by Wikidata sitelink count. Ranking inside WDQ
 - Diet-filtered food uses Geoapify's broad `catering` class (halal places are mostly cafes/takeaways); halal/kosher search 3 km.
 - Commons thumbnails come from `thumb.wikimedia.org` as well as `upload.wikimedia.org`; rejected images are stored as SQL NULL.
 
+## Area grouping
+
+For multi-day trips the selected stops are split into one area per day (`refinement.area_groups`): day centres are the highest-priority picks at least 1.5 km apart, every stop joins its nearest centre (no equal-size balancing, which pushed central stops onto far days), stops more than 5 km from their centre are dropped unless they are must-sees, and thin days are topped up with retrieved candidates nearest to that day's centre (`fill_groups`). The planner only tries a reserved candidate on its own day (`GenerateRequest.day_groups`, `Candidate.day`), and the post-route regeneration keeps each day's scheduled stops so fetched legs still apply. Measured effect: widest same-day spread in multi-day plans 5.9 → 2.8 km mean, 12.6 → 5.0 km worst.
+
 ## Known gaps
 
-- No area clustering: stops far apart can share a day.
+- Area grouping is applied to multi-day trips only; single-day plans can still span ~6 km.
 - Without the estimated-travel consent each day holds one stop until real legs exist.
 - Step-free access is preferred for TfL legs and filtered for restaurants, but not verified for venues.
 - Admission prices remain unknown; low-budget requests are `partly` covered.

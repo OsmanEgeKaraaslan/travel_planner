@@ -14,6 +14,7 @@ Geoapify calls) and, with --baseline, 12 direct Gemini calls. Under $0.50.
 
 import argparse
 import json
+import math
 import os
 import time
 import uuid
@@ -156,6 +157,22 @@ def diet_ok(expected: dict[str, Any], receipts: list[dict[str, Any]]) -> bool:
     return bool(suggestions) and all(expected["diet"] in s.get("tags", []) for s in suggestions)
 
 
+def max_spread(snapshot: dict[str, Any]) -> float | None:
+    """Largest straight-line distance between two stops on the same day (km)."""
+    where = {
+        str(c["id"]): (c["latitude"], c["longitude"]) for c in snapshot.get("candidates", [])
+    }
+    worst = 0.0
+    for day in snapshot.get("days", []):
+        points = [where[str(i["place_id"])] for i in day.get("items", []) if str(i.get("place_id")) in where]
+        for a in points:
+            for b in points:
+                lat = math.radians((a[0] + b[0]) / 2)
+                d = math.hypot((a[0] - b[0]) * 111.32, (a[1] - b[1]) * 111.32 * math.cos(lat))
+                worst = max(worst, d)
+    return round(worst, 1) if snapshot.get("days") else None
+
+
 def check(expected: dict[str, Any], outcome: dict[str, Any]) -> dict[str, Any]:
     """Automatic checks. None = not applicable; False = failed; True = passed."""
     run, proposal = outcome["run"], outcome["proposal"]
@@ -192,6 +209,7 @@ def check(expected: dict[str, Any], outcome: dict[str, Any]) -> dict[str, Any]:
         if proposal
         else None,
         "visits_per_day": round(sum(map(len, visits)) / len(days), 2) if days else 0,
+        "max_day_spread_km": max_spread(snapshot),
         "food_day_share": round(len(food_days) / len(days), 2) if days else 0,
         "real_leg_share": round(
             sum(leg.get("evidence") == "provider_reported" for leg in legs) / len(legs), 2

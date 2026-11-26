@@ -511,6 +511,7 @@ def generate(
                         or candidate.id in c.excluded_place_ids
                         or candidate.category in c.excluded_categories
                         or candidate.hours.closed
+                        or (candidate.day is not None and candidate.day != day_index)
                     ):
                         continue
                     item = visit(candidate, c, snapshot.trip_id)

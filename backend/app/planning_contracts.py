@@ -62,6 +62,8 @@ class Candidate(Point):
     duration_evidence: Literal["official_checked", "provider_reported", "estimated"] = "estimated"
     price_pence: int | None = Field(default=None, ge=0, le=1000000)
     price_evidence: EvidenceState = "unknown"
+    # Day index the candidate is reserved for (area grouping); None = any day.
+    day: int | None = Field(default=None, ge=0, le=4)
 
     @model_validator(mode="after")
     def price_support(self) -> "Candidate":
@@ -257,6 +259,19 @@ class GenerateRequest(Contract):
     constraints: TripConstraints
     query: str = Field(default="cultural history", min_length=1, max_length=240)
     candidate_ids: list[uuid.UUID] = Field(default_factory=list, max_length=30)
+    # Optional area grouping: day_groups[i] lists candidates reserved for day i.
+    day_groups: list[list[uuid.UUID]] = Field(default_factory=list, max_length=5)
+
+    @model_validator(mode="after")
+    def groups_fit(self) -> "GenerateRequest":
+        grouped = [i for group in self.day_groups for i in group]
+        if len(self.day_groups) > self.constraints.days:
+            raise ValueError("More day groups than trip days")
+        if len(grouped) != len(set(grouped)) or len(grouped) > 30:
+            raise ValueError("Each candidate belongs to at most one day group")
+        if self.candidate_ids and not set(grouped) <= set(self.candidate_ids):
+            raise ValueError("Day groups may only use requested candidates")
+        return self
 
 
 class EditRequest(Contract):
