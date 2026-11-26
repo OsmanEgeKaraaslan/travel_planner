@@ -471,3 +471,27 @@ def test_day_groups_must_fit_trip_and_candidates():
     with pytest.raises(ValidationError):
         GenerateRequest.model_validate({**base, "day_groups": [[candidate(9).id]]})
     assert GenerateRequest.model_validate({**base, "day_groups": [ids]}).day_groups == [ids]
+
+
+def test_exterior_categories_get_short_default_visits_and_estimates_are_bounded():
+    from app.planning import bounded_minutes
+
+    bridge = candidate(1).model_copy(update={"category": "bridge", "duration_minutes": None})
+    plan = generate(constraints(days=1), [bridge], {})
+    item = next(i for d in plan.days for i in d.items if i.kind == "visit")
+    assert (item.end - item.start).total_seconds() / 60 == 20 + item.entry_buffer_minutes
+    assert bounded_minutes("bridge", 200) == 40  # a bridge is never a three-hour visit
+    assert bounded_minutes("museum", 5) == 45
+    assert bounded_minutes("unknown", 500) == 180
+
+
+def test_visit_minutes_must_cover_requested_candidates_only():
+    from app.planning_contracts import GenerateRequest
+
+    ids = [candidate(n).id for n in (1, 2)]
+    base = {"constraints": constraints(days=1).model_dump(mode="json"), "candidate_ids": ids}
+    assert GenerateRequest.model_validate({**base, "visit_minutes": {str(ids[0]): 20}})
+    with pytest.raises(ValidationError):
+        GenerateRequest.model_validate({**base, "visit_minutes": {str(candidate(9).id): 20}})
+    with pytest.raises(ValidationError):
+        GenerateRequest.model_validate({**base, "visit_minutes": {str(ids[0]): 900}})

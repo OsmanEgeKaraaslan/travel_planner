@@ -13,6 +13,9 @@ REFINED_DAYS = 3  # Keeps a full refinement inside the 12-step / 20-request run 
 MAX_ROUTE_POINTS = 5  # At most four legs per day (TfL needs one request per leg).
 CLUSTER_SPLIT_M = 1500  # Areas closer than this may share a day without penalty.
 OUTLIER_M = 5000  # A stop this far from its day's centre is dropped (unless a must-see).
+SAME_SITE_M = 150  # Closer picks are one visit (live: White Tower beside Tower of London).
+SPLIT_MIN_M = 800  # A crowded area is split into two days only if its ends are this far apart.
+TOP_PICKS = 3  # A lone stop among the model's first picks keeps its own day.
 FOOD_RADIUS_KM = 0.8
 FILTERED_RADIUS_KM = 1.5
 # Halal/kosher tags are rare in OpenStreetMap (4 halal places within 1.5 km of Covent
@@ -79,6 +82,12 @@ def regenerate_choice(snapshot: dict[str, Any]) -> dict[str, Any] | None:
                 "constraints": snapshot["constraints"],
                 "candidate_ids": ids,
                 "day_groups": groups,
+                # Keep the plan's estimated visit lengths; the catalogue has none.
+                "visit_minutes": {
+                    str(c["id"]): c["duration_minutes"]
+                    for c in snapshot.get("candidates", [])
+                    if str(c["id"]) in ids and c.get("duration_minutes")
+                },
             },
         },
     }
@@ -146,6 +155,29 @@ def _metres(a: tuple[float, float], b: tuple[float, float]) -> float:
     return math.hypot(dx, dy)
 
 
+def same_site(a: dict[str, Any], b: dict[str, Any]) -> bool:
+    """Two catalogue entries for one visit: a part of a site, or the site twice."""
+    first, second = str(a.get("name", "")).casefold(), str(b.get("name", "")).casefold()
+    if min(len(first), len(second)) >= 6 and (first in second or second in first):
+        return True  # e.g. "Buckingham Palace Garden" next to "Buckingham Palace"
+    try:
+        here = (float(a["latitude"]), float(a["longitude"]))
+        there = (float(b["latitude"]), float(b["longitude"]))
+    except (KeyError, TypeError, ValueError):
+        return False
+    return _metres(here, there) < SAME_SITE_M
+
+
+def distinct(stops: list[dict[str, Any]], must: set[str] | None = None) -> list[dict[str, Any]]:
+    """Keep the first of each same-site pair (the model's order); must-sees always stay."""
+    must = must or set()
+    kept: list[dict[str, Any]] = []
+    for stop in stops:
+        if stop.get("id") in must or not any(same_site(stop, k) for k in kept):
+            kept.append(stop)
+    return kept
+
+
 def area_groups(
     stops: list[dict[str, Any]], days: int, must: set[str] | None = None
 ) -> list[list[str]]:
@@ -179,8 +211,28 @@ def area_groups(
         if not far or stop["id"] in must:
             groups[nearest].append(stop["id"])
     kept = groups
-    # Most important area first: the day holding the highest-priority stop.
+    # A lone low-priority stop is not a day: drop it, then split the largest area so
+    # the trip still uses every day (seen live: a second day with only one hospital).
+    # Top picks and must-sees keep their own day; fill_groups tops it up later.
     rank = {s["id"]: n for n, s in enumerate(placed)}
+    kept = [g for g in kept if len(g) > 1 or set(g) & must or rank[g[0]] < TOP_PICKS]
+    while 0 < len(kept) < days:
+        largest = max(kept, key=len)
+        if len(largest) < 4:
+            break
+        anchor = largest[0]
+        other = max(largest, key=lambda i: _metres(point[i], point[anchor]))
+        if _metres(point[other], point[anchor]) < SPLIT_MIN_M:
+            break
+        first = [
+            i
+            for i in largest
+            if _metres(point[i], point[anchor]) <= _metres(point[i], point[other])
+        ]
+        second = [i for i in largest if i not in first]
+        kept.remove(largest)
+        kept += [first, second]
+    # Most important area first: the day holding the highest-priority stop.
     return sorted((g for g in kept if g), key=lambda g: min(rank[i] for i in g))
 
 
@@ -202,6 +254,7 @@ def fill_groups(
     }
     used = {i for g in groups for i in g} | (avoid or set())
     filled = [list(g) for g in groups]
+    entry = {c["id"]: c for c in pool}
     seeds = [g[0] for g in filled if g and g[0] in point]
 
     def home(i: str) -> str:
@@ -221,7 +274,53 @@ def fill_groups(
             ),
             key=lambda i: _metres(point[i], point[group[0]]),
         )
-        for extra in near[: max(0, per_day - len(group))]:
+        for extra in near:
+            if len(group) >= per_day:
+                break
+            if any(same_site(entry[extra], entry[i]) for i in group if i in entry):
+                continue
             group.append(extra)
             used.add(extra)
     return filled
+
+
+def settle_groups(
+    groups: list[list[str]],
+    pool: list[dict[str, Any]],
+    per_day: int,
+    days: int,
+    must: set[str] | None = None,
+) -> list[list[str]]:
+    """Fill thin days, then dissolve days still holding a single non-must stop.
+
+    A far top pick with nothing eligible nearby (live: Romford Market, Greenwich
+    Hospital) otherwise becomes a whole day with one stop. Its day is given back to
+    the busiest area, which is split and filled again.
+    """
+    must = must or set()
+    point = {
+        c["id"]: (float(c["latitude"]), float(c["longitude"]))
+        for c in pool
+        if c.get("latitude") is not None and c.get("longitude") is not None
+    }
+    filled = fill_groups(groups, pool, per_day)
+    kept = [g for g in filled if len(g) > 1 or set(g) & must]
+    if len(kept) == len(filled) or not kept:
+        return filled
+    while len(kept) < days:
+        largest = max(kept, key=len)
+        anchor = largest[0]
+        far = [i for i in largest if i in point and anchor in point]
+        if len(largest) < 4 or not far:
+            break
+        other = max(far, key=lambda i: _metres(point[i], point[anchor]))
+        if _metres(point[other], point[anchor]) < SPLIT_MIN_M:
+            break
+        first = [
+            i
+            for i in largest
+            if i not in point or _metres(point[i], point[anchor]) <= _metres(point[i], point[other])
+        ]
+        kept.remove(largest)
+        kept += [first, [i for i in largest if i not in first]]
+    return fill_groups(kept, pool, per_day)

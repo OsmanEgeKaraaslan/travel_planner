@@ -11,10 +11,11 @@ from datetime import UTC, datetime, time, timedelta
 from typing import Any
 
 from pydantic import ValidationError
-from sqlalchemy import select
+from sqlalchemy import select, text
 
 from app.models import Destination, Place
 from app.provider_http import Guard, ProviderFault
+from app.search import eligible_sql
 from app.search_contracts import PlaceSearch
 from app.trip_contracts import (
     CATALOGUE,
@@ -25,7 +26,8 @@ from app.trip_contracts import (
     TripRequest,
 )
 
-PACE_STOPS = {"slow": 3, "normal": 4, "fast": 5}
+# Picks per day offered to the planner; it keeps what fits (at most six visits a day).
+PACE_STOPS = {"slow": 4, "normal": 5, "fast": 6}
 CATEGORY_WORDS = {
     "tourist_attraction": "tourist attraction",
     "monument": "monument",
@@ -44,6 +46,43 @@ CATEGORY_WORDS = {
     "archaeological_site": "archaeological site",
 }
 
+# Interest words that name catalogue categories. "Bridges" must surface Tower Bridge:
+# the text search alone matched seven minor bridges and missed it (checked live).
+INTEREST_CATEGORIES = {
+    "bridge": ("bridge",),
+    "castle": ("castle",),
+    "palace": ("palace",),
+    "royal": ("palace", "castle"),
+    "church": ("church",),
+    "cathedral": ("church",),
+    "abbey": ("church",),
+    "market": ("market",),
+    "museum": ("museum",),
+    "gallery": ("museum",),
+    "park": ("park",),
+    "garden": ("garden",),
+    "square": ("square",),
+    "tower": ("tower",),
+    "monument": ("monument",),
+    "memorial": ("monument",),
+    "statue": ("monument",),
+    "landmark": ("tourist_attraction", "monument", "tower", "bridge", "palace"),
+    "photo": ("tourist_attraction", "monument", "tower", "bridge", "palace"),
+    "instagram": ("tourist_attraction", "monument", "tower", "bridge", "palace"),
+    "sight": ("tourist_attraction", "monument", "tower", "bridge", "palace"),
+}
+
+
+def interest_categories(interests: list[str]) -> list[str]:
+    found: list[str] = []
+    for interest in interests:
+        text = interest.casefold()
+        for word, categories in INTEREST_CATEGORIES.items():
+            if word in text:
+                found += [c for c in categories if c not in found]
+    return found
+
+
 UNDERSTAND = """Extract a London trip request from the user's messages as JSON.
 Use only what the user said; never invent preferences. Today is {today}.
 intent: plan for trips, itineraries or recommendations of places/food; question for factual
@@ -60,10 +99,14 @@ Needs captured by these fields must not be repeated in other_needs.
 other_needs: every remaining need in the user's own words (e.g. "avoid crowds")."""
 
 SELECT = """Choose and order London stops from the numbered candidates only, as JSON.
-Pick about {count} stops in total for {days} day(s). Prefer places that match the user's
-interests and needs; when they want photos or landmarks prefer well-known places (higher
-popularity). Never choose an avoided category. Include every must_see candidate. Give each
-pick a short reason tied to the user's own words. Do not add places that are not listed."""
+Pick about {count} stops in total for {days} day(s). Match the user's interests first;
+famous places (higher popularity) only when they fit or the user wants landmarks/photos,
+so different travellers do not all get the same postcard list. Never choose an avoided
+category. Include every must_see candidate. For each pick give a short reason tied to the
+user's own words and `minutes`: a realistic time on site for this traveller in this season
+(an exterior-only photo stop such as Big Ben or a bridge is 15-25; major museums 120-180;
+large parks 45-60; palaces whose interiors are closed are photo stops). Do not add places
+that are not listed."""
 
 NARRATE = """Explain this London plan to the user as JSON. Be brief. For each numbered stop
 write `why` (at most 30 words linking the stop to the user's words, using only the selection reason
@@ -193,6 +236,23 @@ class TripPipeline:
             if category not in avoid:
                 for hit in run(word, 8, [category]):
                     keep(hit, None)
+        # The best-known eligible places in categories the interests name, ranked by
+        # popularity and treated as relevant matches.
+        for category in interest_categories(request.interests):
+            if category in avoid:
+                continue
+            for rank, row in enumerate(self.famous(category, london, 6)):
+                key = str(row["entity_id"])
+                if key not in found:
+                    # Searching by name returns the same place with its cited evidence.
+                    hit = next(
+                        (h for h in run(str(row["name"]), 3, [category]) if str(h.id) == key),
+                        None,
+                    )
+                    if hit is None:
+                        continue
+                    keep(hit, None)
+                relevance[key] = min(relevance.get(key, 99), rank)
         with self.service.sessions() as db:
             rows = db.execute(
                 select(Place.id, Place.popularity, Place.image).where(
@@ -205,7 +265,10 @@ class TripPipeline:
         pinned = [i for i in must_see.values() if i]
         matched = sorted(
             (k for k in relevance if k not in pinned),
-            key=lambda k: (relevance[k], -found[k].get("popularity", 0)),
+            # Relevance in bands of five, then popularity: among similarly relevant
+            # matches the well-known one wins (live: "bridges" ranked obscure suburban
+            # bridges above Tower Bridge).
+            key=lambda k: (relevance[k] // 5, -found[k].get("popularity", 0)),
         )
         popular = sorted(
             (k for k in found if k not in relevance and k not in pinned),
@@ -214,6 +277,22 @@ class TripPipeline:
         order = pinned + matched[:18]
         order += [k for k in popular if k not in order]
         return [found[k] for k in order[:30]], must_see
+
+    def famous(self, category: str, london: uuid.UUID, limit: int) -> list[dict[str, Any]]:
+        """Most-described places of a category that pass the normal search eligibility."""
+        sql, params = eligible_sql(
+            PlaceSearch(query=category, destination_id=london, categories=[category])
+        )
+        with self.service.sessions() as db:
+            rows = db.execute(
+                text(
+                    sql + "SELECT DISTINCT e.entity_id, e.name, p.popularity FROM eligible e "
+                    "JOIN places p ON p.id = e.entity_id"
+                ),
+                params,
+            ).mappings()
+            ranked = sorted((dict(r) for r in rows), key=lambda r: -int(r["popularity"] or 0))
+        return ranked[:limit]
 
     # ---- 3. select ------------------------------------------------------------------
     def select(
@@ -257,7 +336,15 @@ class TripPipeline:
             if chosen["id"] in {p["id"] for p in picks}:
                 continue
             reason = " ".join(str(row.get("reason", "")).split())[:200]
-            picks.append({"id": chosen["id"], "name": chosen["name"], "reason": reason})
+            minutes = row.get("minutes")
+            picks.append(
+                {
+                    "id": chosen["id"],
+                    "name": chosen["name"],
+                    "reason": reason,
+                    "minutes": minutes if type(minutes) is int and 5 <= minutes <= 480 else None,
+                }
+            )
         for name, place_id in must_see.items():
             if place_id and place_id not in {p["id"] for p in picks}:
                 chosen = next(c for c in candidates if c["id"] == place_id)

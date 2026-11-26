@@ -13,7 +13,7 @@ from sqlalchemy import select, text
 from app.agent_contracts import TurnInput
 from app.agent_models import AgentRun, ToolExecution
 from app.trip_contracts import TripRequest
-from app.trip_pipeline import TripPipeline
+from app.trip_pipeline import TripPipeline, interest_categories
 
 pytestmark = pytest.mark.integration
 
@@ -70,6 +70,26 @@ def test_constraints_map_needs_and_report_what_cannot_be_checked():
     assert by["Travel between stops"].status == "not_applied"  # no consent given
     assert by["Arrival and departure times"].status == "applied"
     assert constraints["first_day_start"] == "13:00"
+
+
+def test_interest_words_name_catalogue_categories():
+    assert interest_categories(["Bridges", "royal history"]) == ["bridge", "palace", "castle"]
+    assert interest_categories(["photo spots"])[0] == "tourist_attraction"
+    assert interest_categories(["street food"]) == []
+
+
+def test_named_category_adds_its_best_known_eligible_places(service, db):
+    london = service.trip.london()
+    assert london is not None
+    eligible = service.trip.famous("museum", london, 50)
+    assert eligible
+    star = eligible[-1]["entity_id"]
+    with db.begin() as session:
+        session.execute(text("UPDATE places SET popularity = 999 WHERE id = :i"), {"i": star})
+    found = service.trip.famous("museum", london, 3)
+    assert found[0]["entity_id"] == star  # popularity order, eligibility kept
+    candidates, _ = service.trip.retrieve(request(interests=["museums"]), london)
+    assert str(star) in [c["id"] for c in candidates][:18]
 
 
 def test_transit_by_default_and_walking_only_when_the_user_wants_it():

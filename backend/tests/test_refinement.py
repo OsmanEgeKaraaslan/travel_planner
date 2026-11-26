@@ -12,6 +12,7 @@ from agent_fixtures import actor, admit, configure_live
 from planning_fixtures import DESTINATION, candidate, constraints
 from sqlalchemy import select
 
+from app import refinement
 from app.agent import RunGuard
 from app.agent_contracts import TurnInput
 from app.agent_models import AgentRun, ToolExecution
@@ -21,10 +22,12 @@ from app.planning_facts import apply_receipts
 from app.provider_http import ProviderFault
 from app.refinement import (
     area_groups,
+    distinct,
     fill_groups,
     food_choices,
     regenerate_choice,
     route_choices,
+    settle_groups,
 )
 
 pytestmark = pytest.mark.integration
@@ -371,3 +374,94 @@ def test_fill_groups_tops_up_thin_days_with_nearby_candidates():
     assert "monument" not in filled[1]  # avoided ids are never added
     assert all("kew" not in g for g in filled)  # too far from either day
     assert len({i for g in filled for i in g}) == sum(len(g) for g in filled)
+
+
+def test_lone_far_stop_is_dropped_and_the_busy_area_split_across_days():
+    central = [
+        stop("buckingham", 51.5014, -0.1419),
+        stop("big-ben", 51.5007, -0.1246),
+        stop("whitehall", 51.5045, -0.1257),
+        stop("banqueting", 51.5043, -0.1261),
+        stop("st-pauls", 51.5138, -0.0984),
+    ]
+    greenwich = stop("greenwich-hospital", 51.4828, -0.0055)  # a low-priority pick
+    groups = area_groups([*central, greenwich], 2)
+    assert len(groups) == 2  # the busy central area is split so both days are used
+    assert "greenwich-hospital" not in {i for g in groups for i in g}
+    where = {s["id"]: (s["latitude"], s["longitude"]) for s in central}
+    for group in groups:
+        assert max(refinement._metres(where[a], where[b]) for a in group for b in group) < 3000
+
+
+def test_regeneration_keeps_estimated_visit_minutes():
+    plan = snapshot()
+    plan["candidates"][0]["duration_minutes"] = 20
+    create = regenerate_choice(plan)["arguments"]["create"]
+    assert create["visit_minutes"] == {plan["candidates"][0]["id"]: 20}
+
+
+CENTRAL = [
+    stop("buckingham", 51.5014, -0.1419),
+    stop("big-ben", 51.5007, -0.1246),
+    stop("whitehall", 51.5045, -0.1257),
+    stop("banqueting", 51.5043, -0.1261),
+    stop("st-pauls", 51.5138, -0.0984),
+    stop("monument", 51.5101, -0.0860),
+]
+ROMFORD = stop("romford-market", 51.5772, 0.1822)
+
+
+def test_settle_dissolves_a_lone_far_day_and_splits_the_busy_area():
+    groups = [[s["id"] for s in CENTRAL[:5]], ["romford-market"]]
+    settled = settle_groups(groups, [*CENTRAL, ROMFORD], per_day=4, days=2)
+    assert len(settled) == 2
+    assert "romford-market" not in {i for g in settled for i in g}
+    assert all(len(g) >= 2 for g in settled)
+
+
+def test_settle_keeps_a_lone_must_see_day():
+    groups = [[s["id"] for s in CENTRAL[:5]], ["romford-market"]]
+    settled = settle_groups(groups, [*CENTRAL, ROMFORD], 4, 2, must={"romford-market"})
+    assert ["romford-market"] in settled
+
+
+def test_transit_legs_stop_when_the_run_needs_its_remaining_time(service, db):
+    import time
+
+    configure_live(service, db, "tfl")
+    calls = []
+    service.http.client = httpx.Client(
+        transport=httpx.MockTransport(
+            lambda request: (
+                calls.append(request) or httpx.Response(200, json={"journeys": [{"duration": 12}]})
+            )
+        )
+    )
+    points = [
+        {"latitude": 51.5, "longitude": -0.12},
+        {"latitude": 51.51, "longitude": -0.1},
+        {"latitude": 51.52, "longitude": -0.09},
+    ]
+    args = {"points": points, "mode": "transit", "request": "legs"}
+    run_id, _, _ = admit(service, db, mode="live", task="calculate_routes", arguments=args)
+    guard = RunGuard(service, run_id, True)
+    guard.until = time.monotonic() + 20  # less than the reserve for later steps
+    result = service.tools.invoke("calculate_routes", args, guard)
+    assert calls == [] and result.status == "partial" and result.data["legs"] == []
+
+
+def named(name, lat, lon):
+    return {"id": name, "name": name, "latitude": lat, "longitude": lon}
+
+
+def test_parts_of_one_site_are_one_visit():
+    tower = named("Tower of London", 51.5081, -0.0759)
+    white = named("White Tower", 51.5081, -0.0762)  # inside the Tower, ~20 m away
+    palace = named("Buckingham Palace", 51.5014, -0.1419)
+    garden = named("Buckingham Palace Garden", 51.4995, -0.1460)  # ~350 m, same name
+    bridge = named("Tower Bridge", 51.5055, -0.0754)
+    kept = distinct([tower, white, palace, garden, bridge])
+    assert [s["id"] for s in kept] == ["Tower of London", "Buckingham Palace", "Tower Bridge"]
+    assert len(distinct([tower, white], must={"White Tower"})) == 2  # must-sees stay
+    filled = fill_groups([["Tower of London"]], [tower, white, bridge], per_day=3)
+    assert filled == [["Tower of London", "Tower Bridge"]]

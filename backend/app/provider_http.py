@@ -37,7 +37,9 @@ ENDPOINTS = {
 
 
 # TfL journey planning routinely takes 3-8+ s (measured live); others keep 8 s.
-READ_TIMEOUT_S = {"tfl": 12}
+# Gemini structured answers over ~30 candidates exceeded 8 s in 5 of 36 live calls
+# (2026-11-26); runs have a 90 s deadline, so 20 s still leaves room to finish.
+READ_TIMEOUT_S = {"tfl": 12, "gemini": 20}
 
 
 class ProviderFault(Exception):

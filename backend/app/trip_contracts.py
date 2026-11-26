@@ -112,7 +112,11 @@ SELECT_SCHEMA: dict[str, Any] = {
             "items": {
                 "type": "object",
                 "required": ["n", "reason"],
-                "properties": {"n": {"type": "integer"}, "reason": {"type": "string"}},
+                "properties": {
+                    "n": {"type": "integer"},
+                    "reason": {"type": "string"},
+                    "minutes": {"type": "integer"},
+                },
             },
         }
     },

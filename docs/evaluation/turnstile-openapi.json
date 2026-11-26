@@ -2010,6 +2010,17 @@
             "type": "array",
             "maxItems": 5,
             "title": "Day Groups"
+          },
+          "visit_minutes": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "propertyNames": {
+              "format": "uuid"
+            },
+            "type": "object",
+            "maxProperties": 30,
+            "title": "Visit Minutes"
           }
         },
         "additionalProperties": false,

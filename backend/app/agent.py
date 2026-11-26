@@ -38,10 +38,11 @@ from app.planning_models import PlanProposal
 from app.provider_http import PaidHTTP, ProviderFault
 from app.refinement import (
     area_groups,
-    fill_groups,
+    distinct,
     food_choices,
     regenerate_choice,
     route_choices,
+    settle_groups,
 )
 from app.search import SearchService
 from app.telemetry import observed
@@ -623,26 +624,34 @@ class AgentService:
         constraints, needs = self.trip.constraints(request, london, consent, must_see)
         query = " ".join(request.interests)[:240] or "famous landmarks"
         where = {c["id"]: c for c in candidates}
+        must_ids = set(constraints["must_see_ids"])
+        unique = {
+            s["id"] for s in distinct([where[p["id"]] for p in picks if p["id"] in where], must_ids)
+        }
+        picks = [p for p in picks if p["id"] in unique or p["id"] not in where]
         groups = area_groups(
             [where[p["id"]] for p in picks if p["id"] in where],
             int(constraints["days"]),
-            set(constraints["must_see_ids"]),
+            must_ids,
         )
-        if len(groups) > 1:
-            per_day = PACE_STOPS["slow" if request.with_children else request.pace]
-            groups = fill_groups(groups, candidates, per_day)
+        if groups:
+            # One spare nearby option per day; the planner keeps it only if time allows
+            # (live single-day plans ended early, e.g. straight after the Tower of London).
+            per_day = PACE_STOPS["slow" if request.with_children else request.pace] + 1
+            groups = settle_groups(groups, candidates, per_day, int(constraints["days"]), must_ids)
             chosen = {p["id"] for p in picks}
             for pid in (i for g in groups for i in g if i not in chosen):
                 picks.append(
                     {
                         "id": pid,
                         "name": where[pid]["name"],
-                        "reason": "Close to your other stops that day.",
+                        "reason": "Close to your other stops that day, if time allows.",
                         "image": where[pid].get("image"),
                     }
                 )
-            grouped = {i for g in groups for i in g}
-            picks = [p for p in picks if p["id"] in grouped]
+            if len(groups) > 1:
+                grouped = {i for g in groups for i in g}
+                picks = [p for p in picks if p["id"] in grouped]
         # Recorded after grouping so the receipt shows the stops actually planned.
         selected = len(receipts)
         counted["receipts"] = [
@@ -671,6 +680,7 @@ class AgentService:
                         "constraints": constraints,
                         "candidate_ids": [p["id"] for p in picks],
                         "query": query,
+                        "visit_minutes": {p["id"]: p["minutes"] for p in picks if p.get("minutes")},
                         # One compact area per day; single-day trips need no groups.
                         **({"day_groups": groups} if len(groups) > 1 else {}),
                     },

@@ -3,6 +3,7 @@
 import json
 import math
 import re
+import time
 import uuid
 from datetime import UTC, datetime
 from typing import Any
@@ -40,6 +41,9 @@ from app.telemetry import DISABLED, observed
 from app.tool_registry import SCHEMAS, TOOL_PROVIDERS
 
 RECEIPTS: TypeAdapter[ToolReceipt] = TypeAdapter(ToolReceipt)
+
+# Seconds of run time kept free after fetching transit legs.
+ROUTE_RESERVE_S = 30.0
 
 CAPS = {
     "search_destinations": 2,
@@ -667,7 +671,12 @@ class Tools:
             params |= {"date": local.strftime("%Y%m%d"), "time": local.strftime("%H%M")}
             params["timeIs"] = "Departing"
         legs: list[dict[str, Any]] = []
+        until = getattr(guard, "until", None)
         for i in range(len(request.points) - 1):
+            if isinstance(until, float) and until - time.monotonic() < ROUTE_RESERVE_S:
+                # Leave time for regeneration, food and narration; the remaining
+                # legs keep their labelled estimates (TfL calls can take 10+ s each).
+                break
             a, b = request.points[i], request.points[i + 1]
             try:
                 payload = self.http.call(

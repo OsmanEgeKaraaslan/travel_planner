@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 from app.budgets import fingerprint
 from app.execution import check_if
 from app.models import Destination, Principal
-from app.planning import PlanningConflict, generate, revise, validate
+from app.planning import PlanningConflict, bounded_minutes, generate, revise, validate
 from app.planning_contracts import (
     Candidate,
     EditRequest,
@@ -183,6 +183,12 @@ class PlanningService:
         days = {pid: index for index, group in enumerate(request.day_groups) for pid in group}
         for candidate in candidates:
             candidate.day = days.get(candidate.id)
+            if candidate.id in request.visit_minutes and candidate.duration_minutes is None:
+                # Plan-specific estimate (never replaces checked venue durations).
+                candidate.duration_minutes = bounded_minutes(
+                    candidate.category, request.visit_minutes[candidate.id]
+                )
+                candidate.duration_evidence = "estimated"
         routes = apply_receipts(candidates, request.constraints, receipts or [])
         snapshot = generate(request.constraints, candidates, routes)
         check_if(check)

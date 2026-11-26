@@ -833,6 +833,10 @@ export interface components {
             candidate_ids?: string[];
             /** Day Groups */
             day_groups?: string[][];
+            /** Visit Minutes */
+            visit_minutes?: {
+                [key: string]: number;
+            };
         };
         /** HTTPValidationError */
         HTTPValidationError: {

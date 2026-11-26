@@ -30,7 +30,7 @@ Discovery now ranks each category by Wikidata sitelink count. Ranking inside WDQ
 
 ## Results
 
-12/12 persona requests produce a plan with every stated need listed and explained (baseline: 9/12, none explained); diet, accessibility, must-see, budget and out-of-scope needs are now handled. Details and regressions: [evaluation/trip-eval-pipeline](evaluation/trip-eval-pipeline/README.md).
+12/12 persona requests produce a plan with every stated need listed and explained (baseline: 9/12, none explained); diet, accessibility, must-see, budget and out-of-scope needs are now handled. Details and regressions: [evaluation/trip-eval-pipeline](evaluation/trip-eval-pipeline/README.md); route quality pass: [evaluation/trip-eval-quality](evaluation/trip-eval-quality/README.md).
 
 ## Fixes found while measuring
 
@@ -40,6 +40,11 @@ Discovery now ranks each category by Wikidata sitelink count. Ranking inside WDQ
 - Run receipts are ordered numerically (`tool:10` after `tool:9`); with more than ten receipts the results previously pointed at the wrong receipts.
 - The LangGraph recursion backstop is 30 (receipts, steps and model calls stay capped in the nodes).
 - Diet-filtered food uses Geoapify's broad `catering` class (halal places are mostly cafes/takeaways); halal/kosher search 3 km.
+- Interests that name a catalogue category ("bridges", "royal", "markets", "photo spots") add that category's best-known eligible places by popularity (`INTEREST_CATEGORIES`, `TripPipeline.famous`); the text search alone returned seven minor bridges and missed Tower Bridge.
+- Every plan, including single-day ones, gets one spare nearby candidate per day; the planner uses it only if time remains (a single day previously ended at 13:49 after the Tower of London).
+- Places that no longer stand are quarantined at ingestion: Wikidata type "destroyed building or structure" (Q19860854), or dissolved/demolished (P576) without a heritage listing, since for listed churches P576 dates the dissolved institution (live: Palace of Whitehall and Baynard's Castle were offered as royal stops; Temple Church stays).
+- Two catalogue entries for one visit (within 150 m, or one name inside the other) count once (`refinement.same_site`; live: White Tower beside the Tower of London).
+- Gemini's read timeout is 20 s (5 of 36 calls exceeded 8 s in one evaluation run).
 - Commons thumbnails come from `thumb.wikimedia.org` as well as `upload.wikimedia.org`; rejected images are stored as SQL NULL.
 
 ## Area grouping
@@ -48,7 +53,7 @@ For multi-day trips the selected stops are split into one area per day (`refinem
 
 ## Known gaps
 
-- Area grouping is applied to multi-day trips only; single-day plans can still span ~6 km.
+- A single-day plan keeps all model picks in one group, so it can still span ~6 km.
 - Without the estimated-travel consent each day holds one stop until real legs exist.
 - Step-free access is preferred for TfL legs and filtered for restaurants, but not verified for venues.
 - Admission prices remain unknown; low-budget requests are `partly` covered.

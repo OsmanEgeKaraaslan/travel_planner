@@ -48,12 +48,54 @@ def metres(a: tuple[float, float], b: tuple[float, float]) -> float:
     return 12742017.6 * math.asin(math.sqrt(min(1, h)))
 
 
+# Category defaults when no venue- or plan-specific estimate exists. Exteriors such
+# as bridges, squares and monuments are short photo stops, not hour-long visits.
+DEFAULT_MINUTES = {
+    "museum": 120,
+    "castle": 120,
+    "palace": 60,
+    "historic_building": 60,
+    "church": 45,
+    "park": 60,
+    "garden": 60,
+    "neighborhood": 75,
+    "market": 60,
+    "tourist_attraction": 60,
+    "archaeological_site": 40,
+    "monument": 25,
+    "tower": 25,
+    "square": 25,
+    "bridge": 20,
+}
+# Bounds for model-suggested visit lengths, by category (minutes).
+VISIT_BOUNDS = {
+    "museum": (45, 240),
+    "castle": (60, 240),
+    "palace": (20, 180),
+    "historic_building": (20, 150),
+    "church": (15, 90),
+    "park": (20, 120),
+    "garden": (30, 150),
+    "neighborhood": (30, 120),
+    "market": (30, 90),
+    "tourist_attraction": (20, 150),
+    "archaeological_site": (15, 90),
+    "monument": (10, 45),
+    "tower": (10, 120),
+    "square": (10, 45),
+    "bridge": (10, 40),
+}
+
+
+def bounded_minutes(category: str, minutes: int) -> int:
+    low, high = VISIT_BOUNDS.get(category, (15, 180))
+    return max(low, min(high, int(minutes)))
+
+
 def visit(candidate: Candidate, c: TripConstraints, trip: uuid.UUID) -> Item:
     minutes = candidate.duration_minutes
     if minutes is None:
-        base = {"museum": 120, "castle": 90, "park": 60, "neighborhood": 90}.get(
-            candidate.category, 60
-        )
+        base = DEFAULT_MINUTES.get(candidate.category, 60)
         minutes = math.ceil(base * {"slow": 1.25, "normal": 1, "fast": 0.75}[c.pace])
     start = instant(c.date_from, c.daily_window.start, c.timezone)
     return Item(

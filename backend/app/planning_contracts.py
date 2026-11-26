@@ -261,6 +261,9 @@ class GenerateRequest(Contract):
     candidate_ids: list[uuid.UUID] = Field(default_factory=list, max_length=30)
     # Optional area grouping: day_groups[i] lists candidates reserved for day i.
     day_groups: list[list[uuid.UUID]] = Field(default_factory=list, max_length=5)
+    # Estimated visit minutes for this plan (e.g. an exterior-only photo stop); clamped
+    # by category in the planner and always labelled as estimates.
+    visit_minutes: dict[uuid.UUID, int] = Field(default_factory=dict, max_length=30)
 
     @model_validator(mode="after")
     def groups_fit(self) -> "GenerateRequest":
@@ -271,6 +274,10 @@ class GenerateRequest(Contract):
             raise ValueError("Each candidate belongs to at most one day group")
         if self.candidate_ids and not set(grouped) <= set(self.candidate_ids):
             raise ValueError("Day groups may only use requested candidates")
+        if self.candidate_ids and not set(self.visit_minutes) <= set(self.candidate_ids):
+            raise ValueError("Visit minutes may only cover requested candidates")
+        if any(not 5 <= v <= 480 for v in self.visit_minutes.values()):
+            raise ValueError("Visit minutes must be between 5 and 480")
         return self
 
 
