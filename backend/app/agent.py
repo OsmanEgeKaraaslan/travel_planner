@@ -95,6 +95,11 @@ def trip_diet(state: "State") -> list[str]:
     return list((trip.get("request") or {}).get("diet") or [])
 
 
+def trip_cuisines(state: "State") -> list[str]:
+    trip = state.get("trip") or {}
+    return list((trip.get("request") or {}).get("cuisines") or [])
+
+
 def plan_has_visits(choice: ToolChoice, result: Envelope) -> bool:
     """A newly generated (not edited) itinerary that schedules at least one visit."""
     if choice.tool != "generate_or_optimize_itinerary" or choice.arguments.get("action") == "edit":
@@ -765,11 +770,15 @@ class AgentService:
             return dict(row.snapshot) if row else None
 
     def food_phase(
-        self, snapshot: dict[str, Any], index: int, diet: list[str] | None = None
+        self,
+        snapshot: dict[str, Any],
+        index: int,
+        diet: list[str] | None = None,
+        cuisines: list[str] | None = None,
     ) -> dict[str, Any]:
         available = self.providers.available("geoapify")
         wheelchair = bool(snapshot.get("constraints", {}).get("accessibility_required"))
-        foods = food_choices(snapshot, diet, wheelchair) if available else []
+        foods = food_choices(snapshot, diet, wheelchair, cuisines) if available else []
         if not foods:
             return {"phase": "done", "finish": {"result_indices": [index]}}
         return {
@@ -805,7 +814,7 @@ class AgentService:
                         "plan_index": index,
                         "queue": [{"choice": c} for c in [*routes, regenerate]],
                     }
-            return self.food_phase(snapshot, index, trip_diet(state))
+            return self.food_phase(snapshot, index, trip_diet(state), trip_cuisines(state))
         if (
             phase == "routes"
             and choice.tool == "generate_or_optimize_itinerary"

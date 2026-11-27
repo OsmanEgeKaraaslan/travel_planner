@@ -12,6 +12,36 @@ from pydantic import Field, field_validator
 from app.search_contracts import Category, Contract
 
 Diet = Literal["vegetarian", "vegan", "halal", "kosher", "gluten_free"]
+# OpenStreetMap `cuisine` values (lower case, as Geoapify reports them).
+CUISINES: tuple[str, ...] = (
+    "british",
+    "chinese",
+    "indian",
+    "italian",
+    "japanese",
+    "thai",
+    "french",
+    "turkish",
+    "lebanese",
+    "mexican",
+    "korean",
+    "vietnamese",
+    "greek",
+    "spanish",
+    "middle_eastern",
+    "american",
+    "caribbean",
+    "african",
+    "persian",
+    "pizza",
+    "burger",
+    "seafood",
+    "fish_and_chips",
+    "sushi",
+    "steak_house",
+    "vegan_food",
+)
+Cuisine = Literal[CUISINES]  # type: ignore[valid-type]
 CATALOGUE: tuple[str, ...] = Category.__args__  # type: ignore[attr-defined]
 NeedStatus = Literal["applied", "partly", "not_applied", "not_verifiable"]
 
@@ -39,6 +69,8 @@ class TripRequest(Contract):
     walking: Literal["keen", "normal", "low", "very_low"] = "normal"
     pace: Literal["slow", "normal", "fast"] = "normal"
     diet: list[Diet] = Field(default_factory=list, max_length=5)
+    # Cuisines the user wants to try; each refined day's food search uses one in turn.
+    cuisines: list[Cuisine] = Field(default_factory=list, max_length=3)
     budget: Literal["low", "normal", "high"] | None = None
     with_children: bool = False
     other_needs: list[str] = Field(default_factory=list, max_length=6)
@@ -52,6 +84,12 @@ class TripRequest(Contract):
     @classmethod
     def short_needs(cls, value: Any) -> list[str]:
         return _short(value or [], 120)[:6]
+
+    @field_validator("cuisines", mode="before")
+    @classmethod
+    def known_cuisines(cls, value: Any) -> list[str]:
+        # Unknown cuisine words are dropped rather than trusted; vegan food is a diet.
+        return [v for v in dict.fromkeys(value or []) if v in CUISINES and v != "vegan_food"][:3]
 
     @field_validator("avoid_categories", mode="before")
     @classmethod
@@ -97,6 +135,7 @@ UNDERSTAND_SCHEMA: dict[str, Any] = {
                 "enum": ["vegetarian", "vegan", "halal", "kosher", "gluten_free"],
             },
         },
+        "cuisines": {"type": "array", "items": {"type": "string", "enum": list(CUISINES)}},
         "budget": nullable("string", enum=["low", "normal", "high", None]),
         "with_children": {"type": "boolean"},
         "other_needs": {"type": "array", "items": {"type": "string"}},

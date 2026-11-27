@@ -515,3 +515,13 @@ def test_transit_legs_are_shared_between_routed_days():
     assert [len(c["arguments"]["points"]) for c in route_choices(plan(1), True)] == [6]
     assert [len(c["arguments"]["points"]) for c in route_choices(plan(2), True)] == [6, 6]
     assert [len(c["arguments"]["points"]) for c in route_choices(plan(3), True)] == [5, 5, 5]
+
+
+def test_requested_cuisines_take_turns_across_days():
+    plan = snapshot(visits=((1, 2), (3,), (4,)))
+    foods = food_choices(plan, cuisines=["british", "chinese"])
+    cuisines = [choice["arguments"]["cuisine"] for choice, _ in foods]
+    assert cuisines == ["british", "chinese", "british"]
+    assert all(choice["arguments"]["km"] == 1.5 for choice, _ in foods)  # tagged places are sparser
+    assert foods[1][1]["cuisine"] == "chinese"  # shown next to the day's suggestions
+    assert "cuisine" not in food_choices(plan)[0][0]["arguments"]

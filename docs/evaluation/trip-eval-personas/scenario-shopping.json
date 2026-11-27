@@ -1,0 +1,7 @@
+[
+  {
+    "id": "shopping-food-photos",
+    "message": "I'm a 25-year-old woman visiting London for 2 days from December 28. I want to go shopping, try British and Chinese food, and take photos at the famous places. No dietary needs or disabilities.",
+    "expected": {"days": 2, "date_from": "2026-12-28"}
+  }
+]

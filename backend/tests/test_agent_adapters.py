@@ -94,6 +94,34 @@ def test_restaurants_radius_duplicates_sparse_fields_and_dietary_unknown(service
     assert rows[0]["citations"][0]["attribution"]
 
 
+def test_restaurant_cuisine_matches_whole_osm_values_and_reads_further(service, db):
+    configure_live(service, db, "geoapify")
+    seen = []
+
+    def feature(pid, cuisine):
+        return {
+            "geometry": {"coordinates": [-0.12, 51.5]},
+            "properties": {"place_id": pid, "name": pid, "catering": {"cuisine": cuisine}},
+        }
+
+    def handler(request):
+        seen.append(request)
+        features = [
+            feature("chippy", "fish_and_chips"),
+            feature("curry", "indian"),
+            feature("pub-food", "regional;british"),
+            feature("noodles", "chinese;dim_sum"),
+        ]
+        return httpx.Response(200, json={"features": features})
+
+    service.http.client = httpx.Client(transport=httpx.MockTransport(handler))
+    args = {"latitude": 51.5, "longitude": -0.12, "km": 1.5, "cuisine": "british", "limit": 3}
+    run_id, _, _ = admit(service, db, mode="live", task="search_restaurants", arguments=args)
+    result = service.tools.invoke("search_restaurants", args, RunGuard(service, run_id, True))
+    assert [r["provider_id"] for r in result.data["suggestions"]] == ["chippy", "pub-food"]
+    assert "limit=40" in str(seen[0].url)  # no cuisine condition upstream, so read further
+
+
 @pytest.mark.parametrize("kind", ["legs", "matrix"])
 def test_routes_coordinate_order_shapes_and_unreachable_cells(service, db, kind):
     configure_live(service, db, "ors")

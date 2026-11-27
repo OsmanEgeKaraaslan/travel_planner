@@ -50,6 +50,8 @@ Discovery now ranks each category by Wikidata sitelink count. Ranking inside WDQ
 - One-day plans drop non-must picks more than 5 km from the first pick.
 - Places with nothing to visit are withdrawn at ingestion: types all non-site (Roman city, collection, organisation, business, ward) or never built/lost (proposed bridge, abandoned project, former settlement). "Unfinished building" is not one (Westminster Cathedral).
 - The server backs up the model on safety needs (`backstop`): a wheelchair mentioned anywhere sets accessibility, children set `with_children` (live: "our son uses a wheelchair" was missed).
+- Requested cuisines (`TripRequest.cuisines`, OpenStreetMap cuisine values) are searched one per day in turn; whole OSM values are matched with close variants (British includes fish and chips) and the need is `partly` covered (live: British near Buckingham Palace, Chinese near the Tower).
+- Shopping maps to historic markets and is reported `partly`: shops and shopping streets are not catalogued (live: the interest had disappeared silently).
 - Connect timeout 6 s (two runs failed on 3 s connects to Gemini).
 - Gemini's read timeout is 20 s (5 of 36 calls exceeded 8 s in one evaluation run).
 - Commons thumbnails come from `thumb.wikimedia.org` as well as `upload.wikimedia.org`; rejected images are stored as SQL NULL.

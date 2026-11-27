@@ -59,6 +59,7 @@ INTEREST_CATEGORIES = {
     "cathedral": ("church",),
     "abbey": ("church",),
     "market": ("market",),
+    "shop": ("market",),  # shops are not catalogued; historic markets are
     "museum": ("museum",),
     "gallery": ("museum",),
     "park": ("park",),
@@ -193,7 +194,8 @@ London airport, 3 h before a flight); null otherwise. interests: short phrases s
 user insists on. avoid_categories only from the allowed values. accessibility wheelchair when
 anyone uses a wheelchair; walking keen when they want to walk a lot, low when the user or
 anyone travelling with them dislikes or struggles with long walks, very_low when barely able.
-Needs captured by these fields must not be repeated in other_needs.
+cuisines: kinds of food the user wants to try ("British and Chinese food" -> british,
+chinese). Needs captured by these fields must not be repeated in other_needs.
 other_needs: every remaining need in the user's own words (e.g. "avoid crowds")."""
 
 SELECT = """Choose and order London stops from the numbered candidates only, as JSON.
@@ -629,6 +631,32 @@ class TripPipeline:
                     status="partly",
                     detail="Restaurants near meal breaks are filtered by OpenStreetMap diet "
                     "tags. Tags can be missing or outdated; confirm with the restaurant.",
+                )
+            )
+        if any("shop" in i.casefold() for i in request.interests):
+            # Live: "shopping" was kept as an interest but no stop or need mentioned it.
+            needs.append(
+                Need(
+                    need="Shopping",
+                    status="partly",
+                    detail="Shops, department stores and shopping streets are not in the "
+                    "cultural catalogue; historic markets are offered where they fit a day.",
+                )
+            )
+        if request.cuisines:
+            names = " and ".join(c.replace("_", " ") for c in request.cuisines)
+            needs.append(
+                Need(
+                    need=names[:1].upper() + names[1:] + " food",
+                    status="partly",
+                    detail="Each day's meal suggestions look for "
+                    + (
+                        "one of these cuisines in turn"
+                        if len(request.cuisines) > 1
+                        else "this cuisine"
+                    )
+                    + " using OpenStreetMap cuisine tags, which can be missing; if none is "
+                    "tagged nearby, that day shows no suggestion.",
                 )
             )
         if request.budget == "low":

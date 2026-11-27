@@ -20,3 +20,7 @@ All five produced plans with every leg from TfL (or ORS for walking), every stat
 ## Catalogue: places with nothing to visit
 
 Ingestion now also withdraws places whose Wikidata types are all non-site types (a Roman city, a collection, an organisation, a business, an electoral ward) or that were never built or are lost settlements (proposed bridge, abandoned project, former settlement). A dry run over the 765 active places matched only Londinium, Noviomagus Cantiacorum, Garden Bridge, Biota! and Jacob's Island; museums that are also charities or public bodies keep their museum type and stay. No hand-picked place list is involved.
+
+## Follow-up: shopping, British and Chinese food, photos (27 Nov 2026)
+
+[scenario-shopping.json](scenario-shopping.json), [results-shopping.json](results-shopping.json). A 25-year-old woman, 2 days. Plan: London Eye · Big Ben · Buckingham Palace · Trafalgar Square · British Museum / Tower Bridge · Tower of London · London Bridge · Millennium Bridge · St Paul's Cathedral. Food: British near Buckingham Palace (Browns Victoria, Bill's, The Ivy), Chinese near the Tower (River House). Before this change cuisine was not passed to the food search, and "shopping" vanished without a need entry; now it is reported as `partly` (no shops in the catalogue). The model still chose no market for this plan.

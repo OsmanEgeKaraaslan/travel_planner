@@ -121,6 +121,18 @@ def distance(a: tuple[float, float], b: tuple[float, float]) -> float:
     )
 
 
+# OpenStreetMap cuisine values that satisfy a requested cuisine.
+CUISINE_TAGS = {
+    "british": {"british", "english", "fish_and_chips", "pie", "scottish"},
+    "chinese": {"chinese", "cantonese", "dim_sum", "sichuan", "szechuan", "dumpling", "hong_kong"},
+    "indian": {"indian", "curry", "south_indian", "punjabi"},
+    "japanese": {"japanese", "sushi", "ramen"},
+    "sushi": {"sushi", "japanese"},
+    "middle_eastern": {"middle_eastern", "lebanese", "syrian", "persian", "arab"},
+    "fish_and_chips": {"fish_and_chips", "british"},
+}
+
+
 class Tools:
     def __init__(self, search: SearchService, http: PaidHTTP):
         self.search, self.http = search, http
@@ -579,7 +591,9 @@ class Tools:
                 "categories": "catering" if request.diet else "catering.restaurant",
                 "filter": f"circle:{request.longitude},{request.latitude},{int(request.km * 1000)}",
                 "bias": f"proximity:{request.longitude},{request.latitude}",
-                "limit": 10,
+                # A cuisine is filtered here (Geoapify has no cuisine condition), so
+                # more nearby places are read to find a few that carry the tag.
+                "limit": 40 if request.cuisine else 10,
                 **(
                     {
                         "conditions": ",".join(
@@ -592,7 +606,10 @@ class Tools:
             },
         )
         suggestions: list[dict[str, Any]] = []
-        for feature in payload.get("features", [])[:10]:
+        wanted = CUISINE_TAGS.get(
+            (request.cuisine or "").casefold(), {(request.cuisine or "").casefold()}
+        )
+        for feature in payload.get("features", [])[:40]:
             p = feature.get("properties", {})
             coords = feature.get("geometry", {}).get("coordinates", [])
             if not p.get("name") or not p.get("place_id") or len(coords) != 2:
@@ -613,7 +630,8 @@ class Tools:
                 }
                 | ({"wheelchair"} if any(c.startswith("wheelchair") for c in reported) else set())
             )
-            if request.cuisine and request.cuisine.casefold() not in cuisine.casefold():
+            # OpenStreetMap lists cuisines as "chinese;dim_sum"; match whole values.
+            if request.cuisine and not wanted & {c.strip() for c in cuisine.casefold().split(";")}:
                 continue
             if any(row["provider_id"] == p["place_id"] for row in suggestions):
                 continue

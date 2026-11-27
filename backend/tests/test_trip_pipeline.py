@@ -105,6 +105,23 @@ def test_backstop_keeps_safety_needs_the_model_missed():
     )
 
 
+def test_cuisines_are_known_values_and_reported_as_partly_covered():
+    parsed = request(cuisines=["british", "chinese", "martian", "vegan_food"])
+    assert parsed.cuisines == ["british", "chinese"]
+    _, needs = TripPipeline(service=None).constraints(parsed, LONDON, True, {})
+    need = needs_by_name(needs)["British and chinese food"]
+    assert need.status == "partly" and "in turn" in need.detail
+
+
+def test_shopping_is_reported_and_mapped_to_markets():
+    assert interest_categories(["shopping"]) == ["market"]
+    _, needs = TripPipeline(service=None).constraints(
+        request(interests=["shopping", "famous landmarks"]), LONDON, True, {}
+    )
+    shopping = needs_by_name(needs)["Shopping"]
+    assert shopping.status == "partly" and "markets" in shopping.detail
+
+
 def test_interest_mentions_are_plain_content_words():
     assert mention_words("Castles") == ["castle"]
     assert mention_words("fun activities for kids") == []  # nothing specific to match
@@ -356,7 +373,7 @@ def test_long_server_queue_finishes_within_the_graph_backstop(service, db, monke
     configure_live(service, db, "gemini", pipeline=True)
     configure_live(service, db, "geoapify", pipeline=True)
 
-    def many_foods(snapshot, diet=None, wheelchair=False):
+    def many_foods(snapshot, diet=None, wheelchair=False, cuisines=None):
         near = {"date": "2027-05-03", "day_id": "d", "near_place": "x", "meal_start": "12:30"}
         return [
             (

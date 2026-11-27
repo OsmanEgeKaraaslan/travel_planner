@@ -111,12 +111,19 @@ def regenerate_choice(snapshot: dict[str, Any]) -> dict[str, Any] | None:
 
 
 def food_choices(
-    snapshot: dict[str, Any], diet: list[str] | None = None, wheelchair: bool = False
+    snapshot: dict[str, Any],
+    diet: list[str] | None = None,
+    wheelchair: bool = False,
+    cuisines: list[str] | None = None,
 ) -> list[tuple[dict[str, Any], dict[str, Any]]]:
-    """Restaurant searches near the visit before each refined day's meal break."""
+    """Restaurant searches near the visit before each refined day's meal break.
+
+    Requested cuisines are used one per day in turn (one meal break a day).
+    """
     where = _coordinates(snapshot)
     choices = []
-    for day in snapshot.get("days", [])[:REFINED_DAYS]:
+    for number, day in enumerate(snapshot.get("days", [])[:REFINED_DAYS]):
+        cuisine = cuisines[number % len(cuisines)] if cuisines else None
         items = day.get("items", [])
         meal = next((i for i, item in enumerate(items) if item.get("kind") == "break"), None)
         if meal is None:
@@ -140,6 +147,7 @@ def food_choices(
             "day_id": str(day.get("id")),
             "near_place": anchor["name"],
             "meal_start": items[meal]["start"],
+            **({"cuisine": cuisine} if cuisine else {}),
         }
         choices.append(
             (
@@ -152,11 +160,12 @@ def food_choices(
                         "km": SPARSE_RADIUS_KM
                         if SPARSE_DIETS & set(diet or [])
                         else FILTERED_RADIUS_KM
-                        if diet or wheelchair
+                        if diet or wheelchair or cuisine
                         else FOOD_RADIUS_KM,
                         "limit": 3,
                         **({"diet": list(diet)} if diet else {}),
                         **({"wheelchair": True} if wheelchair else {}),
+                        **({"cuisine": cuisine} if cuisine else {}),
                     },
                 },
                 near,
