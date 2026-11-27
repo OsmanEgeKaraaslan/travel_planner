@@ -3,7 +3,8 @@ import { clusterPlaces } from "./map-layout";
 import {
   demoEdit,
   demoPlan,
-  foodByDate,
+  foodWishesOf,
+  mealSearchUrl,
   localTime,
   money,
   proposalIdOf,
@@ -120,36 +121,41 @@ describe("softStop", () => {
   });
 });
 
-describe("foodByDate", () => {
-  it("groups server food suggestions by plan date", () => {
+describe("meal search links", () => {
+  it("reads diets and cuisines from the understood request only", () => {
     const current = {
       status: "completed",
       result: {
         results: [
           {
-            tool: "generate_or_optimize_itinerary",
-            data: { proposal_id: "p" },
-          },
-          {
-            tool: "search_restaurants",
+            tool: "understand_trip",
             data: {
-              near: { date: "2027-05-03", near_place: "Hyde Park" },
-              suggestions: [{ name: "Cafe", cuisine: "italian" }, { name: 7 }],
+              request: {
+                diet: ["halal", "gluten_free", 7, "bad value!"],
+                cuisines: ["fish_and_chips"],
+              },
             },
-          },
-          {
-            tool: "search_restaurants",
-            data: { suggestions: [{ name: "x" }] },
           },
         ],
       },
     } as unknown as Run;
-    expect(foodByDate(current)).toEqual({
-      "2027-05-03": {
-        nearPlace: "Hyde Park",
-        suggestions: [{ name: "Cafe", cuisine: "italian", tags: [] }],
-      },
+    expect(foodWishesOf(current)).toEqual({
+      diet: ["halal", "gluten-free"],
+      cuisines: ["fish and chips"],
     });
+    expect(foodWishesOf({ status: "completed" } as Run)).toEqual({
+      diet: [],
+      cuisines: [],
+    });
+  });
+  it("builds an encoded map search near the stop", () => {
+    const url = mealSearchUrl("St Paul's Cathedral", ["halal", "chinese"]);
+    expect(
+      url.startsWith("https://www.google.com/maps/search/?api=1&query="),
+    ).toBe(true);
+    expect(decodeURIComponent(url.split("query=")[1])).toBe(
+      "halal chinese restaurants near St Paul's Cathedral London",
+    );
   });
 });
 

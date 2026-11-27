@@ -15,14 +15,14 @@ import {
   demoEdit,
   demoHits,
   demoPlan,
-  foodByDate,
+  foodWishesOf,
   proposalIdOf,
   softStop,
   storyOf,
   remember,
   storageIds,
 } from "./model";
-import type { FoodNearby, Story } from "./model";
+import type { FoodWishes, Story } from "./model";
 import type {
   Capabilities,
   Day,
@@ -93,8 +93,8 @@ export default function App() {
   const conversation = useRef<string | undefined>(storageIds().conversation);
   const [trip, setTrip] = useState<Trip | null>(null);
   const [proposal, setProposal] = useState<Proposal | null>(null);
-  // Restaurant suggestions from the live run that produced the shown proposal.
-  const [food, setFood] = useState<Record<string, FoodNearby>>({});
+  // Diets and cuisines from the live run that produced the shown proposal.
+  const [food, setFood] = useState<FoodWishes>({ diet: [], cuisines: [] });
   const [story, setStory] = useState<Story | null>(null);
   const [demoSnapshot, setDemoSnapshot] = useState<Snapshot | null>(null);
   const [diff, setDiff] = useState<Diff | null>(null);
@@ -212,7 +212,7 @@ export default function App() {
         .proposal(planned)
         .then((result) => {
           setProposal(result);
-          setFood(foodByDate(current));
+          setFood(foodWishesOf(current));
           setStory(storyOf(current));
           setAccepted(false);
           saveKey.current = uuid();
@@ -609,7 +609,7 @@ export default function App() {
     try {
       const result = await api.propose(body);
       setProposal(result);
-      setFood({});
+      setFood({ diet: [], cuisines: [] });
       setStory(null);
       setAccepted(false);
       saveKey.current = uuid();
@@ -1397,6 +1397,7 @@ export default function App() {
                   <Timeline
                     snapshot={snapshot}
                     notes={proposal ? (story?.stops ?? {}) : {}}
+                    food={proposal ? food : undefined}
                     dayIndex={dayIndex}
                     setDay={(index) => {
                       setDayIndex(index);
@@ -1408,37 +1409,6 @@ export default function App() {
                     onEdit={edit}
                     editable={!demoMode && !!trip && !proposal && !busy}
                   />
-                  {proposal &&
-                    food[String(snapshot.days[dayIndex]?.date)] &&
-                    (() => {
-                      const nearby = food[String(snapshot.days[dayIndex].date)];
-                      return (
-                        <section
-                          className="food-nearby"
-                          aria-label="Food nearby"
-                        >
-                          <h3>Food near your meal break</h3>
-                          <p>
-                            Near {nearby.nearPlace}. Opening hours, prices and
-                            dietary suitability are unverified.
-                          </p>
-                          <ul>
-                            {nearby.suggestions.map((s) => (
-                              <li key={s.name}>
-                                {s.name}
-                                {s.cuisine ? ` · ${s.cuisine}` : ""}
-                                {s.tags?.length
-                                  ? ` · tagged ${s.tags.join(", ").replaceAll("_", "-")}`
-                                  : ""}
-                              </li>
-                            ))}
-                          </ul>
-                          <small>
-                            Powered by Geoapify · © OpenStreetMap contributors
-                          </small>
-                        </section>
-                      );
-                    })()}
                   {!demoMode && (
                     <div className="plan-bottom">
                       <small>

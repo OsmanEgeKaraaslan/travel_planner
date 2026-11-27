@@ -1,6 +1,6 @@
 import type { Day, Item, Snapshot } from "./types";
-import { dayLabel, localTime, money } from "./model";
-import type { StopNote } from "./model";
+import { dayLabel, localTime, mealSearchUrl, money } from "./model";
+import type { FoodWishes, StopNote } from "./model";
 import { Icon } from "./Icon";
 export function Timeline({
   snapshot,
@@ -12,6 +12,7 @@ export function Timeline({
   onEdit,
   editable,
   notes = {},
+  food = { diet: [], cuisines: [] },
 }: {
   snapshot: Snapshot;
   dayIndex: number;
@@ -27,8 +28,31 @@ export function Timeline({
   ) => void;
   editable: boolean;
   notes?: Record<string, StopNote>;
+  food?: FoodWishes;
 }) {
   const day = snapshot.days[dayIndex] ?? snapshot.days[0];
+  // Meals are numbered across the trip so requested cuisines take turns.
+  const earlierMeals = snapshot.days
+    .slice(0, snapshot.days.indexOf(day))
+    .flatMap((d) => d.items)
+    .filter((i) => i.kind === "break").length;
+  const meal = (item: Item) => {
+    const at = day.items.indexOf(item);
+    const before = day.items.slice(0, at).filter((i) => i.kind === "visit");
+    const after = day.items.slice(at + 1).filter((i) => i.kind === "visit");
+    const near = (before.at(-1) ?? after[0])?.name;
+    const number =
+      earlierMeals +
+      day.items.slice(0, at).filter((i) => i.kind === "break").length;
+    const cuisine = food.cuisines.length
+      ? [food.cuisines[number % food.cuisines.length]]
+      : [];
+    return {
+      title: /dinner/i.test(item.name) ? "Dinner break" : "Lunch break",
+      near,
+      words: [...food.diet, ...cuisine],
+    };
+  };
   const totals = snapshot.report.totals_by_day?.[day.date];
   const visits = day.items.filter((i) => i.kind === "visit");
   return (
@@ -125,7 +149,10 @@ export function Timeline({
                           {item.name}
                         </button>
                       ) : (
-                        <h3>{item.name}</h3>
+                        <h3>
+                          {meal(item).title}
+                          {meal(item).near ? ` · near ${meal(item).near}` : ""}
+                        </h3>
                       )}
                       {(item.locked || item.fixed) && (
                         <span className="lock-label">
@@ -134,14 +161,35 @@ export function Timeline({
                         </span>
                       )}
                     </div>
-                    <p>
-                      {item.duration_evidence === "estimated"
-                        ? "Estimated visit duration"
-                        : item.duration_evidence.replaceAll("_", " ")}
-                      {item.entry_buffer_minutes
-                        ? ` · ${item.entry_buffer_minutes} min entry buffer included`
-                        : ""}
-                    </p>
+                    {item.kind === "break" && meal(item).near && (
+                      <p className="meal-search">
+                        <a
+                          href={mealSearchUrl(
+                            meal(item).near!,
+                            meal(item).words,
+                          )}
+                          target="_blank"
+                          rel="noreferrer"
+                        >
+                          Find {[...meal(item).words, "restaurants"].join(" ")}{" "}
+                          nearby ↗
+                        </a>{" "}
+                        <small>
+                          Google Maps search · restaurants are not checked by
+                          this app
+                        </small>
+                      </p>
+                    )}
+                    {item.kind === "visit" && (
+                      <p>
+                        {item.duration_evidence === "estimated"
+                          ? "Estimated visit duration"
+                          : item.duration_evidence.replaceAll("_", " ")}
+                        {item.entry_buffer_minutes
+                          ? ` · ${item.entry_buffer_minutes} min entry buffer included`
+                          : ""}
+                      </p>
+                    )}
                     <div className="visit-meta">
                       <span>
                         {item.kind === "break" ? "Meal" : "Admission"}:{" "}

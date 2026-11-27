@@ -113,6 +113,45 @@ def test_cuisines_are_known_values_and_reported_as_partly_covered():
     assert need.status == "partly" and "in turn" in need.detail
 
 
+def test_daily_hours_default_clamp_and_join_the_plan():
+    from app.planning_contracts import TripConstraints
+
+    plain, needs = TripPipeline(service=None).constraints(request(), LONDON, True, {})
+    assert plain["daily_window"] == {"start": "09:00", "end": "19:00"}
+    assert plain["dinner_window"] == {"start": "18:30", "end": "20:30"}
+    assert plain["indoor_until"] == "17:00"
+    assert "Daily hours" not in needs_by_name(needs)
+    late, needs = TripPipeline(service=None).constraints(
+        request(day_start="10:30", day_end="21:30"), LONDON, True, {}
+    )
+    assert late["daily_window"] == {"start": "10:30", "end": "21:30"}
+    hours = needs_by_name(needs)["Daily hours"]
+    assert hours.status == "applied" and "After 17:00" in hours.detail
+    parsed = TripConstraints.model_validate(late)
+    assert [label for label, _ in parsed.meal_blocks(parsed.date_from)] == ["meal", "dinner"]
+    odd, needs = TripPipeline(service=None).constraints(
+        request(day_start="05:00", day_end="23:45"), LONDON, True, {}
+    )
+    assert odd["daily_window"] == {"start": "09:00", "end": "19:00"}
+    assert needs_by_name(needs)["Daily hours"].status == "partly"
+
+
+def test_long_days_aim_for_more_stops():
+    from app.trip_pipeline import day_stops, runs_into_evening
+
+    assert day_stops(request()) == 5  # 09:00-19:00 at normal pace
+    assert day_stops(request(day_end="21:30")) == 6  # 12.5 hours; six visits a day at most
+    assert day_stops(request(with_children=True, day_start="10:30", day_end="16:00")) == 4
+    assert runs_into_evening(request()) and not runs_into_evening(request(day_end="16:30"))
+
+
+def test_arrival_hint_uses_the_requested_day_window():
+    constraints, _ = TripPipeline(service=None).constraints(
+        request(days=2, day_end="21:30", first_day_start="18:00"), LONDON, True, {}
+    )
+    assert constraints["first_day_start"] == "18:00"  # usable once days run to 21:30
+
+
 def test_shopping_is_reported_and_mapped_to_markets():
     assert interest_categories(["shopping"]) == ["market"]
     _, needs = TripPipeline(service=None).constraints(
@@ -279,18 +318,12 @@ def test_plan_pipeline_uses_three_model_calls_and_validates_every_answer(service
         "understand_trip",
         "select_trip",
         "generate_or_optimize_itinerary",
-        "search_restaurants",
         "narrate_trip",
     ], json.dumps(run.result)[:500]
     assert len(calls["gemini"]) == 3 and run.result["counters"]["llm_calls"] == 3
     picks = rows[1].result["data"]["picks"]
     assert len(picks) == 1  # The invented candidate number was discarded.
-    food = parse_qs(urlsplit(str(calls["geoapify"][0].url)).query)
-    assert food["conditions"] == ["vegetarian"]
-    assert food["categories"] == ["catering"]  # diet-tagged places are often cafes
-    assert float(food["filter"][0].rsplit(",", 1)[1]) == 1500  # filtered tags are sparse
-    suggestion = rows[3].result["data"]["suggestions"][0]
-    assert suggestion["tags"] == ["vegetarian", "wheelchair"]
+    assert calls["geoapify"] == []  # meal breaks link to a map search instead
     narrative = rows[-1].result["data"]
     assert [s["n"] for s in narrative["stops"]] == [1]  # Unknown stop number dropped.
     assert narrative["stops"][0]["sources"] == [1]  # Uncited/unknown excerpt dropped.
@@ -363,85 +396,3 @@ def test_question_intent_falls_back_to_the_tool_loop(service, db):
     assert len(calls["gemini"]) == 2  # understand, then one loop decision
     assert "responseJsonSchema" not in calls["gemini"][1]["generationConfig"]
     assert rows[0].tool == "understand_trip"
-
-
-def test_long_server_queue_finishes_within_the_graph_backstop(service, db, monkeypatch):
-    # A three-day plan queues routes, a regeneration and food per day; the graph's
-    # recursion backstop must not end such a run as EXECUTION_FAILED.
-    import app.agent as agent_module
-
-    configure_live(service, db, "gemini", pipeline=True)
-    configure_live(service, db, "geoapify", pipeline=True)
-
-    def many_foods(snapshot, diet=None, wheelchair=False, cuisines=None):
-        near = {"date": "2027-05-03", "day_id": "d", "near_place": "x", "meal_start": "12:30"}
-        return [
-            (
-                {
-                    "tool": "search_restaurants",
-                    "arguments": {"latitude": 51.5, "longitude": -0.12 + i / 1000, "km": 0.8},
-                },
-                near,
-            )
-            for i in range(7)
-        ]
-
-    monkeypatch.setattr(agent_module, "food_choices", many_foods)
-    from app import agent_tools
-
-    monkeypatch.setitem(agent_tools.CAPS, "search_restaurants", 7)
-    tomorrow = (datetime.now(UTC).date() + timedelta(days=1)).isoformat()
-    handler, _ = scripted(
-        {
-            "understand": {
-                "intent": "plan",
-                "date_from": tomorrow,
-                "days": 1,
-                "interests": ["synthetic museum"],
-                "must_see": [],
-                "diet": [],
-                "other_needs": [],
-            },
-            "select": {"stops": [{"n": 1, "reason": "museum"}]},
-            "narrate": {"overview": "ok", "stops": [], "needs": []},
-        }
-    )
-    service.http.client = httpx.Client(transport=httpx.MockTransport(handler))
-    run, rows = run_live(service, db, "One synthetic day")
-    assert run.status != "failed", run.result.get("code")
-    tools = [r.tool for r in sorted(rows, key=lambda r: int(r.logical_key.split(":")[1]))]
-    assert tools.count("search_restaurants") == 7 and len(tools) == 11
-    # More than ten receipts: result indices must still point at the right receipts.
-    published = [r["tool"] for r in run.result["results"]]
-    assert published[-1] == "narrate_trip" and published[0] == "understand_trip"
-
-
-def test_one_slow_food_request_does_not_end_the_run(service, db):
-    configure_live(service, db, "gemini", pipeline=True)
-    configure_live(service, db, "geoapify", pipeline=True)
-    tomorrow = (datetime.now(UTC).date() + timedelta(days=1)).isoformat()
-    handler, _ = scripted(
-        {
-            "understand": {
-                "intent": "plan",
-                "date_from": tomorrow,
-                "days": 1,
-                "interests": ["synthetic museum"],
-                "must_see": [],
-                "diet": [],
-                "other_needs": [],
-            },
-            "select": {"stops": [{"n": 1, "reason": "museum"}]},
-            "narrate": {"overview": "ok", "stops": [], "needs": []},
-        }
-    )
-
-    def slow_food(request):
-        if request.url.host == "api.geoapify.com":
-            raise httpx.ReadTimeout("slow", request=request)
-        return handler(request)
-
-    service.http.client = httpx.Client(transport=httpx.MockTransport(slow_food))
-    run, rows = run_live(service, db, "One synthetic day")
-    assert run.result.get("code") is None, run.result.get("code")
-    assert [r.tool for r in rows][-1] == "narrate_trip"

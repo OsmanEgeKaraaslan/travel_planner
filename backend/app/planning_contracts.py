@@ -114,6 +114,8 @@ class TripConstraints(Contract):
     meal_window: LocalWindow | None = Field(
         default_factory=lambda: LocalWindow(start=time(12, 30), end=time(14))
     )
+    # Optional evening meal block, planned only on days whose window covers it.
+    dinner_window: LocalWindow | None = None
     meal_minutes: int = Field(strict=True, default=45, ge=15, le=120)
     meal_allowance_pence: int | None = Field(strict=True, default=None, ge=0, le=100000)
     excluded_place_ids: list[uuid.UUID] = Field(default_factory=list, max_length=100)
@@ -123,6 +125,10 @@ class TripConstraints(Contract):
     # Arrival/departure: the first day starts no earlier, the last day ends no later.
     first_day_start: time | None = None
     last_day_end: time | None = None
+    # Visits to places whose hours are unchecked end by this local time, except places
+    # seen from outside (bridges, squares, monuments...). Most London museums and churches
+    # close for visitors around 17:00-18:00. None = no evening rule.
+    indoor_until: time | None = None
 
     def window(self, day: date) -> LocalWindow:
         """The daily window narrowed on the first and last trip day."""
@@ -135,15 +141,23 @@ class TripConstraints(Contract):
             raise ValueError("Arrival/departure leaves no sightseeing time that day")
         return LocalWindow(start=start, end=end)
 
-    def meal_on(self, day: date) -> bool:
-        """A meal block is planned only when the day's window covers the meal window."""
-        if not self.meal_window:
-            return False
+    def meal_blocks(self, day: date) -> list[tuple[str, LocalWindow]]:
+        """Meal blocks ("meal" = lunch, "dinner") whose window the day's window covers."""
         window = self.window(day)
-        begin = max(window.start, self.meal_window.start)
-        end = min(window.end, self.meal_window.end)
-        minutes = (end.hour * 60 + end.minute) - (begin.hour * 60 + begin.minute)
-        return minutes >= self.meal_minutes
+        blocks = []
+        for label, meal in (("meal", self.meal_window), ("dinner", self.dinner_window)):
+            if not meal:
+                continue
+            begin = max(window.start, meal.start)
+            end = min(window.end, meal.end)
+            minutes = (end.hour * 60 + end.minute) - (begin.hour * 60 + begin.minute)
+            if minutes >= self.meal_minutes:
+                blocks.append((label, meal))
+        return blocks
+
+    def meal_on(self, day: date) -> bool:
+        """A lunch block is planned only when the day's window covers the meal window."""
+        return any(label == "meal" for label, _ in self.meal_blocks(day))
 
     @model_validator(mode="after")
     def consistent(self) -> "TripConstraints":
@@ -151,7 +165,7 @@ class TripConstraints(Contract):
             raise ValueError("Supported trip dates are 2000 through 2100")
         if self.daily_window.start >= self.daily_window.end:
             raise ValueError("Daily window must be within one local day")
-        for value in (self.first_day_start, self.last_day_end):
+        for value in (self.first_day_start, self.last_day_end, self.indoor_until):
             if value and (value.tzinfo or value.second or value.microsecond):
                 raise ValueError("Local minute precision required")
         if (self.first_day_start and self.first_day_start >= self.daily_window.end) or (
@@ -162,6 +176,11 @@ class TripConstraints(Contract):
         self.window(self.date_from + timedelta(days=self.days - 1))
         if self.meal_window and self.meal_window.start >= self.meal_window.end:
             raise ValueError("Meal window must be within one local day")
+        if self.dinner_window and (
+            self.dinner_window.start >= self.dinner_window.end
+            or (self.meal_window and self.dinner_window.start < self.meal_window.end)
+        ):
+            raise ValueError("Dinner window must follow the meal window within one local day")
         if len({a.place_id for a in self.appointments}) != len(self.appointments):
             raise ValueError("Duplicate appointments")
         return self

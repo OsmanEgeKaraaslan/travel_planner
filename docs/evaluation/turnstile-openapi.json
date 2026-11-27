@@ -4116,6 +4116,16 @@
               }
             ]
           },
+          "dinner_window": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LocalWindow"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "meal_minutes": {
             "type": "integer",
             "maximum": 120.0,
@@ -4193,6 +4203,18 @@
               }
             ],
             "title": "Last Day End"
+          },
+          "indoor_until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Indoor Until"
           }
         },
         "additionalProperties": false,

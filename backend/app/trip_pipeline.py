@@ -2,7 +2,7 @@
 
 Three model calls with strict JSON shapes. Everything between them is deterministic:
 catalogue retrieval through the normal eligibility filters, planning, real legs and
-food. Model output never becomes a place, time, price or permission by itself.
+meal breaks. Model output never becomes a place, time, price or permission by itself.
 """
 
 import re
@@ -155,7 +155,7 @@ def backstop(request: TripRequest, texts: list[str]) -> TripRequest:
     """Server checks on the model's reading of safety-relevant needs.
 
     Live, "our son uses a wheelchair" came back as accessibility "none" with the whole
-    message copied into other_needs, so step-free legs and wheelchair food filters were
+    message copied into other_needs, so step-free legs and walking limits were
     skipped. A wheelchair mentioned anywhere always sets accessibility; children
     mentioned set with_children; an "other need" that repeats a whole message is dropped.
     """
@@ -182,6 +182,68 @@ def interest_categories(interests: list[str]) -> list[str]:
     return found
 
 
+# Chat plans run 09:00-19:00 unless the user gives hours; stated hours are clamped.
+DAY_START, DAY_END = time(9), time(19)
+EARLIEST_START, LATEST_START = time(7), time(12)
+EARLIEST_END, LATEST_END = time(15), time(22, 30)
+# Indoor visits with unchecked hours end by then (most museums and churches close
+# around 17:00-18:00); later stops are bridges, squares and other sights seen outside.
+INDOOR_UNTIL = time(17)
+
+
+def daily_hours(request: TripRequest) -> tuple[time, time, Need | None]:
+    """Each day's sightseeing window, and a need stating what was applied."""
+    start = request.day_start
+    end = request.day_end
+    usable_start = start if start and EARLIEST_START <= start <= LATEST_START else None
+    usable_end = end if end and EARLIEST_END <= end <= LATEST_END else None
+    first, last = usable_start or DAY_START, usable_end or DAY_END
+    if not (start or end):
+        return first, last, None
+    unusable = [
+        f"{label} {value:%H:%M}"
+        for label, value, usable in (("start", start, usable_start), ("end", end, usable_end))
+        if value and not usable
+    ]
+    detail = f"Each day runs {first:%H:%M}–{last:%H:%M}."
+    if unusable:
+        detail += (
+            " Not applied: "
+            + ", ".join(unusable)
+            + f" (supported: start {EARLIEST_START:%H:%M}–{LATEST_START:%H:%M}, "
+            f"end {EARLIEST_END:%H:%M}–{LATEST_END:%H:%M})."
+        )
+    if last > INDOOR_UNTIL:
+        detail += (
+            f" After {INDOOR_UNTIL:%H:%M} stops are sights seen from outside, as most "
+            "venues close by then."
+        )
+    return (
+        first,
+        last,
+        Need(
+            need="Daily hours",
+            status="partly" if unusable else "applied",
+            detail=detail,
+        ),
+    )
+
+
+def day_stops(request: TripRequest) -> int:
+    """Visits to aim for each day: the pace's count, more for long days (at most six).
+
+    Live: a 09:00-21:30 day kept five stops and left 16:47-18:30 and the evening empty.
+    """
+    base = PACE_STOPS["slow" if request.with_children else request.pace]
+    start, end, _ = daily_hours(request)
+    hours = (end.hour * 60 + end.minute - start.hour * 60 - start.minute) / 60
+    return min(6, max(base, round(base * hours / 10)))
+
+
+def runs_into_evening(request: TripRequest) -> bool:
+    return daily_hours(request)[1] > INDOOR_UNTIL
+
+
 UNDERSTAND = """Extract a London trip request from the user's messages as JSON.
 Use only what the user said; never invent preferences. Today is {today}.
 intent: plan for trips, itineraries or recommendations of places/food; question for factual
@@ -189,7 +251,9 @@ questions; out_of_scope when nothing concerns London. Put non-London destination
 unsupported_places. Resolve relative dates against today; null when no date is given.
 days: sightseeing days (arrive Dec 10, leave Dec 12 -> 3). first_day_start/last_day_end:
 earliest/latest sightseeing time implied by arrival/departure (about 2 h after landing at a
-London airport, 3 h before a flight); null otherwise. interests: short phrases such as
+London airport, 3 h before a flight); null otherwise. day_start/day_end: daily sightseeing
+hours only when the user states or implies them ("we sleep in" -> 10:30, "early starts" ->
+08:00, "out until late"/"evenings too" -> 21:30); null otherwise. interests: short phrases such as
 "royal history", "gothic churches", "famous landmarks", "gardens". must_see: place names the
 user insists on. avoid_categories only from the allowed values. accessibility wheelchair when
 anyone uses a wheelchair; walking keen when they want to walk a lot, low when the user or
@@ -424,6 +488,7 @@ class TripPipeline:
         known: set[str],
         avoid: list[str],
         per_centre: int = 3,
+        categories: frozenset[str] | None = None,
     ) -> list[dict[str, Any]]:
         """Well-known eligible places near each day's centre, as extra candidates.
 
@@ -437,6 +502,7 @@ class TripPipeline:
             and r["category"] not in avoid
             and r["category"] not in FILL_SKIP
             and int(r["popularity"] or 0) >= FILL_MIN_POPULARITY
+            and (categories is None or r["category"] in categories)
         ]
         search = self.service.tools.search
 
@@ -474,7 +540,7 @@ class TripPipeline:
         state: Mapping[str, Any],
     ) -> tuple[list[dict[str, Any]], dict[str, int]]:
         days = request.days or 1
-        count = min(20, PACE_STOPS["slow" if request.with_children else request.pace] * days)
+        count = min(20, day_stops(request) * days)
         listed = [
             {
                 "n": n,
@@ -553,10 +619,17 @@ class TripPipeline:
             needs.append(Need(need="Trip length", status="not_applied", detail="Assumed one day."))
         careful = request.accessibility != "none" or request.walking in {"low", "very_low"}
         very = request.accessibility == "wheelchair" or request.walking == "very_low"
+        day_start, day_end, hours_need = daily_hours(request)
+        if hours_need:
+            needs.append(hours_need)
         constraints: dict[str, Any] = {
             "destination_id": str(london),
             "date_from": start.isoformat(),
             "days": days,
+            "daily_window": {"start": f"{day_start:%H:%M}", "end": f"{day_end:%H:%M}"},
+            # Dinner joins days that run past about 19:15; most indoor venues close earlier.
+            "dinner_window": {"start": "18:30", "end": "20:30"},
+            "indoor_until": f"{INDOOR_UNTIL:%H:%M}",
             # London stops are often 2+ km apart; public transport (TfL also returns
             # walk-only journeys for short hops) unless the user wants to walk.
             "mode": "walk" if request.walking == "keen" else "transit",
@@ -583,17 +656,18 @@ class TripPipeline:
                     need="Limited walking" if request.accessibility == "none" else "Accessibility",
                     status="partly",
                     detail="Public transport between stops (TfL, step-free preference when "
-                    "accessibility is needed), short walking limits and, for accessibility, "
-                    "restaurants tagged wheelchair-accessible in OpenStreetMap. Step-free access "
-                    "at each venue and station is not verified.",
+                    "accessibility is needed) and short walking limits. Step-free access at "
+                    "each venue, station and restaurant is not verified.",
                 )
             )
         if request.first_day_start or request.last_day_end:
-            # Sightseeing window is 09:00-18:00; hints outside it cannot be applied.
+            # Hints outside the day's sightseeing window cannot be applied.
             first = request.first_day_start
             last = request.last_day_end
-            usable_first = first if first and time(9) <= first < time(17) else None
-            usable_last = last if last and time(10) < last <= time(18) else None
+            latest = (datetime.combine(start, day_end) - timedelta(hours=1)).time()
+            earliest = (datetime.combine(start, day_start) + timedelta(hours=1)).time()
+            usable_first = first if first and day_start <= first < latest else None
+            usable_last = last if last and earliest < last <= day_end else None
             if days == 1 and usable_first and usable_last and usable_first >= usable_last:
                 usable_first = usable_last = None
             if usable_first:
@@ -620,7 +694,8 @@ class TripPipeline:
                     + (
                         ""
                         if applied and len(applied) == bool(first) + bool(last)
-                        else " Times outside 09:00–18:00 sightseeing hours were not applied."
+                        else f" Times outside {day_start:%H:%M}–{day_end:%H:%M} sightseeing "
+                        "hours were not applied."
                     ),
                 )
             )
@@ -629,8 +704,10 @@ class TripPipeline:
                 Need(
                     need=diet.replace("_", "-") + " food",
                     status="partly",
-                    detail="Restaurants near meal breaks are filtered by OpenStreetMap diet "
-                    "tags. Tags can be missing or outdated; confirm with the restaurant.",
+                    detail="Each meal break links to a map search for "
+                    + diet.replace("_", "-")
+                    + " restaurants near that stop. The app does not check restaurants; "
+                    "confirm with the restaurant.",
                 )
             )
         if any("shop" in i.casefold() for i in request.interests):
@@ -649,14 +726,13 @@ class TripPipeline:
                 Need(
                     need=names[:1].upper() + names[1:] + " food",
                     status="partly",
-                    detail="Each day's meal suggestions look for "
+                    detail="Each meal break links to a map search for "
                     + (
-                        "one of these cuisines in turn"
+                        "these cuisines, one per meal in turn,"
                         if len(request.cuisines) > 1
                         else "this cuisine"
                     )
-                    + " using OpenStreetMap cuisine tags, which can be missing; if none is "
-                    "tagged nearby, that day shows no suggestion.",
+                    + " near that stop. The app does not check restaurants.",
                 )
             )
         if request.budget == "low":
@@ -704,7 +780,6 @@ class TripPipeline:
         picks: list[dict[str, Any]],
         candidates: list[dict[str, Any]],
         needs: list[Need],
-        food: dict[str, list[str]],
         state: Mapping[str, Any],
     ) -> tuple[dict[str, Any], dict[str, int]]:
         about = {c["id"]: c for c in candidates}
@@ -748,7 +823,6 @@ class TripPipeline:
                 },
                 "stops": [{k: v for k, v in s.items() if k != "place_id"} for s in stops],
                 "excerpts": sources,
-                "food_near_meal_breaks": food,
                 "needs": [
                     {"i": i, "need": n.need, "status": n.status, "detail": n.detail}
                     for i, n in enumerate(needs, 1)

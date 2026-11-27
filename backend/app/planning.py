@@ -3,7 +3,8 @@
 import math
 import time
 import uuid
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
+from typing import Any
 from zoneinfo import ZoneInfo
 
 from app.planning_contracts import (
@@ -67,6 +68,22 @@ DEFAULT_MINUTES = {
     "square": 25,
     "bridge": 20,
 }
+# Seen from outside, so the evening rule (TripConstraints.indoor_until) does not apply.
+EVENING_OUTDOOR = frozenset({"bridge", "square", "monument", "neighborhood", "tower"})
+EVENING_ASSUMPTION = (
+    "Indoor visits with unchecked hours end by {time}; later stops are sights seen from outside."
+)
+
+
+def after_indoor_cutoff(
+    item: Item, candidate: Candidate, windows: list[Any], c: TripConstraints, day: date
+) -> bool:
+    """Whether an unchecked-hours indoor visit runs past the evening cutoff."""
+    if not c.indoor_until or windows or item.fixed or candidate.category in EVENING_OUTDOOR:
+        return False
+    return item.end > instant(day, c.indoor_until, c.timezone)
+
+
 # Bounds for model-suggested visit lengths, by category (minutes).
 VISIT_BOUNDS = {
     "museum": (45, 240),
@@ -218,6 +235,8 @@ def layout(
                         raise PlanningConflict("OPENING_WINDOW")
                     start = min(fits)
                 item.start, item.end = start, start + duration
+            if after_indoor_cutoff(item, candidate, windows, c, day.date):
+                raise PlanningConflict("INDOOR_EVENING")
             if windows and not any(
                 item.start >= begin
                 and item.end <= end
@@ -262,6 +281,8 @@ def validate(snapshot: Snapshot, *, require_all: bool = True) -> ValidationRepor
     c = snapshot.constraints
     candidates = {v.id: v for v in snapshot.candidates}
     report = ValidationReport(status="validated", assumptions=list(ASSUMPTIONS))
+    if c.indoor_until:
+        report.assumptions.append(EVENING_ASSUMPTION.format(time=c.indoor_until.strftime("%H:%M")))
 
     def hard(code: str, ids: list[str], text: str) -> None:
         report.hard_violations.append(Issue(code=code, item_ids=ids, details=text))
@@ -286,7 +307,7 @@ def validate(snapshot: Snapshot, *, require_all: bool = True) -> ValidationRepor
         lower, upper, _ = interval(day.date, c.window(day.date), c.timezone)
         timeline: list[tuple[datetime, datetime, str]] = []
         visits = 0
-        meals = 0
+        breaks: list[Item] = []
         if day.items != sorted(day.items, key=lambda i: i.start):
             hard("ITEM_ORDER", [], "Items must be in chronological order")
         for item in day.items:
@@ -310,15 +331,17 @@ def validate(snapshot: Snapshot, *, require_all: bool = True) -> ValidationRepor
             else:
                 hard("PRICE_EVIDENCE", key, "A price without evidence cannot be counted")
             if item.kind == "break":
-                meals += 1
-                if c.meal_window:
-                    begin, end, _ = interval(day.date, c.meal_window, c.timezone)
-                    if (
-                        item.start < begin
-                        or item.end > end
-                        or (item.end - item.start < timedelta(minutes=c.meal_minutes))
-                    ):
-                        hard("MEAL_WINDOW", key, "Required meal duration must fit the meal window")
+                breaks.append(item)
+                spans = [
+                    interval(day.date, w, c.timezone)[:2]
+                    for w in (c.meal_window, c.dinner_window)
+                    if w
+                ]
+                if spans and (
+                    not any(item.start >= b and item.end <= e for b, e in spans)
+                    or item.end - item.start < timedelta(minutes=c.meal_minutes)
+                ):
+                    hard("MEAL_WINDOW", key, "Required meal duration must fit the meal window")
                 continue
             visits += 1
             if item.place_id in seen:
@@ -360,6 +383,10 @@ def validate(snapshot: Snapshot, *, require_all: bool = True) -> ValidationRepor
                 for begin, end, last in windows
             ):
                 hard("OPENING_WINDOW", key, "Whole visit and buffered entry must fit opening hours")
+            if after_indoor_cutoff(item, candidate, windows, c, day.date):
+                hard(
+                    "INDOOR_EVENING", key, "Unchecked-hours indoor visits end by the evening cutoff"
+                )
             if not dated:
                 if c.require_checked_hours:
                     hard("HOURS_UNVERIFIED", key, "Date-specific hours are required")
@@ -367,8 +394,10 @@ def validate(snapshot: Snapshot, *, require_all: bool = True) -> ValidationRepor
             if item.duration_evidence == "estimated":
                 unknown("DURATION_ESTIMATED", key, "Category/pace duration, not venue guidance")
             totals.visit_s += int((item.end - item.start).total_seconds())
-        if c.meal_on(day.date) and meals != 1:
-            hard("MEAL_REQUIRED", [], "Exactly one meal block is required per day")
+        for _, meal in c.meal_blocks(day.date):
+            begin, end, _ = interval(day.date, meal, c.timezone)
+            if sum(b.start >= begin and b.end <= end for b in breaks) != 1:
+                hard("MEAL_REQUIRED", [], "Exactly one meal block is required per meal window")
         if visits > 6:
             hard("VISIT_CAP", [], "At most six visits/day")
         for leg in day.legs:
@@ -527,17 +556,19 @@ def generate(
     try:
         for day in snapshot.days:
             seeds: list[Item] = []
-            if c.meal_on(day.date):
-                assert c.meal_window is not None
-                begin, end, _ = interval(day.date, c.meal_window, c.timezone)
+            blocks = c.meal_blocks(day.date)
+            for label, meal_window in blocks:
+                begin, end, _ = interval(day.date, meal_window, c.timezone)
                 meal_end = begin + timedelta(minutes=c.meal_minutes)
                 if meal_end > end:
                     raise PlanningConflict("MEAL_WINDOW")
                 seeds.append(
                     Item(
-                        id=uuid.uuid5(day.id, "meal"),
+                        id=uuid.uuid5(day.id, label),
                         kind="break",
-                        name="Unbooked meal break",
+                        name="Unbooked dinner break"
+                        if label == "dinner"
+                        else "Unbooked meal break",
                         start=begin,
                         end=meal_end,
                         duration_evidence="user_constraint",
@@ -559,13 +590,12 @@ def generate(
                 item.duration_evidence = "user_appointment"
                 seeds.append(item)
                 used.add(appt.place_id)
-            if c.meal_on(day.date):
-                assert c.meal_window is not None
-                meal = seeds[0]
-                meal_begin, meal_end, _ = interval(day.date, c.meal_window, c.timezone)
-                lower, upper, _ = interval(day.date, c.window(day.date), c.timezone)
+            fixed_visits = seeds[len(blocks) :]
+            lower, upper, _ = interval(day.date, c.window(day.date), c.timezone)
+            for meal, (_, meal_window) in zip(seeds, blocks, strict=False):
+                meal_begin, meal_end, _ = interval(day.date, meal_window, c.timezone)
                 options = sorted(
-                    {max(meal_begin, lower)} | {max(meal_begin, i.end) for i in seeds[1:]}
+                    {max(meal_begin, lower)} | {max(meal_begin, i.end) for i in fixed_visits}
                 )
                 chosen = next(
                     (
@@ -576,7 +606,7 @@ def generate(
                             and all(
                                 start >= i.end
                                 or start + timedelta(minutes=c.meal_minutes) <= i.start
-                                for i in seeds[1:]
+                                for i in fixed_visits
                             )
                         )
                     ),

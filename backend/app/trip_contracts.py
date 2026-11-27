@@ -62,6 +62,9 @@ class TripRequest(Contract):
     days: int | None = Field(default=None, ge=1, le=5)
     first_day_start: time | None = None
     last_day_end: time | None = None
+    # Daily sightseeing hours the user states or implies ("we sleep in", "out till late").
+    day_start: time | None = None
+    day_end: time | None = None
     interests: list[str] = Field(default_factory=list, max_length=6)
     must_see: list[str] = Field(default_factory=list, max_length=6)
     avoid_categories: list[str] = Field(default_factory=list, max_length=15)
@@ -119,6 +122,8 @@ UNDERSTAND_SCHEMA: dict[str, Any] = {
         "days": nullable("integer", minimum=1, maximum=5),
         "first_day_start": nullable("string", description="HH:MM local, or null"),
         "last_day_end": nullable("string", description="HH:MM local, or null"),
+        "day_start": nullable("string", description="HH:MM local, or null"),
+        "day_end": nullable("string", description="HH:MM local, or null"),
         "interests": {"type": "array", "items": {"type": "string"}},
         "must_see": {"type": "array", "items": {"type": "string"}},
         "avoid_categories": {

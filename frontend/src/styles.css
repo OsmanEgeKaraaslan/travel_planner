@@ -2228,24 +2228,16 @@ select,
   }
 }
 
-.food-nearby {
-  margin-top: 1rem;
-  padding: 1rem;
-  border: 1px solid currentColor;
-  border-radius: 0.5rem;
-  opacity: 0.95;
+.meal-search {
+  margin: 4px 0;
 }
-.food-nearby h3 {
-  margin: 0 0 0.25rem;
-  font-size: 1rem;
+.meal-search a {
+  font-weight: 600;
+  color: #33502d;
 }
-.food-nearby p,
-.food-nearby small {
-  font-size: 0.8rem;
-}
-.food-nearby ul {
-  margin: 0.5rem 0;
-  padding-left: 1.2rem;
+.meal-search small {
+  display: block;
+  font-size: 0.75rem;
 }
 
 .trip-story {

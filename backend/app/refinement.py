@@ -1,7 +1,8 @@
 """Server-chosen follow-up actions after a live run produces a usable itinerary.
 
 The model picks the trip; the server then fetches real legs for the scheduled days,
-regenerates with those receipts, and looks up food near each meal break. Every
+and regenerates with those receipts. Meal breaks are time blocks; the app does not
+search restaurants for them (OpenStreetMap diet tags were too sparse to rely on). Every
 action is an ordinary allowlisted tool call, so validation, permissions, quotas,
 budgets and receipts apply exactly as for model-chosen calls.
 """
@@ -24,12 +25,6 @@ FILL_RADIUS_M = 2000
 FILL_MIN_POPULARITY = 10  # Wikidata sitelinks; the catalogue median is 2-12 per category
 FILL_SKIP = frozenset({"neighborhood"})
 TOP_PICKS = 3  # A lone stop among the model's first picks keeps its own day.
-FOOD_RADIUS_KM = 0.8
-FILTERED_RADIUS_KM = 1.5
-# Halal/kosher tags are rare in OpenStreetMap (4 halal places within 1.5 km of Covent
-# Garden, checked live), so those searches go wider; Restaurants allows up to 3 km.
-SPARSE_DIETS = frozenset({"halal", "kosher"})
-SPARSE_RADIUS_KM = 3.0
 
 
 def _visits(day: dict[str, Any]) -> list[dict[str, Any]]:
@@ -108,70 +103,6 @@ def regenerate_choice(snapshot: dict[str, Any]) -> dict[str, Any] | None:
             },
         },
     }
-
-
-def food_choices(
-    snapshot: dict[str, Any],
-    diet: list[str] | None = None,
-    wheelchair: bool = False,
-    cuisines: list[str] | None = None,
-) -> list[tuple[dict[str, Any], dict[str, Any]]]:
-    """Restaurant searches near the visit before each refined day's meal break.
-
-    Requested cuisines are used one per day in turn (one meal break a day).
-    """
-    where = _coordinates(snapshot)
-    choices = []
-    for number, day in enumerate(snapshot.get("days", [])[:REFINED_DAYS]):
-        cuisine = cuisines[number % len(cuisines)] if cuisines else None
-        items = day.get("items", [])
-        meal = next((i for i, item in enumerate(items) if item.get("kind") == "break"), None)
-        if meal is None:
-            continue
-        before = [
-            item
-            for item in items[:meal]
-            if item.get("kind") == "visit" and str(item.get("place_id")) in where
-        ]
-        after = [
-            item
-            for item in items[meal + 1 :]
-            if item.get("kind") == "visit" and str(item.get("place_id")) in where
-        ]
-        anchor = (before[-1:] or after[:1] or [None])[0]
-        if anchor is None:
-            continue
-        lat, lon = where[str(anchor["place_id"])]
-        near = {
-            "date": day["date"],
-            "day_id": str(day.get("id")),
-            "near_place": anchor["name"],
-            "meal_start": items[meal]["start"],
-            **({"cuisine": cuisine} if cuisine else {}),
-        }
-        choices.append(
-            (
-                {
-                    "tool": "search_restaurants",
-                    "arguments": {
-                        "latitude": lat,
-                        "longitude": lon,
-                        # Filtered tags are sparse (e.g. halal), so filtered searches go wider.
-                        "km": SPARSE_RADIUS_KM
-                        if SPARSE_DIETS & set(diet or [])
-                        else FILTERED_RADIUS_KM
-                        if diet or wheelchair or cuisine
-                        else FOOD_RADIUS_KM,
-                        "limit": 3,
-                        **({"diet": list(diet)} if diet else {}),
-                        **({"wheelchair": True} if wheelchair else {}),
-                        **({"cuisine": cuisine} if cuisine else {}),
-                    },
-                },
-                near,
-            )
-        )
-    return choices
 
 
 def _metres(a: tuple[float, float], b: tuple[float, float]) -> float:
@@ -279,13 +210,15 @@ def fill_groups(
     pool: list[dict[str, Any]],
     per_day: int,
     avoid: set[str] | None = None,
+    prefer: frozenset[str] = frozenset(),
 ) -> list[list[str]]:
     """Top up thin days with well-known retrieved candidates near that day's first stop.
 
     Dropping far-away picks can leave a day with one or two stops; the pool holds
     other eligible, relevance-ranked candidates. Within FILL_RADIUS_M the best-known
     are added first (nearest breaks ties); neighbourhoods and little-known entries
-    are never added as spare stops.
+    are never added as spare stops. Categories in `prefer` come first (sights seen
+    from outside when days run into the evening, after indoor venues close).
     """
     point = {
         c["id"]: (float(c["latitude"]), float(c["longitude"]))
@@ -315,6 +248,7 @@ def fill_groups(
                 and int(entry[i].get("popularity") or 0) >= FILL_MIN_POPULARITY
             ),
             key=lambda i: (
+                entry[i].get("category") not in prefer,
                 -int(entry[i].get("popularity") or 0),
                 _metres(point[i], point[group[0]]),
             ),
@@ -335,6 +269,7 @@ def settle_groups(
     per_day: int,
     days: int,
     must: set[str] | None = None,
+    prefer: frozenset[str] = frozenset(),
 ) -> list[list[str]]:
     """Fill thin days, then dissolve days still holding a single non-must stop.
 
@@ -348,7 +283,7 @@ def settle_groups(
         for c in pool
         if c.get("latitude") is not None and c.get("longitude") is not None
     }
-    filled = fill_groups(groups, pool, per_day)
+    filled = fill_groups(groups, pool, per_day, prefer=prefer)
     kept = [g for g in filled if len(g) > 1 or set(g) & must]
     if len(kept) == len(filled) or not kept:
         return filled
@@ -368,4 +303,4 @@ def settle_groups(
         ]
         kept.remove(largest)
         kept += [first, [i for i in largest if i not in first]]
-    return fill_groups(kept, pool, per_day)
+    return fill_groups(kept, pool, per_day, prefer=prefer)

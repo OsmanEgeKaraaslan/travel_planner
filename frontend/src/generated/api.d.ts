@@ -1642,6 +1642,7 @@ export interface components {
             /** Day Budget Pence */
             day_budget_pence?: number | null;
             meal_window?: components["schemas"]["LocalWindow"] | null;
+            dinner_window?: components["schemas"]["LocalWindow"] | null;
             /**
              * Meal Minutes
              * @default 45
@@ -1661,6 +1662,8 @@ export interface components {
             first_day_start?: string | null;
             /** Last Day End */
             last_day_end?: string | null;
+            /** Indoor Until */
+            indoor_until?: string | null;
         };
         /** TripDiff */
         TripDiff: {

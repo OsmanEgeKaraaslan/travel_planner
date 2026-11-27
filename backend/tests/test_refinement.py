@@ -24,7 +24,6 @@ from app.refinement import (
     area_groups,
     distinct,
     fill_groups,
-    food_choices,
     regenerate_choice,
     route_choices,
     settle_groups,
@@ -89,19 +88,6 @@ def test_route_choices_cover_days_with_two_or_more_visits():
     ]
     assert create["candidate_ids"] == [i for g in create["day_groups"] for i in g]
     assert create["keep_order"] is True  # legs are directional pairs in this order
-
-
-def test_food_choices_anchor_on_the_visit_before_each_meal():
-    plan = snapshot()
-    foods = food_choices(plan)
-    assert len(foods) == 2
-    choice, near = foods[0]
-    assert choice["tool"] == "search_restaurants"
-    assert (choice["arguments"]["latitude"], choice["arguments"]["longitude"]) == (
-        51.5,
-        -0.1 + 3 * 0.01,
-    )
-    assert near["near_place"] == "SYNTHETIC venue 3" and near["date"] == DAY
 
 
 def test_transit_estimate_needs_consent_and_is_labelled():
@@ -195,7 +181,7 @@ def test_tfl_path_accepts_only_coordinates(service, db):
         service.http.call(guard, "tfl", "tfl")  # The template is never sent unformatted.
 
 
-def test_live_plan_gets_food_near_meal_break_without_another_model_call(service, db):
+def test_live_plan_finishes_without_another_model_call_or_restaurant_search(service, db):
     configure_live(service, db, "gemini")
     configure_live(service, db, "geoapify")
     with db() as session:
@@ -274,11 +260,9 @@ def test_live_plan_gets_food_near_meal_break_without_another_model_call(service,
         )
     assert calls["gemini"] == 1, json.dumps(run.result)[:400]
     assert executed[0] == "generate_or_optimize_itinerary"
-    assert calls["geoapify"] == 1
-    assert tools == ["generate_or_optimize_itinerary", "search_restaurants"]
-    food = run.result["results"][-1]
-    assert food["data"]["near"]["near_place"]
-    assert food["data"]["suggestions"][0]["name"] == "SYNTHETIC cafe"
+    # Meal breaks are time blocks only: the server no longer searches restaurants.
+    assert calls["geoapify"] == 0
+    assert tools == ["generate_or_optimize_itinerary"]
     assert run.result.get("code") is None
 
 
@@ -489,6 +473,17 @@ def test_fill_prefers_well_known_places_and_skips_weak_spares():
     assert filled == [["tower", "tower-bridge", "monument"]]
 
 
+def test_evening_days_top_up_with_sights_seen_from_outside_first():
+    pool = [
+        stop("tower", 51.5081, -0.0759),
+        stop("museum", 51.5110, -0.0800, popularity=90, category="museum"),
+        stop("bridge", 51.5055, -0.0754, popularity=30, category="bridge"),
+    ]
+    assert fill_groups([["tower"]], pool, per_day=2) == [["tower", "museum"]]
+    evening = fill_groups([["tower"]], pool, per_day=2, prefer=frozenset({"bridge"}))
+    assert evening == [["tower", "bridge"]]
+
+
 def test_transit_legs_are_shared_between_routed_days():
     def day(n):
         return {
@@ -515,13 +510,3 @@ def test_transit_legs_are_shared_between_routed_days():
     assert [len(c["arguments"]["points"]) for c in route_choices(plan(1), True)] == [6]
     assert [len(c["arguments"]["points"]) for c in route_choices(plan(2), True)] == [6, 6]
     assert [len(c["arguments"]["points"]) for c in route_choices(plan(3), True)] == [5, 5, 5]
-
-
-def test_requested_cuisines_take_turns_across_days():
-    plan = snapshot(visits=((1, 2), (3,), (4,)))
-    foods = food_choices(plan, cuisines=["british", "chinese"])
-    cuisines = [choice["arguments"]["cuisine"] for choice, _ in foods]
-    assert cuisines == ["british", "chinese", "british"]
-    assert all(choice["arguments"]["km"] == 1.5 for choice, _ in foods)  # tagged places are sparser
-    assert foods[1][1]["cuisine"] == "chinese"  # shown next to the day's suggestions
-    assert "cuisine" not in food_choices(plan)[0][0]["arguments"]

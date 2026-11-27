@@ -116,43 +116,39 @@ export function softStop(current: Run): boolean {
   );
 }
 
-export type FoodSuggestion = {
-  name: string;
-  cuisine: string | null;
-  tags?: string[];
-};
-export type FoodNearby = { nearPlace: string; suggestions: FoodSuggestion[] };
+/** Food wishes from the understood trip request: diets and cuisines to try. */
+export type FoodWishes = { diet: string[]; cuisines: string[] };
 
-/** Restaurant suggestions the server fetched next to each day's meal break. */
-export function foodByDate(current: Run): Record<string, FoodNearby> {
-  const food: Record<string, FoodNearby> = {};
+const words = (value: unknown): string[] =>
+  Array.isArray(value)
+    ? value
+        .filter(
+          (v): v is string => typeof v === "string" && /^[a-z_]{2,30}$/.test(v),
+        )
+        .map((v) => v.replaceAll("_", v === "gluten_free" ? "-" : " "))
+    : [];
+
+export function foodWishesOf(current: Run): FoodWishes {
   for (const receipt of current.result?.results ?? []) {
-    if (receipt.tool !== "search_restaurants") continue;
-    const data = receipt.data as
-      | {
-          near?: { date?: unknown; near_place?: unknown };
-          suggestions?: { name?: unknown; cuisine?: unknown; tags?: unknown }[];
-        }
-      | null
-      | undefined;
-    const when = data?.near?.date;
-    if (typeof when !== "string" || !Array.isArray(data?.suggestions)) continue;
-    const suggestions = data.suggestions
-      .filter((s) => typeof s.name === "string")
-      .map((s) => ({
-        name: s.name as string,
-        cuisine: typeof s.cuisine === "string" ? s.cuisine : null,
-        tags: Array.isArray(s.tags)
-          ? s.tags.filter((t): t is string => typeof t === "string")
-          : [],
-      }));
-    if (suggestions.length)
-      food[when] = {
-        nearPlace: String(data.near?.near_place ?? ""),
-        suggestions,
-      };
+    const request = (
+      receipt.data as { request?: Record<string, unknown> } | null
+    )?.request;
+    if (receipt.tool === "understand_trip" && request)
+      return { diet: words(request.diet), cuisines: words(request.cuisines) };
   }
-  return food;
+  return { diet: [], cuisines: [] };
+}
+
+/**
+ * A map search for restaurants near a stop. Only a link: the app neither fetches nor
+ * checks restaurants, so the user sees the map provider's own current results.
+ */
+export function mealSearchUrl(near: string, words: string[] = []): string {
+  const query = [...words, "restaurants near", near, "London"].join(" ");
+  return (
+    "https://www.google.com/maps/search/?api=1&query=" +
+    encodeURIComponent(query.replace(/\s+/g, " ").trim())
+  );
 }
 
 export type StopImage = {

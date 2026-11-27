@@ -10,19 +10,20 @@ The first measured version let Gemini drive a tool-choosing loop. Real runs show
 
 | Step | Who | What | Code |
 | --- | --- | --- | --- |
-| ① Understand | Gemini, strict `responseJsonSchema` | `TripRequest`: intent, dates, days, arrival/departure hints, interests, must-see names, avoided categories, accessibility, walking, pace, diet, budget, children, free-text `other_needs` | `trip_pipeline.TripPipeline.understand`, `trip_contracts.TripRequest` |
+| ① Understand | Gemini, strict `responseJsonSchema` | `TripRequest`: intent, dates, days, arrival/departure hints, daily hours (`day_start`/`day_end`), interests, must-see names, avoided categories, accessibility, walking, pace, diet, budget, children, free-text `other_needs` | `trip_pipeline.TripPipeline.understand`, `trip_contracts.TripRequest` |
 | ② Retrieve | code | Must-see names resolved by search; each interest searched; one search per allowed catalogue category; popularity (Wikidata sitelinks) and attributed photos joined; ≤30 eligible candidates | `retrieve` |
 | ③ Select | Gemini, strict schema | Picks numbered candidates with a reason tied to the user's words; unknown numbers are discarded, must-sees are always kept | `select` |
-| ④ Verify & schedule | code | Planner constraints from the request (transit + walking caps for limited mobility, `accessibility_required`, pace, exclusions, must-sees, consent), then real legs (TfL with step-free preference / ORS), regeneration, restaurants near meal breaks filtered by Geoapify diet and wheelchair conditions | `constraints`, `refinement.py`, `AgentService.refine` |
+| ④ Verify & schedule | code | Planner constraints from the request (transit + walking caps for limited mobility, `accessibility_required`, pace, exclusions, must-sees, consent), daily window, lunch and dinner blocks and the evening rule, then real legs (TfL with step-free preference / ORS) and regeneration | `constraints`, `refinement.py`, `AgentService.refine` |
 | ⑤ Narrate | Gemini, strict schema | Overview, per-stop "why" and photo tip citing numbered excerpts, a note per need | `narrate` |
 
 Intent `question` falls back to the existing tool loop after ①; `out_of_scope` ends after ① with the reason. Each step is stored as an ordinary run receipt (`understand_trip`, `select_trip`, `narrate_trip`), so ownership, replay, SSE, budgets and the 12-step/20-request/4-model-call limits are unchanged. A plan request uses three model calls.
 
 ## What the server, not the model, decides
 
-- **Needs coverage.** Statuses are computed by code: `applied`, `partly`, `not_applied` or `not_verifiable` (e.g. halal food is `partly`: OSM tags can be missing; "avoid crowds" is `not_verifiable`; Paris is `not_applied`). The model may only add a note.
+- **Needs coverage.** Statuses are computed by code: `applied`, `partly`, `not_applied` or `not_verifiable` (e.g. halal food is `partly`: meal breaks link to a map search, restaurants are not checked; "avoid crowds" is `not_verifiable`; Paris is `not_applied`). The model may only add a note.
 - **Narration checks.** Stops not in the plan are dropped; cited excerpt numbers must belong to that stop; a photo tip without a valid citation is removed. Opening hours, prices, accessibility and crowd levels are never asserted.
-- **Food filters.** Geoapify `conditions` combine with AND (verified live: vegetarian 67, halal 4, both 3 within 1.5 km of Covent Garden). Filtered searches use a 1.5 km radius; each suggestion lists the tags Geoapify reported.
+- **Meal breaks, not restaurant lists (27 Nov 2026).** Restaurant suggestions were withdrawn. In Greater London OpenStreetMap holds about 22,400 restaurants, cafes and fast-food places against about 35,300 registered with the Food Standards Agency, but only ~325 carry a halal tag and ~1,160 a vegan one, and there is no quality signal; the suggestions were nearest-first and incomplete for exactly the diets that needed them. Each lunch/dinner block now names the stop it follows, and the browser offers a Google Maps search link for "<diet> <cuisine> restaurants near <stop>" (cuisines take turns per meal). The link is built in the browser from the plan; the app fetches and stores no restaurant data. The `search_restaurants` tool remains for the model-driven loop.
+- **Daily hours and evenings (27 Nov 2026).** Chat plans run 09:00–19:00 unless the user states or implies hours (start 07:00–12:00 and end 15:00–22:30 are accepted; others are reported as not applied in the "Daily hours" need). A 45-minute dinner block (18:30–20:30 window) joins days that run past about 19:15. Visits to places whose hours are unchecked must end by 17:00 (`TripConstraints.indoor_until`, enforced in planning and validation) unless the category is seen from outside (bridge, square, monument, neighbourhood, tower); this is a stated assumption, not venue hours. Long days aim for more stops (pace count × hours / 10, at most six), and evening days add well-known outdoor sights near each day's centre as spares, preferred when topping up.
 
 ## Catalogue changes
 
@@ -36,10 +37,9 @@ Discovery now ranks each category by Wikidata sitelink count. Ranking inside WDQ
 
 - Public transport is the default mode (Buckingham Palace → London Eye exceeded the 2 km walking leg cap); `walking: keen` keeps walking.
 - Arrival/departure narrow the first and last day (`TripConstraints.first_day_start` / `last_day_end`); a day without lunch time gets no forced meal block.
-- One slow TfL or Geoapify request no longer stops the run; only the run deadline does. TfL's request timeout is 12 s.
+- One slow TfL request no longer stops the run; only the run deadline does. TfL's request timeout is 12 s.
 - Run receipts are ordered numerically (`tool:10` after `tool:9`); with more than ten receipts the results previously pointed at the wrong receipts.
 - The LangGraph recursion backstop is 30 (receipts, steps and model calls stay capped in the nodes).
-- Diet-filtered food uses Geoapify's broad `catering` class (halal places are mostly cafes/takeaways); halal/kosher search 3 km.
 - Interests that name a catalogue category ("bridges", "royal", "markets", "photo spots") add that category's best-known eligible places by popularity (`INTEREST_CATEGORIES`, `TripPipeline.famous`); the text search alone returned seven minor bridges and missed Tower Bridge.
 - Every plan, including single-day ones, gets one spare nearby candidate per day; the planner uses it only if time remains (a single day previously ended at 13:49 after the Tower of London).
 - Places that no longer stand are quarantined at ingestion: Wikidata type "destroyed building or structure" (Q19860854), or dissolved/demolished (P576) without a heritage listing, since for listed churches P576 dates the dissolved institution (live: Palace of Whitehall and Baynard's Castle were offered as royal stops; Temple Church stays).
@@ -50,7 +50,7 @@ Discovery now ranks each category by Wikidata sitelink count. Ranking inside WDQ
 - One-day plans drop non-must picks more than 5 km from the first pick.
 - Places with nothing to visit are withdrawn at ingestion: types all non-site (Roman city, collection, organisation, business, ward) or never built/lost (proposed bridge, abandoned project, former settlement). "Unfinished building" is not one (Westminster Cathedral).
 - The server backs up the model on safety needs (`backstop`): a wheelchair mentioned anywhere sets accessibility, children set `with_children` (live: "our son uses a wheelchair" was missed).
-- Requested cuisines (`TripRequest.cuisines`, OpenStreetMap cuisine values) are searched one per day in turn; whole OSM values are matched with close variants (British includes fish and chips) and the need is `partly` covered (live: British near Buckingham Palace, Chinese near the Tower).
+- Requested cuisines (`TripRequest.cuisines`) are understood and reported `partly` covered; since 27 Nov they shape each meal's map-search link instead of an OpenStreetMap search.
 - Shopping maps to historic markets and is reported `partly`: shops and shopping streets are not catalogued (live: the interest had disappeared silently).
 - Connect timeout 6 s (two runs failed on 3 s connects to Gemini).
 - Gemini's read timeout is 20 s (5 of 36 calls exceeded 8 s in one evaluation run).
@@ -63,7 +63,8 @@ For multi-day trips the selected stops are split into one area per day (`refinem
 ## Known gaps
 
 - Without the estimated-travel consent each day holds one stop until real legs exist.
-- Step-free access is preferred for TfL legs and filtered for restaurants, but not verified for venues.
+- Step-free access is preferred for TfL legs but not verified for venues or restaurants.
+- Evenings after dinner can stay free when no outdoor sight is left near that day's stops; the planner holds at most six visits a day.
 - Admission prices remain unknown; low-budget requests are `partly` covered.
 - Under back-to-back requests TfL timeouts can open the circuit breaker, leaving estimated legs.
 - Whether a building is open to visitors is not in the catalogue (Crosby Hall, Lancaster House can be picked).

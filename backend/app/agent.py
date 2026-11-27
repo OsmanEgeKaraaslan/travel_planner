@@ -34,19 +34,19 @@ from app.execution import ExecutionTimeout
 from app.gemini_model import GeminiActions
 from app.model_usage import ModelUsage, summarize_usage
 from app.models import BudgetAccount, Destination, Principal, RuntimeControl
+from app.planning import EVENING_OUTDOOR
 from app.planning_models import PlanProposal
 from app.provider_http import PaidHTTP, ProviderFault
 from app.refinement import (
     area_groups,
     distinct,
-    food_choices,
     regenerate_choice,
     route_choices,
     settle_groups,
 )
 from app.search import SearchService
 from app.telemetry import observed
-from app.trip_pipeline import PACE_STOPS, TripPipeline
+from app.trip_pipeline import TripPipeline, day_stops, runs_into_evening
 from app.turnstile import Turnstile, TurnstileError
 
 log = logging.getLogger(__name__)
@@ -83,21 +83,10 @@ class State(TypedDict):
     near: dict[str, Any] | None
     phase: str | None
     plan_index: int | None
-    food_indices: list[int]
     # Understand -> select -> narrate pipeline for live trip requests (trip_pipeline.py).
     trip_stage: str | None
     trip: dict[str, Any] | None
     pending_finish: dict[str, Any] | None
-
-
-def trip_diet(state: "State") -> list[str]:
-    trip = state.get("trip") or {}
-    return list((trip.get("request") or {}).get("diet") or [])
-
-
-def trip_cuisines(state: "State") -> list[str]:
-    trip = state.get("trip") or {}
-    return list((trip.get("request") or {}).get("cuisines") or [])
 
 
 def plan_has_visits(choice: ToolChoice, result: Envelope) -> bool:
@@ -648,13 +637,31 @@ class AgentService:
                 if g
             ]
             avoid = [c for c in request.avoid_categories]
-            for spare in self.trip.spares(london, centres, set(where), avoid):
+            evening = runs_into_evening(request)
+            spares = self.trip.spares(london, centres, set(where), avoid)
+            if evening:
+                # After indoor venues close only sights seen from outside can be planned
+                # (live: 16:47-18:30 and the time after dinner stayed empty).
+                known = set(where) | {s["id"] for s in spares}
+                spares += self.trip.spares(
+                    london, centres, known, avoid, per_centre=2, categories=EVENING_OUTDOOR
+                )
+            for spare in spares:
                 candidates.append(spare)
                 where[spare["id"]] = spare
             # One spare nearby option per day; the planner keeps it only if time allows
             # (live single-day plans ended early, e.g. straight after the Tower of London).
-            per_day = PACE_STOPS["slow" if request.with_children else request.pace] + 1
-            groups = settle_groups(groups, candidates, per_day, int(constraints["days"]), must_ids)
+            # A plan may hold at most 30 candidates.
+            days = int(constraints["days"])
+            per_day = min(day_stops(request) + 1, 30 // days)
+            groups = settle_groups(
+                groups,
+                candidates,
+                per_day,
+                days,
+                must_ids,
+                prefer=EVENING_OUTDOOR if evening else frozenset(),
+            )
             chosen = {p["id"] for p in picks}
             for pid in (i for g in groups for i in g if i not in chosen):
                 picks.append(
@@ -717,18 +724,11 @@ class AgentService:
                 row.logical_key: row
                 for row in db.scalars(select(ToolExecution).where(ToolExecution.run_id == run.id))
             }
-        snapshot, food = None, {}
+        snapshot = None
         for index in pending:
             row = rows.get(f"tool:{index}")
-            if row is None:
-                continue
-            data = (row.result or {}).get("data") or {}
-            if row.tool == "generate_or_optimize_itinerary":
+            if row is not None and row.tool == "generate_or_optimize_itinerary":
                 snapshot = self.plan_snapshot(Envelope.model_validate(row.result)) or snapshot
-            elif row.tool == "search_restaurants" and data.get("near"):
-                food[str(data["near"].get("date"))] = [
-                    s.get("name") for s in data.get("suggestions", [])
-                ]
         if snapshot is None or state["llm_calls"] >= 4 or not trip:
             return done | {"finish": {"result_indices": sorted(set(indices))}}
         try:
@@ -739,7 +739,6 @@ class AgentService:
                 trip["picks"],
                 trip["candidates"],
                 [Need.model_validate(n) for n in trip["needs"]],
-                food,
                 state,
             )
         except ProviderFault:
@@ -769,32 +768,13 @@ class AgentService:
             row = db.get(PlanProposal, proposal)
             return dict(row.snapshot) if row else None
 
-    def food_phase(
-        self,
-        snapshot: dict[str, Any],
-        index: int,
-        diet: list[str] | None = None,
-        cuisines: list[str] | None = None,
-    ) -> dict[str, Any]:
-        available = self.providers.available("geoapify")
-        wheelchair = bool(snapshot.get("constraints", {}).get("accessibility_required"))
-        foods = food_choices(snapshot, diet, wheelchair, cuisines) if available else []
-        if not foods:
-            return {"phase": "done", "finish": {"result_indices": [index]}}
-        return {
-            "phase": "food",
-            "plan_index": index,
-            "food_indices": [],
-            "queue": [{"choice": choice, "near": near} for choice, near in foods],
-        }
-
     def refine(
         self, state: State, choice: ToolChoice, result: Envelope, index: int
     ) -> dict[str, Any]:
         """Deterministic follow-ups once an auto run has a usable itinerary.
 
         Models tend to regenerate a usable plan until the decision limit, and they do
-        not reliably fetch real legs or food. The server does both, then finishes.
+        not reliably fetch real legs. The server does that, then finishes.
         """
         phase = state.get("phase")
         if plan_has_visits(choice, result) and phase in {None, "routes"}:
@@ -814,23 +794,14 @@ class AgentService:
                         "plan_index": index,
                         "queue": [{"choice": c} for c in [*routes, regenerate]],
                     }
-            return self.food_phase(snapshot, index, trip_diet(state), trip_cuisines(state))
+            return {"phase": "done", "finish": {"result_indices": [index]}}
         if (
             phase == "routes"
             and choice.tool == "generate_or_optimize_itinerary"
             and not state.get("queue")
         ):
-            # The regenerated plan was unusable: keep the first one, skip food.
+            # The regenerated plan was unusable: keep the first one.
             return {"phase": "done", "finish": {"result_indices": [state["plan_index"]]}}
-        if phase == "food" and choice.tool == "search_restaurants":
-            food = [*state.get("food_indices", []), index]
-            if state.get("queue"):
-                return {"food_indices": food}
-            return {
-                "phase": "done",
-                "food_indices": food,
-                "finish": {"result_indices": [state["plan_index"], *food]},
-            }
         return {}
 
     def context(self, run: AgentRun) -> dict[str, Any]:
@@ -942,7 +913,6 @@ class AgentService:
             "near": None,
             "phase": None,
             "plan_index": None,
-            "food_indices": [],
             "trip_stage": None,
             "trip": None,
             "pending_finish": None,
