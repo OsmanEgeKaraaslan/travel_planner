@@ -129,11 +129,16 @@ def test_daily_hours_default_clamp_and_join_the_plan():
     assert hours.status == "applied" and "After 17:00" in hours.detail
     parsed = TripConstraints.model_validate(late)
     assert [label for label, _ in parsed.meal_blocks(parsed.date_from)] == ["meal", "dinner"]
+    # Only impossible hours are refused: an early start stays, ending after 23:30 does not.
     odd, needs = TripPipeline(service=None).constraints(
         request(day_start="05:00", day_end="23:45"), LONDON, True, {}
     )
-    assert odd["daily_window"] == {"start": "09:00", "end": "19:00"}
+    assert odd["daily_window"] == {"start": "05:00", "end": "19:00"}
     assert needs_by_name(needs)["Daily hours"].status == "partly"
+    afternoon, _ = TripPipeline(service=None).constraints(
+        request(day_start="18:00"), LONDON, True, {}
+    )
+    assert afternoon["daily_window"] == {"start": "18:00", "end": "20:00"}  # two hours at least
 
 
 def test_long_days_aim_for_more_stops():
@@ -145,11 +150,37 @@ def test_long_days_aim_for_more_stops():
     assert runs_into_evening(request()) and not runs_into_evening(request(day_end="16:30"))
 
 
-def test_arrival_hint_uses_the_requested_day_window():
-    constraints, _ = TripPipeline(service=None).constraints(
-        request(days=2, day_end="21:30", first_day_start="18:00"), LONDON, True, {}
+def test_late_arrival_becomes_an_evening_and_tiny_days_are_left_free():
+    from datetime import date, time
+
+    from app.planning_contracts import TripConstraints
+    from app.trip_pipeline import arrival_departure
+
+    day = date(2026, 12, 18)
+    # Landing at 16:00 means sightseeing from about 18:00: an evening, not 09:00.
+    late, need = arrival_departure(request(first_day_start="18:00"), day, 2, time(9), time(19))
+    assert late["first_day_start"] == "18:00" and late["first_day_end"] == "21:00"
+    assert need.status == "applied" and "evening" in need.detail
+    window = TripConstraints.model_validate(
+        {"destination_id": str(LONDON), "date_from": day.isoformat(), "days": 2, **late}
+    ).window(day)
+    assert (window.start, window.end) == (time(18), time(21))
+    # After 22:00 the first day is a travel day; the plan starts the next morning.
+    free, need = arrival_departure(request(first_day_start="22:30"), day, 3, time(9), time(19))
+    assert free["date_from"] == "2026-12-19" and free["days"] == 2
+    assert "first_day_start" not in free and need.status == "applied"
+    # A 09:30 departure leaves nothing to visit on the last day.
+    gone, _ = arrival_departure(request(last_day_end="09:30"), day, 3, time(9), time(19))
+    assert gone["days"] == 2 and "last_day_end" not in gone
+    # One day that cannot hold an hour is reported, not forced.
+    none, need = arrival_departure(request(first_day_start="22:30"), day, 1, time(9), time(19))
+    assert need.status == "not_applied" and none["days"] == 1
+    # Ordinary hints narrow the day as before.
+    usual, _ = arrival_departure(
+        request(first_day_start="11:00", last_day_end="16:00"), day, 2, time(9), time(19)
     )
-    assert constraints["first_day_start"] == "18:00"  # usable once days run to 21:30
+    assert usual["first_day_start"] == "11:00" and usual["last_day_end"] == "16:00"
+    assert "first_day_end" not in usual
 
 
 def test_shopping_is_reported_and_mapped_to_markets():

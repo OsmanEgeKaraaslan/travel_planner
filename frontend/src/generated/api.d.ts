@@ -1662,6 +1662,8 @@ export interface components {
             first_day_start?: string | null;
             /** Last Day End */
             last_day_end?: string | null;
+            /** First Day End */
+            first_day_end?: string | null;
             /** Indoor Until */
             indoor_until?: string | null;
         };

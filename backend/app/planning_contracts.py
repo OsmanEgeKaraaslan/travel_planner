@@ -125,6 +125,8 @@ class TripConstraints(Contract):
     # Arrival/departure: the first day starts no earlier, the last day ends no later.
     first_day_start: time | None = None
     last_day_end: time | None = None
+    # A late arrival may run the first day past the daily window (an evening programme).
+    first_day_end: time | None = None
     # Visits to places whose hours are unchecked end by this local time, except places
     # seen from outside (bridges, squares, monuments...). Most London museums and churches
     # close for visitors around 17:00-18:00. None = no evening rule.
@@ -135,6 +137,8 @@ class TripConstraints(Contract):
         start, end = self.daily_window.start, self.daily_window.end
         if self.first_day_start and day == self.date_from:
             start = max(start, self.first_day_start)
+            if self.first_day_end:
+                end = max(end, self.first_day_end)
         if self.last_day_end and day == self.date_from + timedelta(days=self.days - 1):
             end = min(end, self.last_day_end)
         if start >= end:
@@ -165,13 +169,16 @@ class TripConstraints(Contract):
             raise ValueError("Supported trip dates are 2000 through 2100")
         if self.daily_window.start >= self.daily_window.end:
             raise ValueError("Daily window must be within one local day")
-        for value in (self.first_day_start, self.last_day_end, self.indoor_until):
+        for value in (
+            self.first_day_start,
+            self.last_day_end,
+            self.first_day_end,
+            self.indoor_until,
+        ):
             if value and (value.tzinfo or value.second or value.microsecond):
                 raise ValueError("Local minute precision required")
-        if (self.first_day_start and self.first_day_start >= self.daily_window.end) or (
-            self.last_day_end and self.last_day_end <= self.daily_window.start
-        ):
-            raise ValueError("Arrival/departure leaves no sightseeing time that day")
+        if self.first_day_end and not self.first_day_start:
+            raise ValueError("A first-day end needs an arrival time")
         self.window(self.date_from)
         self.window(self.date_from + timedelta(days=self.days - 1))
         if self.meal_window and self.meal_window.start >= self.meal_window.end:

@@ -16,7 +16,9 @@ def main() -> int:
     parser = argparse.ArgumentParser(
         description="Phase 2 automated Wikimedia ingestion; no search API"
     )
-    parser.add_argument("command", choices=["download-model", "run", "revalidate", "rebuild"])
+    parser.add_argument(
+        "command", choices=["download-model", "run", "revalidate", "rebuild", "hours"]
+    )
     parser.add_argument("--model-dir", type=Path, default=Path(".models/bge-small-en-v1.5"))
     parser.add_argument(
         "--user-agent",
@@ -46,6 +48,28 @@ def main() -> int:
             print(json.dumps(revalidate_publications(sessions)))
             return 0
         finally:
+            engine.dispose()
+    if args.command == "hours":
+        # OpenStreetMap opening hours for catalogue places; no embeddings or model.
+        import httpx
+
+        from app.ingestion import hours
+
+        engine, sessions = create_database(os.environ["DATABASE_URL"])
+        client = httpx.Client(
+            headers={"User-Agent": args.user_agent, "Accept": "application/json"},
+            timeout=httpx.Timeout(200, connect=10),
+            follow_redirects=False,
+            trust_env=False,
+        )
+        try:
+            print(json.dumps(hours.apply(sessions, hours.fetch(client))))
+            return 0
+        except SourceFailure as exc:
+            print(str(exc), file=sys.stderr)
+            return 1
+        finally:
+            client.close()
             engine.dispose()
     if args.command == "download-model":
         download_model(args.model_dir, "AICulturalTravelPlanner/0.2 local-model-download")

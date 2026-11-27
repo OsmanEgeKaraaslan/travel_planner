@@ -1,5 +1,5 @@
 import type { Day, Item, Snapshot } from "./types";
-import { dayLabel, localTime, mealSearchUrl, money } from "./model";
+import { dayLabel, hoursOn, localTime, mealSearchUrl, money } from "./model";
 import type { FoodWishes, StopNote } from "./model";
 import { Icon } from "./Icon";
 export function Timeline({
@@ -198,9 +198,29 @@ export function Timeline({
                           ? " (allowance)"
                           : ""}
                       </span>
-                      {item.kind === "visit" && (
-                        <span className="uncertain-dot">Hours unverified</span>
-                      )}
+                      {item.kind === "visit" &&
+                        (() => {
+                          const reported = hoursOn(
+                            snapshot.candidates.find(
+                              (c) => c.id === item.place_id,
+                            )?.hours,
+                            day.date,
+                          );
+                          return reported ? (
+                            <span
+                              className="uncertain-dot"
+                              title="Reported by OpenStreetMap contributors; holiday hours and changes are not checked"
+                            >
+                              {reported === "closed"
+                                ? "Reported closed this day"
+                                : `Open ${reported} (OpenStreetMap)`}
+                            </span>
+                          ) : (
+                            <span className="uncertain-dot">
+                              Hours unverified
+                            </span>
+                          );
+                        })()}
                     </div>
                     {item.kind === "visit" &&
                       item.place_id &&

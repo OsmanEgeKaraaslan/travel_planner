@@ -2,17 +2,79 @@
 
 import math
 import re
-from datetime import time
+from datetime import date, time
 from typing import Any
 
 from app.planning import RouteMatrix
 from app.planning_contracts import Candidate, Hours, LocalWindow, RouteFact, TripConstraints
 
 WEEKDAYS = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"]
+MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+DAY = r"(?:Mo|Tu|We|Th|Fr|Sa|Su|PH|SH)"
+DAYS = re.compile(rf"{DAY}(?:-{DAY})?(?:,{DAY}(?:-{DAY})?)*")
+TIMES = re.compile(r"\d{2}:\d{2}-\d{2}:\d{2}(?:,\d{2}:\d{2}-\d{2}:\d{2}){0,3}")
+CLOSED_DATES = re.compile(
+    rf"({'|'.join(MONTHS)}) (\d{{1,2}})(?:-(\d{{1,2}}))?(?:,(\d{{1,2}})(?:-(\d{{1,2}}))?)*"
+    r" (?:off|closed)"
+)
+
+MONTH = "|".join(MONTHS)
+MONTH_RULE = re.compile(rf"((?:{MONTH})(?:-(?:{MONTH}))?(?:,(?:{MONTH})(?:-(?:{MONTH}))?)*) (.+)")
 
 
-def normalize_hours(fact: dict[str, Any]) -> Hours:
-    """Only a small unambiguous weekly subset; holiday opening always stays unverified."""
+def _months(spec: str) -> set[int]:
+    """Months of a spec such as "Oct-Feb" or "Mar-Apr,Sep"; ranges may wrap the year."""
+    months: set[int] = set()
+    for part in spec.split(","):
+        first, _, last = part.partition("-")
+        start, end = MONTHS.index(first), MONTHS.index(last or first)
+        months.update((start + n) % 12 + 1 for n in range((end - start) % 12 + 1))
+    return months
+
+
+def _clock(value: str) -> time:
+    return time(23, 59) if value == "24:00" else time.fromisoformat(value)
+
+
+def _weekdays(spec: str) -> list[int]:
+    """Days of a spec such as "Sa-Th" or "Mo,We-Fr"; ranges may wrap past Sunday.
+
+    Public/school holiday tokens (PH, SH) are skipped: holiday opening always stays
+    unverified in planning.
+    """
+    days: list[int] = []
+    for part in spec.split(","):
+        first, _, last = part.partition("-")
+        if first in {"PH", "SH"} or last in {"PH", "SH"}:
+            continue
+        start, end = WEEKDAYS.index(first), WEEKDAYS.index(last or first)
+        days += [(start + n) % 7 for n in range((end - start) % 7 + 1)]
+    return days
+
+
+def _closures(rule: str, dates: list[date]) -> list[date] | None:
+    """Trip dates closed by a rule such as "Dec 24-26 off"; None if not such a rule."""
+    match = CLOSED_DATES.fullmatch(rule)
+    if not match:
+        return None
+    month = MONTHS.index(match[1]) + 1
+    numbers = rule.split(" ")[1]
+    closed: set[int] = set()
+    for part in numbers.split(","):
+        first, _, last = part.partition("-")
+        closed.update(range(int(first), int(last or first) + 1))
+    return [d for d in dates if d.month == month and d.day in closed]
+
+
+def normalize_hours(fact: dict[str, Any], dates: list[date] | None = None) -> Hours:
+    """Weekly OpenStreetMap-style hours; holiday opening always stays unverified.
+
+    Supported: "24/7", day lists and ranges (wrapping, e.g. "Sa-Th"), up to four time
+    ranges, rules without days (every day), "off"/"closed", later rules overriding
+    earlier ones for their days, and closed dates ("Dec 24-26 off") applied to the
+    given trip dates. Public/school holiday rules are skipped. Anything else (comments,
+    sunrise, week numbers, "+") makes the whole value unknown: no guessing.
+    """
     if fact.get("evidence") not in {"official_checked", "provider_reported"}:
         return Hours()
     values = fact.get("value")
@@ -22,33 +84,55 @@ def normalize_hours(fact: dict[str, Any]) -> Hours:
     if not isinstance(values[0], str) or len(values[0]) > 500:
         return Hours()
     weekly: dict[int, list[LocalWindow]] = {}
+    dated: dict[date, list[LocalWindow]] = {}
     try:
-        for rule in values[0].split(";"):
-            match = re.fullmatch(
-                r"\s*(Mo|Tu|We|Th|Fr|Sa|Su)(?:-(Mo|Tu|We|Th|Fr|Sa|Su))?\s+"
-                r"(?:(\d{2}:\d{2})-(\d{2}:\d{2})|(off))\s*",
-                rule,
-            )
-            if not match:
-                return Hours()  # No guessing complex rules, PH, 24/7 or quoted exceptions.
-            first, last = WEEKDAYS.index(match[1]), WEEKDAYS.index(match[2] or match[1])
-            if last < first:
-                return Hours()
-            windows = (
-                []
-                if match[5]
-                else [
-                    LocalWindow(
-                        start=time.fromisoformat(match[3]), end=time.fromisoformat(match[4])
-                    )
+        for raw in values[0].split(";"):
+            rule = " ".join(raw.split()).replace(", ", ",")
+            if not rule:
+                continue
+            closed = _closures(rule, dates or [])
+            if closed is not None:
+                dated.update({d: [] for d in closed})
+                continue
+            seasonal = MONTH_RULE.fullmatch(rule)
+            if seasonal:
+                # "Oct-Feb 06:00-18:00": used when every trip date is in those months,
+                # skipped when none is; a trip spanning the change stays unknown.
+                rest = seasonal[2]
+                if not re.match(r"\d{2}:\d{2}|[A-Z][a-z]|off\b|closed\b", rest):
+                    return Hours()  # e.g. "Apr 03-Sep 24 ...": date ranges are not read.
+                inside = {d.month in _months(seasonal[1]) for d in dates or []}
+                if inside != {True}:
+                    if inside == {False}:
+                        continue
+                    return Hours()
+                rule = rest
+            if rule == "24/7":
+                weekly.update({d: [LocalWindow(start=time(0), end=time(23, 59))] for d in range(7)})
+                continue
+            spec, _, when = rule.partition(" ")
+            if not when:
+                spec, when = "Mo-Su", spec
+            if not DAYS.fullmatch(spec):
+                return Hours()  # Week numbers, months, comments or other syntax.
+            if when in {"off", "closed"}:
+                windows: list[LocalWindow] = []
+            elif TIMES.fullmatch(when):
+                windows = [
+                    LocalWindow(start=_clock(a), end=_clock(b))
+                    for a, b in (part.split("-") for part in when.split(","))
                 ]
-            )
-            for weekday in range(first, last + 1):
-                if weekday in weekly:
-                    return Hours()  # Multiple/overlapping rules need a richer provider parser.
-                weekly[weekday] = windows
+            else:
+                return Hours()  # "+", sunrise, quoted comments: no guessing.
+            for weekday in _weekdays(spec):
+                weekly[weekday] = windows  # OSM: a later rule overrides earlier days.
+        if not weekly or not any(weekly.values()):
+            # Nothing open on any day ("closed" alone, live: Royal Observatory) is more
+            # likely a temporary or mistaken tag than a fact to plan around.
+            return Hours()
         return Hours(
             weekly=weekly,
+            dated=dated,
             evidence="provider_reported",
             citations=citations[:10],
             attribution=[

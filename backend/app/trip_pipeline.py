@@ -8,7 +8,7 @@ meal breaks. Model output never becomes a place, time, price or permission by it
 import re
 import uuid
 from collections.abc import Mapping
-from datetime import UTC, datetime, time, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from typing import Any
 
 from pydantic import ValidationError
@@ -184,11 +184,93 @@ def interest_categories(interests: list[str]) -> list[str]:
 
 # Chat plans run 09:00-19:00 unless the user gives hours; stated hours are clamped.
 DAY_START, DAY_END = time(9), time(19)
-EARLIEST_START, LATEST_START = time(7), time(12)
-EARLIEST_END, LATEST_END = time(15), time(22, 30)
+# Only impossible hours are refused: days start 05:00-21:00, end by 23:30, last 2 h+.
+EARLIEST_START, LATEST_START = time(5), time(21)
+LATEST_END = time(23, 30)
+MIN_DAY = timedelta(hours=2)
+# A late arrival's first day runs about three hours, until 23:00 at the latest;
+# with less than an hour left it is a travel day.
+ARRIVAL_EVENING = timedelta(hours=3)
+LATEST_EVENING = time(23)
+MIN_VISIT = timedelta(hours=1)
 # Indoor visits with unchecked hours end by then (most museums and churches close
 # around 17:00-18:00); later stops are bridges, squares and other sights seen outside.
 INDOOR_UNTIL = time(17)
+
+
+def _span(first: time, last: time) -> timedelta:
+    return timedelta(hours=last.hour - first.hour, minutes=last.minute - first.minute)
+
+
+def _later(value: time, by: timedelta, cap: time = LATEST_END) -> time:
+    minutes = value.hour * 60 + value.minute + int(by.total_seconds() // 60)
+    return min(cap, time(min(23, minutes // 60), minutes % 60 if minutes < 24 * 60 else 59))
+
+
+def arrival_departure(
+    request: TripRequest, first_date: date, days: int, day_start: time, day_end: time
+) -> tuple[dict[str, Any], Need | None]:
+    """Fit the first and last day around arrival and departure.
+
+    A late arrival becomes an evening programme rather than being ignored (it used to
+    be dropped outside 09:00-18:00, and the day was then planned from 09:00); a day
+    with under an hour left is a free travel day.
+    """
+    first, last = request.first_day_start, request.last_day_end
+    if not (first or last):
+        return {}, None
+    changes: dict[str, Any] = {}
+    done: list[str] = []
+    skipped: list[str] = []
+    if first:
+        evening = max(day_end, _later(first, ARRIVAL_EVENING, LATEST_EVENING))
+        if _span(first, evening) < MIN_VISIT:
+            if days > 1:
+                first_date, days = first_date + timedelta(days=1), days - 1
+                done.append(f"arrival at {first:%H:%M} leaves the first day free")
+            else:
+                skipped.append(f"arrival at {first:%H:%M} leaves no time to visit")
+        elif first > day_start:
+            changes["first_day_start"] = f"{first:%H:%M}"
+            if _span(first, day_end) < MIN_DAY:
+                changes["first_day_end"] = f"{evening:%H:%M}"
+                done.append(
+                    f"first day {first:%H:%M}–{evening:%H:%M}, an evening of sights seen "
+                    "from outside or places reported open"
+                )
+            else:
+                done.append(f"first day from {first:%H:%M}")
+        else:
+            done.append(f"first day from {day_start:%H:%M}")
+    if last:
+        begin = day_start
+        if days == 1 and "first_day_start" in changes:
+            begin = first or day_start
+        if last <= begin or _span(begin, last) < MIN_VISIT:
+            if days > 1:
+                days -= 1
+                done.append(f"departure at {last:%H:%M} leaves the last day free")
+            else:
+                skipped.append(f"departure at {last:%H:%M} leaves no time to visit")
+        elif last < day_end:
+            changes["last_day_end"] = f"{last:%H:%M}"
+            done.append(f"last day until {last:%H:%M}")
+        else:
+            done.append(f"last day until {day_end:%H:%M}")
+    if skipped:
+        changes.pop("first_day_start", None)
+        changes.pop("first_day_end", None)
+        changes.pop("last_day_end", None)
+    changes["date_from"] = first_date.isoformat()
+    changes["days"] = days
+    detail = ("Planned " + "; ".join(done) + "." if done and not skipped else "") + (
+        " Not applied: " + "; ".join(skipped) + "." if skipped else ""
+    )
+    return changes, Need(
+        need="Arrival and departure times",
+        status="not_applied" if skipped else "applied",
+        detail=detail.strip(),
+    )
 
 
 def daily_hours(request: TripRequest) -> tuple[time, time, Need | None]:
@@ -196,8 +278,11 @@ def daily_hours(request: TripRequest) -> tuple[time, time, Need | None]:
     start = request.day_start
     end = request.day_end
     usable_start = start if start and EARLIEST_START <= start <= LATEST_START else None
-    usable_end = end if end and EARLIEST_END <= end <= LATEST_END else None
-    first, last = usable_start or DAY_START, usable_end or DAY_END
+    first = usable_start or DAY_START
+    usable_end = end if end and end <= LATEST_END and _span(first, end) >= MIN_DAY else None
+    last = usable_end or DAY_END
+    if _span(first, last) < MIN_DAY:  # a late start with the default end
+        last = _later(first, MIN_DAY)
     if not (start or end):
         return first, last, None
     unusable = [
@@ -210,13 +295,13 @@ def daily_hours(request: TripRequest) -> tuple[time, time, Need | None]:
         detail += (
             " Not applied: "
             + ", ".join(unusable)
-            + f" (supported: start {EARLIEST_START:%H:%M}–{LATEST_START:%H:%M}, "
-            f"end {EARLIEST_END:%H:%M}–{LATEST_END:%H:%M})."
+            + f" (days start {EARLIEST_START:%H:%M}–{LATEST_START:%H:%M}, end by "
+            f"{LATEST_END:%H:%M} and last at least two hours)."
         )
     if last > INDOOR_UNTIL:
         detail += (
-            f" After {INDOOR_UNTIL:%H:%M} stops are sights seen from outside, as most "
-            "venues close by then."
+            f" After {INDOOR_UNTIL:%H:%M} stops are sights seen from outside or places "
+            "whose OpenStreetMap hours show them open, as most venues close by then."
         )
     return (
         first,
@@ -660,45 +745,10 @@ class TripPipeline:
                     "each venue, station and restaurant is not verified.",
                 )
             )
-        if request.first_day_start or request.last_day_end:
-            # Hints outside the day's sightseeing window cannot be applied.
-            first = request.first_day_start
-            last = request.last_day_end
-            latest = (datetime.combine(start, day_end) - timedelta(hours=1)).time()
-            earliest = (datetime.combine(start, day_start) + timedelta(hours=1)).time()
-            usable_first = first if first and day_start <= first < latest else None
-            usable_last = last if last and earliest < last <= day_end else None
-            if days == 1 and usable_first and usable_last and usable_first >= usable_last:
-                usable_first = usable_last = None
-            if usable_first:
-                constraints["first_day_start"] = usable_first.strftime("%H:%M")
-            if usable_last:
-                constraints["last_day_end"] = usable_last.strftime("%H:%M")
-            applied = [
-                text
-                for text, value in (
-                    (f"first day from {first:%H:%M}" if first else "", usable_first),
-                    (f"last day until {last:%H:%M}" if last else "", usable_last),
-                )
-                if value
-            ]
-            needs.append(
-                Need(
-                    need="Arrival and departure times",
-                    status="applied"
-                    if applied and len(applied) == bool(first) + bool(last)
-                    else "partly"
-                    if applied
-                    else "not_applied",
-                    detail=("Planned " + " and ".join(applied) + "." if applied else "")
-                    + (
-                        ""
-                        if applied and len(applied) == bool(first) + bool(last)
-                        else f" Times outside {day_start:%H:%M}–{day_end:%H:%M} sightseeing "
-                        "hours were not applied."
-                    ),
-                )
-            )
+        moved, timing = arrival_departure(request, start, days, day_start, day_end)
+        constraints.update(moved)
+        if timing:
+            needs.append(timing)
         for diet in request.diet:
             needs.append(
                 Need(

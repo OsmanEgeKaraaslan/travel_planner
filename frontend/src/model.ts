@@ -32,6 +32,26 @@ export const localTime = (value: string) =>
     minute: "2-digit",
     timeZone: "Europe/London",
   }).format(new Date(value));
+type ReportedHours = {
+  weekly?: Record<string, { start: string; end: string }[]>;
+  dated?: Record<string, { start: string; end: string }[]>;
+  evidence: string;
+};
+
+/** A visit day's reported opening hours, e.g. "10:00–17:30", or null when unknown. */
+export function hoursOn(
+  hours: ReportedHours | undefined,
+  date: string,
+): string | null {
+  if (!hours || hours.evidence !== "provider_reported") return null;
+  const day = (new Date(date + "T12:00:00Z").getUTCDay() + 6) % 7; // Monday = 0
+  const windows = hours.dated?.[date] ?? hours.weekly?.[String(day)];
+  if (!windows) return null;
+  if (!windows.length) return "closed";
+  return windows
+    .map((w) => `${w.start.slice(0, 5)}–${w.end.slice(0, 5)}`)
+    .join(", ");
+}
 export const dayLabel = (date: string) =>
   new Intl.DateTimeFormat("en-GB", {
     weekday: "short",

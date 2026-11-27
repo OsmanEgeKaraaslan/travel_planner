@@ -23,6 +23,7 @@ from app.provider_http import ProviderFault
 from app.refinement import (
     area_groups,
     distinct,
+    evening_first,
     fill_groups,
     regenerate_choice,
     route_choices,
@@ -482,6 +483,23 @@ def test_evening_days_top_up_with_sights_seen_from_outside_first():
     assert fill_groups([["tower"]], pool, per_day=2) == [["tower", "museum"]]
     evening = fill_groups([["tower"]], pool, per_day=2, prefer=frozenset({"bridge"}))
     assert evening == [["tower", "bridge"]]
+
+
+def test_an_evening_first_day_gets_the_area_with_outdoor_sights():
+    pool = [
+        stop("tower", 51.5081, -0.0759, category="museum"),
+        stop("bridge", 51.5055, -0.0754, category="bridge"),
+        stop("gallery", 51.5089, -0.1283, category="museum"),
+        stop("square", 51.5080, -0.1281, category="square"),
+        stop("abbey", 51.4993, -0.1273, category="church"),
+    ]
+    groups = [["gallery", "abbey"], ["tower", "bridge"], ["square"]]
+    assert evening_first(groups, pool, frozenset({"bridge", "square"})) == [
+        ["tower", "bridge"],
+        ["gallery", "abbey"],
+        ["square"],
+    ]
+    assert evening_first([["tower"]], pool, frozenset({"bridge"})) == [["tower"]]
 
 
 def test_transit_legs_are_shared_between_routed_days():

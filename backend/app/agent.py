@@ -40,6 +40,7 @@ from app.provider_http import PaidHTTP, ProviderFault
 from app.refinement import (
     area_groups,
     distinct,
+    evening_first,
     regenerate_choice,
     route_choices,
     settle_groups,
@@ -662,6 +663,8 @@ class AgentService:
                 must_ids,
                 prefer=EVENING_OUTDOOR if evening else frozenset(),
             )
+            if constraints.get("first_day_end"):
+                groups = evening_first(groups, candidates, EVENING_OUTDOOR)
             chosen = {p["id"] for p in picks}
             for pid in (i for g in groups for i in g if i not in chosen):
                 picks.append(

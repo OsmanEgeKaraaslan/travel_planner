@@ -18,7 +18,8 @@ def test_migration_and_pgvector(database):
     command.upgrade(config, "head")
     with engine.connect() as connection:
         assert (
-            connection.scalar(text("SELECT version_num FROM alembic_version")) == "0007_catalogue"
+            connection.scalar(text("SELECT version_num FROM alembic_version"))
+            == "0008_opening_hours"
         )
         assert connection.scalar(text("SELECT '[1,2,3]'::vector <-> '[1,2,4]'::vector")) == 1
 

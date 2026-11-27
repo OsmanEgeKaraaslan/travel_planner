@@ -468,3 +468,34 @@ def test_ui_walking_consent_applies_when_the_model_omits_it(service, db):
     with db() as session:
         proposal = session.get(PlanProposal, uuid.UUID(result.data["proposal_id"]))
         assert proposal.snapshot["constraints"]["allow_estimated_walking"] is True
+
+
+def test_catalogue_opening_hours_shape_the_plan(planning_catalogue, db):
+    from zoneinfo import ZoneInfo
+
+    from sqlalchemy import update
+
+    retrieved = datetime.now(UTC).isoformat()
+    with db.begin() as session:
+        session.execute(
+            update(Place).values(
+                opening_hours={
+                    "value": ["Mo 10:00-13:00; Tu-Su off"],
+                    "sources": ["https://www.openstreetmap.org/way/1"],
+                    "licence": "ODbL-1.0",
+                    "attribution": "© OpenStreetMap contributors (ODbL)",
+                    "retrieved_at": retrieved,
+                }
+            )
+        )
+    service = PlanningService(planning_catalogue)
+    owner, _ = actor(db)
+    snapshot = service.propose(owner, request(planning_catalogue, days=1)).snapshot  # a Monday
+    assert {c.hours.evidence for c in snapshot.candidates} == {"provider_reported"}
+    visits = [i for i in snapshot.days[0].items if i.kind == "visit"]
+    assert visits
+    london = ZoneInfo("Europe/London")
+    for item in visits:
+        assert item.start.astimezone(london).hour >= 10
+        end = item.end.astimezone(london)
+        assert (end.hour, end.minute) <= (13, 0)

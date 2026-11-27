@@ -1,5 +1,6 @@
 import uuid
 from datetime import datetime
+from typing import Any
 
 from sqlalchemy import (
     BigInteger,
@@ -88,6 +89,11 @@ class Place(Identity, Base):
     popularity: Mapped[int] = mapped_column(Integer, default=0, server_default="0", index=True)
     # Commons thumbnail with creator/licence; only stored when attribution is complete.
     image: Mapped[dict[str, str] | None] = mapped_column(JSONB(none_as_null=True), nullable=True)
+    # OpenStreetMap opening_hours with sources and retrieval time (ingestion.hours);
+    # volatile, so never part of embedded text.
+    opening_hours: Mapped[dict[str, Any] | None] = mapped_column(
+        JSONB(none_as_null=True), nullable=True
+    )
     __table_args__ = (
         CheckConstraint("popularity BETWEEN 0 AND 10000", name="place_popularity"),
         CheckConstraint("latitude BETWEEN -90 AND 90", name="place_latitude"),

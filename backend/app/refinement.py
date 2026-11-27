@@ -263,6 +263,25 @@ def fill_groups(
     return filled
 
 
+def evening_first(
+    groups: list[list[str]], pool: list[dict[str, Any]], outdoor: frozenset[str]
+) -> list[list[str]]:
+    """Put the area with the most sights seen from outside on an evening-only first day.
+
+    Live: a 16:00 landing gave the first evening an area of museums whose hours are
+    unknown, so nothing fitted after 17:00 and the evening held only dinner.
+    """
+    if len(groups) < 2:
+        return groups
+    category = {c["id"]: c.get("category") for c in pool}
+
+    def count(group: list[str]) -> int:
+        return sum(category.get(i) in outdoor for i in group)
+
+    best = max(range(len(groups)), key=lambda k: (count(groups[k]), -k))
+    return [groups[best], *groups[:best], *groups[best + 1 :]]
+
+
 def settle_groups(
     groups: list[list[str]],
     pool: list[dict[str, Any]],

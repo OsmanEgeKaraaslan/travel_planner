@@ -4,6 +4,7 @@ import {
   demoEdit,
   demoPlan,
   foodWishesOf,
+  hoursOn,
   mealSearchUrl,
   localTime,
   money,
@@ -118,6 +119,24 @@ describe("softStop", () => {
     expect(softStop(run("REPEATED_ACTION", []))).toBe(false);
     expect(softStop(run("BUDGET_DENIED", [found]))).toBe(false);
     expect(softStop(run("REPEATED_ACTION", [found], "failed"))).toBe(false);
+  });
+});
+
+describe("hoursOn", () => {
+  const hours = {
+    evidence: "provider_reported",
+    weekly: {
+      "4": [{ start: "10:00:00", end: "20:30:00" }],
+      "5": [{ start: "10:00:00", end: "17:00:00" }],
+    },
+    dated: { "2026-12-25": [] },
+  };
+  it("reads the visit day's reported hours, closures first", () => {
+    expect(hoursOn(hours, "2026-12-18")).toBe("10:00–20:30"); // a Friday
+    expect(hoursOn(hours, "2026-12-19")).toBe("10:00–17:00");
+    expect(hoursOn(hours, "2026-12-25")).toBe("closed");
+    expect(hoursOn(hours, "2026-12-20")).toBeNull(); // no rule for Sunday
+    expect(hoursOn({ ...hours, evidence: "unknown" }, "2026-12-18")).toBeNull();
   });
 });
 

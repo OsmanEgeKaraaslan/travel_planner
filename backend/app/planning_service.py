@@ -4,7 +4,7 @@ import re
 import uuid
 from collections.abc import Callable
 from contextlib import nullcontext
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
 from sqlalchemy import func, select, text
@@ -12,7 +12,8 @@ from sqlalchemy.orm import Session
 
 from app.budgets import fingerprint
 from app.execution import check_if
-from app.models import Destination, Principal
+from app.ingestion.hours import stored_fact
+from app.models import Destination, Place, Principal
 from app.planning import PlanningConflict, bounded_minutes, generate, revise, validate
 from app.planning_contracts import (
     Candidate,
@@ -24,7 +25,7 @@ from app.planning_contracts import (
     Snapshot,
     TripDiff,
 )
-from app.planning_facts import apply_receipts
+from app.planning_facts import apply_receipts, normalize_hours
 from app.planning_models import Itinerary, ItineraryVersion, PlanProposal
 from app.search import SearchService, eligible_sql
 from app.search_contracts import PlaceSearch
@@ -89,6 +90,7 @@ class PlanningService:
         ids: list[uuid.UUID],
         query: str = "cultural history",
         excluded_categories: list[str] | None = None,
+        dates: list[date] | None = None,
     ) -> list[Candidate]:
         if not ids:
             # Search is relevance bounded and uses the existing permission/coverage filters.
@@ -151,6 +153,19 @@ class PlanningService:
                 )
         if set(by_id) != set(ids):
             raise PlanError(422, "CANDIDATE_UNAVAILABLE_OR_OUTSIDE_DESTINATION")
+        with self.sessions() as db:
+            stored: dict[uuid.UUID, Any] = {
+                pid: value
+                for pid, value in db.execute(
+                    select(Place.id, Place.opening_hours).where(Place.id.in_(ids))
+                ).all()
+            }
+        for candidate in by_id.values():
+            # OpenStreetMap hours (provider-reported, not official); stale or complex
+            # values stay unknown. Closed dates apply to this trip's dates.
+            fact = stored_fact(stored.get(candidate.id))
+            if fact:
+                candidate.hours = normalize_hours(fact, dates)
         return [by_id[i] for i in ids]
 
     @observed("planning.propose")
@@ -174,11 +189,13 @@ class PlanningService:
         )
         if len(ids) > 30:
             raise PlanError(422, "CANDIDATE_LIMIT")
+        c = request.constraints
         candidates = self.candidates(
-            request.constraints.destination_id,
+            c.destination_id,
             ids,
             request.query,
-            request.constraints.excluded_categories,
+            c.excluded_categories,
+            [c.date_from + timedelta(days=n) for n in range(c.days)],
         )
         days = {pid: index for index, group in enumerate(request.day_groups) for pid in group}
         positions = {pid: n for group in request.day_groups for n, pid in enumerate(group)}

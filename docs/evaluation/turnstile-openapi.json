@@ -4204,6 +4204,18 @@
             ],
             "title": "Last Day End"
           },
+          "first_day_end": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Day End"
+          },
           "indoor_until": {
             "anyOf": [
               {
