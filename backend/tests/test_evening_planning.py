@@ -117,3 +117,14 @@ def test_unchecked_indoor_visits_wait_for_opening_time():
     assert starts[museum.name] >= instant(DAY, time(10))  # not at 07:00
     assert starts[bridge.name] < instant(DAY, time(10))  # outdoor sights can come first
     assert any("start from 10:00" in a for a in plan.report.assumptions)
+
+
+def test_a_must_see_that_no_longer_fits_in_order_displaces_a_lesser_visit():
+    first = candidate(1, duration_minutes=110, day=0, order=0)
+    must = candidate(2, duration_minutes=110, day=0, order=1)
+    c = constraints(must_see_ids=[must.id])
+    c.daily_window = LocalWindow(start=time(9), end=time(13))
+    plan = generate(c, [first, must])
+    names = [i.name for i in plan.days[0].items if i.kind == "visit"]
+    assert names == [must.name]  # both cannot fit; the must-see stays
+    assert "MUST_SEE_MISSING" not in {v.code for v in plan.report.hard_violations}

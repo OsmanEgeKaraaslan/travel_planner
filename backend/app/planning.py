@@ -538,24 +538,19 @@ def keep_sequence(
     """Place a day's visits in the given order; each goes after the previous visit.
 
     Only the meal break may fall between them. A visit that no longer fits (e.g. a
-    real leg is longer than its estimate) is left out; the rest keep their order.
+    real leg is longer than its estimate) is left out; the rest keep their order. A
+    must-see that does not fit in order may go anywhere in the day, and if it still does
+    not fit, later non-must visits give way (live: real legs pushed the British Museum
+    past closing and the re-plan dropped a must-see).
     """
     day = snapshot.days[day_index]
-    for candidate in ordered:
-        if (
-            candidate.id in used
-            or candidate.id in c.excluded_place_ids
-            or candidate.category in c.excluded_categories
-            or candidate.hours.closed
-        ):
-            continue
-        item = visit(candidate, c, snapshot.trip_id)
-        last = max((k for k, i in enumerate(day.items) if i.kind == "visit"), default=-1)
+
+    def best_layout(items: list[Item], item: Item, positions: range) -> Day | None:
         best: tuple[int, Day] | None = None
-        for position in range(last + 1, len(day.items) + 1):
+        for position in positions:
             try:
                 proposal = layout(
-                    day, day.items[:position] + [item] + day.items[position:], c, candidates, matrix
+                    day, items[:position] + [item] + items[position:], c, candidates, matrix
                 )
             except PlanningConflict:
                 continue
@@ -566,8 +561,40 @@ def keep_sequence(
             travel = sum(leg.duration_s for leg in proposal.legs)
             if best is None or travel < best[0]:
                 best = travel, proposal
-        if best is not None:
-            day.items, day.legs = best[1].items, best[1].legs
+        return best[1] if best else None
+
+    for candidate in ordered:
+        if (
+            candidate.id in used
+            or candidate.id in c.excluded_place_ids
+            or candidate.category in c.excluded_categories
+            or candidate.hours.closed
+        ):
+            continue
+        item = visit(candidate, c, snapshot.trip_id)
+        last = max((k for k, i in enumerate(day.items) if i.kind == "visit"), default=-1)
+        placed = best_layout(day.items, item, range(last + 1, len(day.items) + 1))
+        if placed is None and candidate.id in c.must_see_ids:
+            placed = best_layout(day.items, item, range(len(day.items) + 1))
+            items = list(day.items)
+            while placed is None:
+                spare = [
+                    k
+                    for k, i in enumerate(items)
+                    if i.kind == "visit" and not i.fixed and i.place_id not in c.must_see_ids
+                ]
+                if not spare:
+                    break
+                removed = items.pop(spare[-1])
+                placed = best_layout(items, item, range(len(items) + 1))
+                if placed is not None:
+                    kept = {i.place_id for i in placed.items}
+                    used.difference_update(
+                        i.place_id for i in day.items if i.place_id and i.place_id not in kept
+                    )
+                del removed
+        if placed is not None:
+            day.items, day.legs = placed.items, placed.legs
             snapshot.days[day_index] = day
             used.add(candidate.id)
 

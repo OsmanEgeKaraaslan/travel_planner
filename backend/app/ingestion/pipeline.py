@@ -25,6 +25,7 @@ from app.knowledge import (
     DocumentEvidence,
     EmbeddingProfile,
     EntityTag,
+    GuideListing,
     IngestionIssue,
     IngestionRun,
     SemanticDocument,
@@ -181,6 +182,27 @@ class Pipeline:
                 if more:
                     cp["bounded_categories"].append(category)
                 cp["category_cursor"] += 1
+                self.checkpoint(run_id, cp)
+            if not cp.get("guide_appended"):
+                # Places the Wikivoyage guide lists but discovery did not find (live: HMS
+                # Belfast is typed a ship, Sky Garden a garden in a building). They pass
+                # the same checks as discovered places; nothing else is trusted.
+                with self.sessions() as db:
+                    seen = {task["qid"] for task in cp["tasks"]}
+                    for qid, category in db.execute(
+                        select(GuideListing.qid, GuideListing.category)
+                        .where(
+                            GuideListing.qid.is_not(None),
+                            GuideListing.latitude.is_not(None),
+                            GuideListing.kind.in_(("see", "do")),
+                        )
+                        .order_by(GuideListing.qid)
+                    ).all():
+                        if qid in seen or category not in self.config.categories:
+                            continue
+                        cp["tasks"].append({"qid": qid, "kind": "place", "category": category})
+                        seen.add(qid)
+                cp["guide_appended"] = True
                 self.checkpoint(run_id, cp)
             if not cp.get("known_appended"):
                 # Due known IDs refresh even if removed from a later discovery result.

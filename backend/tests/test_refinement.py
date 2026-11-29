@@ -509,6 +509,16 @@ def test_days_keep_three_long_indoor_visits_and_evening_sights():
     assert tight == [["bm", "square", "bridge"]]  # the last long visits give way
 
 
+def test_a_single_day_centres_on_the_densest_picks_not_the_first():
+    picks = [
+        stop("richmond", 51.4613, -0.3037),
+        stop("abbey", 51.4993, -0.1273),
+        stop("big-ben", 51.5007, -0.1246),
+        stop("gallery", 51.5089, -0.1283),
+    ]
+    assert area_groups(picks, 1) == [["abbey", "big-ben", "gallery"]]
+
+
 def test_thin_days_are_topped_up_until_their_time_is_filled():
     pool = [
         stop("park", 51.4200, -0.0700, category="park"),

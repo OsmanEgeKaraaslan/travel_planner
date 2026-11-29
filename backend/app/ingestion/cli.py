@@ -17,7 +17,7 @@ def main() -> int:
         description="Phase 2 automated Wikimedia ingestion; no search API"
     )
     parser.add_argument(
-        "command", choices=["download-model", "run", "revalidate", "rebuild", "hours"]
+        "command", choices=["download-model", "run", "revalidate", "rebuild", "hours", "wikivoyage"]
     )
     parser.add_argument("--model-dir", type=Path, default=Path(".models/bge-small-en-v1.5"))
     parser.add_argument(
@@ -70,6 +70,26 @@ def main() -> int:
             return 1
         finally:
             client.close()
+            engine.dispose()
+    if args.command == "wikivoyage":
+        # Wikivoyage London guide listings; no embeddings. Listed Wikidata IDs that are
+        # not catalogued yet join the next `run`.
+        from app.ingestion import wikivoyage
+
+        config = IngestionConfig(user_agent=args.user_agent, maxlag=args.maxlag)
+        try:
+            source = Wikimedia(config)
+        except ValueError as exc:
+            parser.error(str(exc))
+        engine, sessions = create_database(os.environ["DATABASE_URL"])
+        try:
+            print(json.dumps(wikivoyage.store(sessions, wikivoyage.fetch(source))))
+            return 0
+        except SourceFailure as exc:
+            print(str(exc), file=sys.stderr)
+            return 1
+        finally:
+            source.close()
             engine.dispose()
     if args.command == "download-model":
         download_model(args.model_dir, "AICulturalTravelPlanner/0.2 local-model-download")

@@ -157,7 +157,13 @@ def area_groups(
         # One day, one area: far picks are dropped as on longer trips (live single
         # days crossed ~6 km of London). 4 km was too tight: it left a family day with
         # the Tower of London alone. Must-sees always stay.
-        centre = point[placed[0]["id"]]
+        # The centre is the pick with the most picks nearby, not simply the first: live,
+        # a first pick in Richmond turned a "highlights" day into a Richmond day.
+        densest = max(
+            placed,
+            key=lambda c: sum(_metres(point[c["id"]], point[o["id"]]) <= OUTLIER_M for o in placed),
+        )
+        centre = point[densest["id"]]
         return [
             [
                 s["id"]
@@ -247,11 +253,11 @@ def fill_groups(
                 and home(i) == group[0]
                 and _metres(point[i], point[group[0]]) <= FILL_RADIUS_M
                 and entry[i].get("category") not in FILL_SKIP
-                and int(entry[i].get("popularity") or 0) >= FILL_MIN_POPULARITY
+                and _usable(entry[i])
             ),
             key=lambda i: (
                 entry[i].get("category") not in prefer,
-                -int(entry[i].get("popularity") or 0),
+                *filler_rank(entry[i]),
                 _metres(point[i], point[group[0]]),
             ),
         )
@@ -279,7 +285,22 @@ def _usable(entry: dict[str, Any]) -> bool:
     return (
         entry.get("latitude") is not None
         and entry.get("longitude") is not None
-        and int(entry.get("popularity") or 0) >= FILL_MIN_POPULARITY
+        and (int(entry.get("popularity") or 0) >= FILL_MIN_POPULARITY or bool(entry.get("guide")))
+    )
+
+
+GUIDE_BONUS = 15  # a travel-guide listing counts like this many extra sitelinks
+
+
+def filler_rank(entry: dict[str, Any]) -> tuple[bool, int]:
+    """Fillers: matching an interest first, then fame with a bonus for guide listings.
+
+    Live: popularity alone added Oxford Street for Roman historians and Pimlico for a
+    WWII day; ranking guide-listed places strictly first flooded a day with Richmond.
+    """
+    return (
+        not entry.get("matches"),
+        -(int(entry.get("popularity") or 0) + GUIDE_BONUS * bool(entry.get("guide"))),
     )
 
 
@@ -324,7 +345,7 @@ def balance_groups(
                 and _usable(c)
                 and _metres(centre, (float(c["latitude"]), float(c["longitude"]))) <= radius
             ),
-            key=lambda c: -int(c.get("popularity") or 0),
+            key=filler_rank,
         )
 
     balanced = []
@@ -392,7 +413,7 @@ def evening_group(
             and c.get("category") not in FILL_SKIP
             and _usable(c)
         ),
-        key=lambda c: -int(c.get("popularity") or 0),
+        key=filler_rank,
     )
     if not options:
         return []

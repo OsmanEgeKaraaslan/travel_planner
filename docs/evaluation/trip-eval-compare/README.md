@@ -80,15 +80,32 @@ The first run exposed problems; each was fixed and covered by tests before the f
 | Music fans | 5/4/4 | 3/4/3 | Gemini: Abbey Road, Handel & Hendrix, Denmark Street; app: Royal Albert Hall, Royal Opera House, Wigmore Hall, then fillers |
 | **Mean** | **4.7 / 3.6 / 4.3** | **3.5 / 4.4 / 3.5** | |
 
+## Second source: Wikivoyage (same day, after the run above)
+
+`results-guide.json` / `summary-guide.md`: all 25 scenarios again after adding the Wikivoyage London guide (954 listings; 379 catalogue places marked as guide-listed; 153 new places ingested from listed Wikidata IDs, e.g. Abbey Road Studios, Royal Courts of Justice reached plans) and the fixes it exposed. `results-single-day.json` rechecks four one-day scenarios after the last fix.
+
+| Measure | Before guide | With guide |
+| --- | --- | --- |
+| Plans / failed checks | 25 / 0 | 25 / 0 |
+| Idle time between stops (h) | 0.75 | **0.30** |
+| Widest same-day spread (km) | 2.86 | **2.46** |
+| Largest end-of-day gap (h) | 1.57 | 2.25 |
+| Visits per day | 5.5 | 5.0 |
+| Real TfL/ORS legs | 0.84 | 0.77 (TfL timeouts during the run) |
+
+Seen in the plans: Roman historians now get London Stone, the amphitheatre, London Wall, Billingsgate Roman House and the Roman baths; music fans Abbey Road Studios, Handel Hendrix House and the London Palladium; literature the Dickens Museum, British Library and both Globes; the royal wheelchair day Kensington Palace, the Diana fountain and Hyde Park; Gothic architecture the Royal Courts of Justice.
+
+Problems the guide run exposed, fixed before the recheck: ranking guide-listed places strictly first filled a "highlights" day with Richmond (now a bounded bonus worth 15 sitelinks); a one-day plan centred on the model's first pick (now on the densest picks); a must-see dropped when real legs pushed it past closing (now it displaces a lesser visit). Still weak: days end earlier on average (fewer fillers pass the stricter ranking); Downing Street, the BT Tower and the LSE appear as stops (guide-listed but barely visitable); "space and ships" still gets South Kensington rather than Greenwich.
+
 ## Conclusion
 
 Gemini alone writes more interesting, better-themed days and knows places the catalogue lacks; its days read well but contain errors a traveller would hit (wrong weekdays, closed venues, Christmas travel). The app's plans hold up (real transit times, reported hours, holiday closures, diet and access needs stated honestly, editable and saved) but are less personal and use popular fillers.
 
 ## Remaining weaknesses of the app
 
-1. **Fillers dilute themed trips.** Top-ups choose by popularity, not by interest (Oxford Street for Roman historians, Pimlico for WWII).
+1. **Fillers dilute themed trips** (reduced: fillers now rank by interest match, then fame with a guide bonus). Barely visitable guide-listed places (Downing Street, BT Tower) still appear.
 2. **Selection misses obvious matches** that are in the catalogue: Kensington Palace for royal palaces, Greenwich and the Cutty Sark for "space and ships".
-3. **Catalogue gaps:** HMS Belfast, Abbey Road crossing, Sky Garden, Leadenhall Market, Denmark Street, the Royal Mews and Queen's Gallery, bookshops; Carnaby Street, South Bank and Camden were not discovered.
+3. **Catalogue gaps** (partly closed by Wikivoyage): Sky Garden, Denmark Street, the Royal Mews and Queen's Gallery, bookshops; Carnaby Street, South Bank and Camden were not discovered.
 4. **Some days are still thin** (an East End day with one stop; Greenwich on a last day).
 5. **No experiences:** river cruises, shows, afternoon tea and Christmas lights are not plannable items; Gemini's days feel complete because of them.
 6. **Opening hours** are reported for about 28% of visits; the rest rely on the 10:00-17:00 assumption.

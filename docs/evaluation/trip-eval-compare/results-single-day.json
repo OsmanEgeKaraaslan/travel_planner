@@ -1,0 +1,822 @@
+{
+  "generated_at": "2026-11-29T1832Z",
+  "results": [
+    {
+      "id": "wheelchair-royal",
+      "message": "My mother uses a wheelchair. We have one day in London on January 9 and she would love to see royal palaces and gardens.",
+      "expected": {
+        "days": 1,
+        "date_from": "2027-01-09",
+        "accessibility": "wheelchair"
+      },
+      "checks": {
+        "plan_produced": true,
+        "run_error_code": null,
+        "days_match": true,
+        "date_match": true,
+        "not_in_past": true,
+        "visits_per_day": 4.0,
+        "max_day_spread_km": 1.8,
+        "meal_breaks_per_day": 1.0,
+        "max_end_gap_h": 3.8,
+        "idle_between_h": 0.0,
+        "reported_hours_share": 0.5,
+        "hard_violations": 0,
+        "real_leg_share": 1.0,
+        "diet_applied": null,
+        "accessibility_applied": true,
+        "low_walking_applied": null,
+        "exclusions_honoured": null,
+        "must_see_included": null,
+        "budget_applied": null,
+        "out_of_scope_reported": null,
+        "unmet_needs_reported": true,
+        "explained": true
+      },
+      "app": {
+        "status": "partial",
+        "code": null,
+        "counters": {
+          "steps": 6,
+          "llm_calls": 3,
+          "tools": 6,
+          "external_attempts": 6,
+          "input_token_upper_bound": 25868,
+          "output_token_upper_bound": 3200
+        },
+        "constraints": {
+          "destination_id": "1dcd292c-3225-42eb-a1fe-7c75e5ded824",
+          "timezone": "Europe/London",
+          "date_from": "2027-01-09",
+          "days": 1,
+          "daily_window": {
+            "start": "09:00:00",
+            "end": "19:00:00",
+            "last_entry": null
+          },
+          "start": null,
+          "end": null,
+          "mode": "transit",
+          "allow_estimated_walking": true,
+          "require_checked_hours": false,
+          "require_verified_budget": false,
+          "accessibility_required": true,
+          "max_walk_m_day": 1500,
+          "max_walk_m_leg": 400,
+          "pace": "normal",
+          "currency": "GBP",
+          "adults": 1,
+          "budget_pence": null,
+          "day_budget_pence": null,
+          "meal_window": {
+            "start": "12:30:00",
+            "end": "14:00:00",
+            "last_entry": null
+          },
+          "dinner_window": {
+            "start": "18:30:00",
+            "end": "20:30:00",
+            "last_entry": null
+          },
+          "meal_minutes": 45,
+          "meal_allowance_pence": null,
+          "excluded_place_ids": [],
+          "excluded_categories": [],
+          "must_see_ids": [],
+          "appointments": [],
+          "first_day_start": null,
+          "last_day_end": null,
+          "first_day_end": null,
+          "indoor_until": "17:00:00",
+          "indoor_from": "10:00:00",
+          "closed_dates": []
+        },
+        "days": [
+          {
+            "date": "2027-01-09",
+            "items": [
+              [
+                "visit",
+                "Kensington Palace",
+                "09:00",
+                "11:10"
+              ],
+              [
+                "visit",
+                "Albert Memorial",
+                "11:32",
+                "12:07"
+              ],
+              [
+                "visit",
+                "Diana, Princess of Wales Memorial Fountain",
+                "12:23",
+                "12:58"
+              ],
+              [
+                "break",
+                "Unbooked meal break",
+                "12:58",
+                "13:43"
+              ],
+              [
+                "visit",
+                "Hyde Park",
+                "14:04",
+                "15:14"
+              ]
+            ],
+            "legs": [
+              [
+                "transit",
+                22,
+                "provider_reported"
+              ],
+              [
+                "transit",
+                16,
+                "provider_reported"
+              ],
+              [
+                "transit",
+                21,
+                "provider_reported"
+              ]
+            ]
+          }
+        ],
+        "hours": {
+          "Kensington Palace": "provider_reported",
+          "Albert Memorial": "unknown",
+          "Diana, Princess of Wales Memorial Fountain": "provider_reported",
+          "Hyde Park": "unknown"
+        },
+        "story": {
+          "overview": "This plan focuses on royal heritage and expansive green spaces, featuring Kensington Palace and the vast Hyde Park. You'll explore historical memorials and enjoy the serene atmosphere of London's royal parks.",
+          "stops": [
+            [
+              "Kensington Palace",
+              "Kensington Palace is a royal residence with beautiful gardens, aligning with your interest in royal palaces and gardens. Its State Rooms are open to the public.",
+              null
+            ],
+            [
+              "Albert Memorial",
+              "The Albert Memorial is a Gothic Revival memorial to Prince Albert, commissioned by Queen Victoria, and is close to your other stops.",
+              "Consider a photo of the Gothic Revival architecture of the memorial."
+            ],
+            [
+              "Diana, Princess of Wales Memorial Fountain",
+              "The Diana, Princess of Wales Memorial Fountain, designed to express Diana's spirit, is located in Hyde Park and is close to your other stops.",
+              null
+            ],
+            [
+              "Hyde Park",
+              "Hyde Park is a large Royal Park, offering a great opportunity to experience London's green spaces and gardens, and is part of a chain of parks from Kensington Palace.",
+              null
+            ]
+          ],
+          "needs": [
+            [
+              "Accessibility",
+              "partly",
+              "While public transport between stops aims for step-free options, step-free access at each specific venue, station, and restaurant has not been verified. It's advisable to check individual locations for their current accessibility provisions."
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "maritime-science",
+      "message": "Dad with a 14-year-old son who loves science, space and ships. One day on February 13.",
+      "expected": {
+        "days": 1,
+        "date_from": "2027-02-13"
+      },
+      "checks": {
+        "plan_produced": true,
+        "run_error_code": null,
+        "days_match": true,
+        "date_match": true,
+        "not_in_past": true,
+        "visits_per_day": 4.0,
+        "max_day_spread_km": 2.4,
+        "meal_breaks_per_day": 1.0,
+        "max_end_gap_h": 1.4,
+        "idle_between_h": 0.0,
+        "reported_hours_share": 0.5,
+        "hard_violations": 0,
+        "real_leg_share": 1.0,
+        "diet_applied": null,
+        "accessibility_applied": null,
+        "low_walking_applied": null,
+        "exclusions_honoured": null,
+        "must_see_included": null,
+        "budget_applied": null,
+        "out_of_scope_reported": null,
+        "unmet_needs_reported": true,
+        "explained": true
+      },
+      "app": {
+        "status": "partial",
+        "code": null,
+        "counters": {
+          "steps": 6,
+          "llm_calls": 3,
+          "tools": 6,
+          "external_attempts": 6,
+          "input_token_upper_bound": 25421,
+          "output_token_upper_bound": 3140
+        },
+        "constraints": {
+          "destination_id": "1dcd292c-3225-42eb-a1fe-7c75e5ded824",
+          "timezone": "Europe/London",
+          "date_from": "2027-02-13",
+          "days": 1,
+          "daily_window": {
+            "start": "09:00:00",
+            "end": "19:00:00",
+            "last_entry": null
+          },
+          "start": null,
+          "end": null,
+          "mode": "transit",
+          "allow_estimated_walking": true,
+          "require_checked_hours": false,
+          "require_verified_budget": false,
+          "accessibility_required": false,
+          "max_walk_m_day": 8000,
+          "max_walk_m_leg": 2000,
+          "pace": "slow",
+          "currency": "GBP",
+          "adults": 1,
+          "budget_pence": null,
+          "day_budget_pence": null,
+          "meal_window": {
+            "start": "12:30:00",
+            "end": "14:00:00",
+            "last_entry": null
+          },
+          "dinner_window": {
+            "start": "18:30:00",
+            "end": "20:30:00",
+            "last_entry": null
+          },
+          "meal_minutes": 45,
+          "meal_allowance_pence": null,
+          "excluded_place_ids": [],
+          "excluded_categories": [],
+          "must_see_ids": [],
+          "appointments": [],
+          "first_day_start": null,
+          "last_day_end": null,
+          "first_day_end": null,
+          "indoor_until": "17:00:00",
+          "indoor_from": "10:00:00",
+          "closed_dates": []
+        },
+        "days": [
+          {
+            "date": "2027-02-13",
+            "items": [
+              [
+                "visit",
+                "Albert Memorial",
+                "09:00",
+                "09:42"
+              ],
+              [
+                "visit",
+                "Science Museum",
+                "10:00",
+                "13:10"
+              ],
+              [
+                "break",
+                "Unbooked meal break",
+                "13:10",
+                "13:55"
+              ],
+              [
+                "visit",
+                "Natural History Museum",
+                "14:14",
+                "16:24"
+              ],
+              [
+                "visit",
+                "Albert Bridge",
+                "17:00",
+                "17:35"
+              ]
+            ],
+            "legs": [
+              [
+                "transit",
+                18,
+                "provider_reported"
+              ],
+              [
+                "transit",
+                18,
+                "provider_reported"
+              ],
+              [
+                "transit",
+                36,
+                "provider_reported"
+              ]
+            ]
+          }
+        ],
+        "hours": {
+          "Albert Memorial": "unknown",
+          "Science Museum": "provider_reported",
+          "Natural History Museum": "provider_reported",
+          "Albert Bridge": "unknown"
+        },
+        "story": {
+          "overview": "This plan focuses on science and history museums in South Kensington, offering a deep dive into scientific exploration and natural history. It also includes architectural landmarks like the Albert Memorial and Albert Bridge, if time permits.",
+          "stops": [
+            [
+              "Albert Memorial",
+              "This memorial to Prince Albert, designed in the Gothic Revival style, is a significant architectural landmark close to your other stops.",
+              "Consider capturing the Gothic Revival architecture of the ciborium."
+            ],
+            [
+              "Science Museum",
+              "The Science Museum directly aligns with your interest in science, offering a major museum experience.",
+              null
+            ],
+            [
+              "Natural History Museum",
+              "The Natural History Museum, with its vast range of natural history specimens, further caters to your interest in science.",
+              "Look for opportunities to photograph the Romanesque Revival architecture."
+            ],
+            [
+              "Albert Bridge",
+              "The Albert Bridge, a historic road bridge over the River Thames, is a notable structure near your other planned activities.",
+              null
+            ]
+          ],
+          "needs": []
+        }
+      }
+    },
+    {
+      "id": "no-churches",
+      "message": "One day on January 30. Show me the highlights but no churches or cathedrals, I've seen enough of them.",
+      "expected": {
+        "days": 1,
+        "date_from": "2027-01-30",
+        "excluded": [
+          "church"
+        ]
+      },
+      "checks": {
+        "plan_produced": true,
+        "run_error_code": null,
+        "days_match": true,
+        "date_match": true,
+        "not_in_past": true,
+        "visits_per_day": 8.0,
+        "max_day_spread_km": 2.9,
+        "meal_breaks_per_day": 1.0,
+        "max_end_gap_h": 0.7,
+        "idle_between_h": 0.0,
+        "reported_hours_share": 0.25,
+        "hard_violations": 0,
+        "real_leg_share": 0.71,
+        "diet_applied": null,
+        "accessibility_applied": null,
+        "low_walking_applied": null,
+        "exclusions_honoured": true,
+        "must_see_included": null,
+        "budget_applied": null,
+        "out_of_scope_reported": null,
+        "unmet_needs_reported": true,
+        "explained": true
+      },
+      "app": {
+        "status": "partial",
+        "code": null,
+        "counters": {
+          "steps": 6,
+          "llm_calls": 3,
+          "tools": 6,
+          "external_attempts": 10,
+          "input_token_upper_bound": 27829,
+          "output_token_upper_bound": 3780
+        },
+        "constraints": {
+          "destination_id": "1dcd292c-3225-42eb-a1fe-7c75e5ded824",
+          "timezone": "Europe/London",
+          "date_from": "2027-01-30",
+          "days": 1,
+          "daily_window": {
+            "start": "09:00:00",
+            "end": "19:00:00",
+            "last_entry": null
+          },
+          "start": null,
+          "end": null,
+          "mode": "transit",
+          "allow_estimated_walking": true,
+          "require_checked_hours": false,
+          "require_verified_budget": false,
+          "accessibility_required": false,
+          "max_walk_m_day": 8000,
+          "max_walk_m_leg": 2000,
+          "pace": "normal",
+          "currency": "GBP",
+          "adults": 1,
+          "budget_pence": null,
+          "day_budget_pence": null,
+          "meal_window": {
+            "start": "12:30:00",
+            "end": "14:00:00",
+            "last_entry": null
+          },
+          "dinner_window": {
+            "start": "18:30:00",
+            "end": "20:30:00",
+            "last_entry": null
+          },
+          "meal_minutes": 45,
+          "meal_allowance_pence": null,
+          "excluded_place_ids": [],
+          "excluded_categories": [
+            "church"
+          ],
+          "must_see_ids": [],
+          "appointments": [],
+          "first_day_start": null,
+          "last_day_end": null,
+          "first_day_end": null,
+          "indoor_until": "17:00:00",
+          "indoor_from": "10:00:00",
+          "closed_dates": []
+        },
+        "days": [
+          {
+            "date": "2027-01-30",
+            "items": [
+              [
+                "visit",
+                "Marble Arch",
+                "09:00",
+                "09:35"
+              ],
+              [
+                "visit",
+                "Buckingham Palace",
+                "10:01",
+                "11:11"
+              ],
+              [
+                "visit",
+                "London Eye",
+                "11:35",
+                "12:45"
+              ],
+              [
+                "break",
+                "Unbooked meal break",
+                "12:45",
+                "13:30"
+              ],
+              [
+                "visit",
+                "Westminster Bridge",
+                "13:49",
+                "14:19"
+              ],
+              [
+                "visit",
+                "Palace of Westminster",
+                "14:37",
+                "15:32"
+              ],
+              [
+                "visit",
+                "Downing Street",
+                "15:52",
+                "16:32"
+              ],
+              [
+                "visit",
+                "Trafalgar Square",
+                "16:51",
+                "17:26"
+              ],
+              [
+                "visit",
+                "Piccadilly Circus",
+                "17:43",
+                "18:18"
+              ]
+            ],
+            "legs": [
+              [
+                "transit",
+                26,
+                "provider_reported"
+              ],
+              [
+                "transit",
+                23,
+                "provider_reported"
+              ],
+              [
+                "transit",
+                18,
+                "provider_reported"
+              ],
+              [
+                "transit",
+                18,
+                "provider_reported"
+              ],
+              [
+                "transit",
+                19,
+                "estimated"
+              ],
+              [
+                "transit",
+                19,
+                "estimated"
+              ],
+              [
+                "transit",
+                16,
+                "provider_reported"
+              ]
+            ]
+          }
+        ],
+        "hours": {
+          "Marble Arch": "unknown",
+          "Buckingham Palace": "provider_reported",
+          "London Eye": "provider_reported",
+          "Westminster Bridge": "unknown",
+          "Palace of Westminster": "unknown",
+          "Downing Street": "unknown",
+          "Trafalgar Square": "unknown",
+          "Piccadilly Circus": "unknown"
+        },
+        "story": {
+          "overview": "This London plan focuses on iconic highlights, starting with historical landmarks and progressing to modern attractions. You'll experience royal history, panoramic city views, and vibrant public spaces.",
+          "stops": [
+            [
+              "Marble Arch",
+              "This 19th-century triumphal arch, designed by John Nash, was originally the state entrance to Buckingham Palace.",
+              "A photo of the white marble-faced triumphal arch."
+            ],
+            [
+              "Buckingham Palace",
+              "As a highlight, Buckingham Palace is a must-see for its iconic status as the official residence and administrative headquarters of the British monarch.",
+              null
+            ],
+            [
+              "London Eye",
+              "The London Eye offers panoramic views of the city's highlights as the world's tallest cantilevered observation wheel.",
+              null
+            ],
+            [
+              "Westminster Bridge",
+              "Westminster Bridge links the Palace of Westminster with the London Eye and is a Grade II* listed structure.",
+              "A photo of the bridge linking the Palace of Westminster and the London Eye."
+            ],
+            [
+              "Palace of Westminster",
+              "The Palace of Westminster is a major highlight, famous for its Gothic Revival architecture and as a UNESCO World Heritage Site.",
+              null
+            ],
+            [
+              "Downing Street",
+              "Downing Street houses the official residences and offices of the Prime Minister and Chancellor of the Exchequer.",
+              null
+            ],
+            [
+              "Trafalgar Square",
+              "Trafalgar Square is a public square in Central London, established in the early 19th century, commemorating the Battle of Trafalgar.",
+              null
+            ],
+            [
+              "Piccadilly Circus",
+              "Piccadilly Circus is a famous road junction and public space in London's West End, built in 1819 to connect Regent Street with Piccadilly.",
+              null
+            ]
+          ],
+          "needs": []
+        }
+      }
+    },
+    {
+      "id": "tr-couple-landmarks",
+      "message": "Sevgilimle 14 Şubat'ta tek bir gün Londra'dayız. Ünlü yerleri görüp güzel fotoğraflar çekmek istiyoruz, çok yürümek istemiyoruz.",
+      "expected": {
+        "days": 1,
+        "date_from": "2027-02-14",
+        "low_walking": true
+      },
+      "checks": {
+        "plan_produced": true,
+        "run_error_code": null,
+        "days_match": true,
+        "date_match": true,
+        "not_in_past": true,
+        "visits_per_day": 5.0,
+        "max_day_spread_km": 4.1,
+        "meal_breaks_per_day": 1.0,
+        "max_end_gap_h": 4.5,
+        "idle_between_h": 0.0,
+        "reported_hours_share": 0.0,
+        "hard_violations": 0,
+        "real_leg_share": 0.5,
+        "diet_applied": null,
+        "accessibility_applied": null,
+        "low_walking_applied": true,
+        "exclusions_honoured": null,
+        "must_see_included": null,
+        "budget_applied": null,
+        "out_of_scope_reported": null,
+        "unmet_needs_reported": true,
+        "explained": true
+      },
+      "app": {
+        "status": "partial",
+        "code": null,
+        "counters": {
+          "steps": 6,
+          "llm_calls": 3,
+          "tools": 6,
+          "external_attempts": 7,
+          "input_token_upper_bound": 26568,
+          "output_token_upper_bound": 3420
+        },
+        "constraints": {
+          "destination_id": "1dcd292c-3225-42eb-a1fe-7c75e5ded824",
+          "timezone": "Europe/London",
+          "date_from": "2027-02-14",
+          "days": 1,
+          "daily_window": {
+            "start": "09:00:00",
+            "end": "19:00:00",
+            "last_entry": null
+          },
+          "start": null,
+          "end": null,
+          "mode": "transit",
+          "allow_estimated_walking": true,
+          "require_checked_hours": false,
+          "require_verified_budget": false,
+          "accessibility_required": false,
+          "max_walk_m_day": 3000,
+          "max_walk_m_leg": 800,
+          "pace": "normal",
+          "currency": "GBP",
+          "adults": 1,
+          "budget_pence": null,
+          "day_budget_pence": null,
+          "meal_window": {
+            "start": "12:30:00",
+            "end": "14:00:00",
+            "last_entry": null
+          },
+          "dinner_window": {
+            "start": "18:30:00",
+            "end": "20:30:00",
+            "last_entry": null
+          },
+          "meal_minutes": 45,
+          "meal_allowance_pence": null,
+          "excluded_place_ids": [],
+          "excluded_categories": [],
+          "must_see_ids": [],
+          "appointments": [],
+          "first_day_start": null,
+          "last_day_end": null,
+          "first_day_end": null,
+          "indoor_until": "17:00:00",
+          "indoor_from": "10:00:00",
+          "closed_dates": []
+        },
+        "days": [
+          {
+            "date": "2027-02-14",
+            "items": [
+              [
+                "visit",
+                "Piccadilly Circus",
+                "09:00",
+                "09:35"
+              ],
+              [
+                "visit",
+                "Trafalgar Square",
+                "09:49",
+                "10:44"
+              ],
+              [
+                "visit",
+                "Downing Street",
+                "11:00",
+                "11:40"
+              ],
+              [
+                "visit",
+                "Palace of Westminster",
+                "12:00",
+                "12:35"
+              ],
+              [
+                "break",
+                "Unbooked meal break",
+                "12:35",
+                "13:20"
+              ],
+              [
+                "visit",
+                "Tower Bridge",
+                "13:57",
+                "14:32"
+              ]
+            ],
+            "legs": [
+              [
+                "transit",
+                14,
+                "provider_reported"
+              ],
+              [
+                "transit",
+                16,
+                "provider_reported"
+              ],
+              [
+                "transit",
+                19,
+                "estimated"
+              ],
+              [
+                "transit",
+                37,
+                "estimated"
+              ]
+            ]
+          }
+        ],
+        "hours": {
+          "Piccadilly Circus": "unknown",
+          "Trafalgar Square": "unknown",
+          "Downing Street": "unknown",
+          "Palace of Westminster": "unknown",
+          "Tower Bridge": "unknown"
+        },
+        "story": {
+          "overview": "Bu Londra planı, ünlü simge yapıları ve fotoğrafçılık ilgi alanlarınızı göz önünde bulundurarak Londra'nın önemli noktalarını keşfetmenizi sağlar. Trafalgar Meydanı ve Westminster Sarayı gibi ikonik yerleri ziyaret edecek, ayrıca fotoğraf çekmek için harika fırsatlar sunan Tower Bridge'i göreceksiniz.",
+          "stops": [
+            [
+              "Piccadilly Circus",
+              "Bu durak, o günkü diğer duraklarınıza yakın olduğu için, zamanınız olursa ziyaret edebilirsiniz.",
+              null
+            ],
+            [
+              "Trafalgar Square",
+              "'Ünlü simge yapılar' ile ilgilendiğiniz için, Trafalgar Meydanı birçok önemli anıtı barındıran tanınmış bir kamusal alandır.",
+              null
+            ],
+            [
+              "Downing Street",
+              "Bu durak, o günkü diğer duraklarınıza yakın olduğu için, zamanınız olursa ziyaret edebilirsiniz.",
+              null
+            ],
+            [
+              "Palace of Westminster",
+              "'Ünlü simge yapılar'dan bahsettiğiniz için, burası önemli bir simge yapı ve aynı zamanda bir UNESCO Dünya Mirası Alanıdır.",
+              null
+            ],
+            [
+              "Tower Bridge",
+              "'Ünlü simge yapılar' ve 'fotoğrafçılık' ile ilgilendiğiniz için, Tower Bridge çok fotojenik ve ünlü bir Londra simge yapısıdır.",
+              "Gotik Canlanma mimarisine sahip bu köprünün bir fotoğrafını çekin."
+            ]
+          ],
+          "needs": [
+            [
+              "Limited walking",
+              "partly",
+              "Duraklar arasında toplu taşıma kullanmak ve kısa yürüyüşler yapmak, yürüme miktarını sınırlamaya yardımcı olacaktır. Ancak, her mekan, istasyon veya restoranda engelsiz erişim garanti edilemez."
+            ],
+            [
+              "romantic trip",
+              "not_verifiable",
+              "Uygulamanın romantik bir gezi için veri sağlayamadığını lütfen unutmayın. Bu, kişisel tercihlerinize ve planlamanıza bağlı olacaktır."
+            ]
+          ]
+        }
+      }
+    }
+  ]
+}

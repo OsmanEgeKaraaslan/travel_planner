@@ -15,9 +15,10 @@ from typing import Any
 from pydantic import ValidationError
 from sqlalchemy import select, text
 
+from app.knowledge import GuideListing, SourceRecord
 from app.models import Destination, Place
 from app.provider_http import Guard, ProviderFault
-from app.refinement import FILL_MIN_POPULARITY, FILL_RADIUS_M, FILL_SKIP, _metres
+from app.refinement import FILL_MIN_POPULARITY, FILL_RADIUS_M, FILL_SKIP, GUIDE_BONUS, _metres
 from app.search import eligible_sql
 from app.search_contracts import PlaceSearch
 from app.trip_contracts import (
@@ -85,6 +86,7 @@ INTEREST_CATEGORIES = {
     "photo": ("tourist_attraction", "monument", "tower", "bridge", "palace"),
     "instagram": ("tourist_attraction", "monument", "tower", "bridge", "palace"),
     "sight": ("tourist_attraction", "monument", "tower", "bridge", "palace"),
+    "highlight": ("tourist_attraction", "monument", "tower", "bridge", "palace"),
 }
 
 
@@ -124,6 +126,9 @@ VAGUE_WORDS = frozenset(
         "families",
         "people",
         "friends",
+        "highlights",
+        "highlight",
+        "sights",
     }
 )
 
@@ -421,6 +426,10 @@ def careful_pace(request: TripRequest) -> bool:
     return request.walking in {"low", "very_low"} or request.accessibility != "none"
 
 
+def guided_fame(entry: dict[str, Any]) -> int:
+    return int(entry.get("popularity") or 0) + GUIDE_BONUS * bool(entry.get("guide"))
+
+
 def day_stops(request: TripRequest) -> int:
     """Visits to aim for each day: the pace's count, more for long days (at most seven).
 
@@ -468,7 +477,8 @@ Pick about {count} stops in total for {days} day(s). Match the user's interests 
 `matches` lists the interests a candidate was found for. Give every specific interest
 (e.g. Roman history, Gothic churches, modern art) at least one or two matching stops when
 any are listed, even if less famous, and prefer them to famous places that match nothing
-the user said;
+the user said. `travel_guide` marks places Wikivoyage's London guide lists as worth
+seeing: among places that fit equally, prefer those;
 famous places (higher popularity) only when they fit or the user wants landmarks/photos,
 so different travellers do not all get the same postcard list. Never choose an avoided
 category. Include every must_see candidate. For each pick give a short reason tied to the
@@ -653,17 +663,21 @@ class TripPipeline:
         for key, interests in matches.items():
             if key in found:
                 found[key]["matches"] = interests
+        for key, note in self.guide_notes(list(found)).items():
+            found[key]["guide"] = True
+            found[key]["guide_note"] = note
         pinned = [i for i in must_see.values() if i]
         matched = sorted(
             (k for k in relevance if k not in pinned),
             # Relevance in bands of five, then popularity: among similarly relevant
             # matches the well-known one wins (live: "bridges" ranked obscure suburban
             # bridges above Tower Bridge).
-            key=lambda k: (relevance[k] // 5, -found[k].get("popularity", 0)),
+            key=lambda k: (relevance[k] // 5, -guided_fame(found[k])),
         )
+        # Unmatched places: those the travel guide lists come before mere fame.
         popular = sorted(
             (k for k in found if k not in relevance and k not in pinned),
-            key=lambda k: -found[k].get("popularity", 0),
+            key=lambda k: -guided_fame(found[k]),
         )
         order = pinned + matched[:18]
         order += [k for k in popular if k not in order]
@@ -734,9 +748,19 @@ class TripPipeline:
             if str(r["entity_id"]) not in known
             and r["category"] not in avoid
             and r["category"] not in FILL_SKIP
-            and int(r["popularity"] or 0) >= FILL_MIN_POPULARITY
             and (categories is None or r["category"] in categories)
         ]
+        listed = set(self.guide_notes([str(r["entity_id"]) for r in rows]))
+        rows = sorted(
+            (
+                r
+                for r in rows
+                if int(r["popularity"] or 0) >= FILL_MIN_POPULARITY or str(r["entity_id"]) in listed
+            ),
+            key=lambda r: (
+                -(int(r["popularity"] or 0) + GUIDE_BONUS * (str(r["entity_id"]) in listed))
+            ),
+        )
         search = self.service.tools.search
 
         def run(query: str, limit: int, categories: list[str]) -> list[Any]:
@@ -760,8 +784,29 @@ class TripPipeline:
                     continue
                 hit = self.resolve(row, run)
                 if hit is not None:
-                    chosen.append({**entry(hit), "popularity": row["popularity"]})
+                    key = str(row["entity_id"])
+                    chosen.append(
+                        {**entry(hit), "popularity": row["popularity"], "guide": key in listed}
+                    )
         return chosen
+
+    def guide_notes(self, place_ids: list[str]) -> dict[str, str]:
+        """Places listed in the Wikivoyage London guide, with the listing's kind."""
+        if not place_ids:
+            return {}
+        with self.service.sessions() as db:
+            rows = db.execute(
+                select(SourceRecord.place_id, GuideListing.kind)
+                .join(GuideListing, GuideListing.qid == SourceRecord.external_id)
+                .where(
+                    SourceRecord.provider == "wikidata",
+                    SourceRecord.place_id.in_([uuid.UUID(i) for i in place_ids]),
+                )
+            ).all()
+        notes: dict[str, str] = {}
+        for place_id, kind in rows:
+            notes.setdefault(str(place_id), kind)
+        return notes
 
     # ---- 3. select ------------------------------------------------------------------
     def select(
@@ -782,6 +827,7 @@ class TripPipeline:
                 "popularity": c.get("popularity", 0),
                 "about": c["about"][:220],
                 "matches": c.get("matches", [])[:3],
+                "travel_guide": bool(c.get("guide")),
                 "must_see": c["id"] in must_see.values(),
             }
             for n, c in enumerate(candidates, 1)

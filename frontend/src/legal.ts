@@ -145,6 +145,7 @@ function credits(): Section[] {
       items: [
         "Text excerpts from Wikipedia, licensed CC BY-SA 4.0. Each place's source drawer links the article, revision and attribution used.",
         "Structured facts from Wikidata, available under CC0 1.0.",
+        "Which places are worth a visit is informed by the Wikivoyage London guide's listings (Wikivoyage contributors, CC BY-SA 4.0); guide text is not shown in the app.",
       ],
     },
     {

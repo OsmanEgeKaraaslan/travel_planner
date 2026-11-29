@@ -24,6 +24,7 @@ WD_API = "https://www.wikidata.org/w/api.php"
 WP_API = "https://en.wikipedia.org/w/api.php"
 QUERY_API = "https://query.wikidata.org/sparql"
 COMMONS_API = "https://commons.wikimedia.org/w/api.php"
+WV_API = "https://en.wikivoyage.org/w/api.php"
 # Commons serves thumbnails from either host (thumb.* observed live, Nov 2026).
 COMMONS_IMAGE_HOSTS = frozenset({"upload.wikimedia.org", "thumb.wikimedia.org"})
 DISCOVERY_PAGE_SIZE = 150
@@ -80,7 +81,7 @@ class Wikimedia:
         self.client.close()
 
     def get(self, endpoint: str, params: dict[str, Any]) -> dict[str, Any]:
-        if endpoint not in {WD_API, WP_API, QUERY_API, COMMONS_API}:
+        if endpoint not in {WD_API, WP_API, QUERY_API, COMMONS_API, WV_API}:
             raise SourceFailure("Endpoint is not approved")
         for attempt in range(3):
             remaining = self.config.max_seconds - (time.monotonic() - self.started)

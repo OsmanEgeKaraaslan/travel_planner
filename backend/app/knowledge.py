@@ -158,3 +158,27 @@ class EntityTag(Identity, Base):
         CheckConstraint("num_nonnulls(destination_id, place_id) = 1", name="tag_exact_owner"),
         CheckConstraint("kind IN ('type','style','period','theme')", name="tag_kind"),
     )
+
+
+class GuideListing(Identity, Base):
+    """A Wikivoyage London guide listing (CC BY-SA); never a catalogue place itself."""
+
+    __tablename__ = "guide_listings"
+    page: Mapped[str] = mapped_column(String(200))
+    revision: Mapped[str] = mapped_column(String(40))
+    kind: Mapped[str] = mapped_column(String(8))
+    name: Mapped[str] = mapped_column(String(200))
+    qid: Mapped[str | None] = mapped_column(String(16), index=True)
+    category: Mapped[str] = mapped_column(String(64))
+    latitude: Mapped[float | None] = mapped_column(nullable=True)
+    longitude: Mapped[float | None] = mapped_column(nullable=True)
+    description: Mapped[str | None] = mapped_column(Text, nullable=True)
+    hours: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    price: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    url: Mapped[str | None] = mapped_column(Text, nullable=True)
+    licence: Mapped[str] = mapped_column(String(32))
+    retrieved_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    __table_args__ = (
+        UniqueConstraint("page", "name", name="guide_listing_identity"),
+        CheckConstraint("kind IN ('see','do','buy')", name="guide_listing_kind"),
+    )
