@@ -287,7 +287,7 @@ class LegacyReceipt(Envelope):
 class TripReceipt(Envelope):
     """Server-recorded understand/select/narrate steps of a live trip request."""
 
-    tool: Literal["understand_trip", "select_trip", "narrate_trip"]
+    tool: Literal["understand_trip", "select_trip", "narrate_trip", "suggest_experiences"]
 
 
 ToolReceipt = Annotated[

@@ -409,6 +409,12 @@ def main() -> None:
                     }
                     for d in ((outcome["proposal"] or {}).get("snapshot") or {}).get("days", [])
                 ],
+                "ideas": [
+                    (x.get("date"), x.get("name"), x.get("near"), x.get("distance_m"))
+                    for r in (outcome["run"].get("result") or {}).get("results", [])
+                    if r.get("tool") == "suggest_experiences"
+                    for x in (r.get("data") or {}).get("ideas", [])
+                ],
                 "hours": {
                     x["name"]: (x.get("hours") or {}).get("evidence")
                     for x in ((outcome["proposal"] or {}).get("snapshot") or {}).get(

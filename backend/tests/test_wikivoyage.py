@@ -128,3 +128,57 @@ def test_listed_places_seed_ingestion_and_mark_catalogue_places(service, db):
     assert "Q1584451" in requested
     assert "Q123" not in requested  # outside London
     assert "Q1573035" not in requested  # buy listings only mark places, never seed them
+
+
+def test_things_to_do_are_suggested_near_each_days_stops(service, db):
+    from datetime import UTC, datetime
+
+    from app.trip_contracts import TripRequest
+
+    def listing(name, lat, lon, content, page="London/Synthetic"):
+        return GuideListing(
+            page=page,
+            revision="1",
+            kind="do",
+            name=name,
+            category="tourist_attraction",
+            latitude=lat,
+            longitude=lon,
+            description=content,
+            licence="CC BY-SA 4.0",
+            retrieved_at=datetime.now(UTC),
+        )
+
+    with db.begin() as session:
+        session.add_all(
+            [
+                listing(
+                    "Riverside jazz boat", 51.5005, -0.1200, "Evening jazz cruise on the river."
+                ),
+                listing(
+                    "Dickens walking tour", 51.5010, -0.1210, "Guided walk through Dickens' London."
+                ),
+                listing("City Sports Centre", 51.5001, -0.1201, "Gym and squash courts."),
+                listing("Riverside jazz boat", 51.5005, -0.12, "Second page.", page="London/Other"),
+                listing("Odeon riverside", 51.5002, -0.1202, "Big cinema with Dickens films."),
+                listing("Garrick Theatre", 51.5003, -0.1203, "Dickens musicals."),
+                listing("Lyceum Theatre", 51.5004, -0.1204, "Dickens show."),
+                listing("Far away tour", 51.4000, -0.3000, "A walk somewhere else."),
+            ]
+        )
+    snapshot = {
+        "candidates": [{"id": "p1", "latitude": 51.5, "longitude": -0.12}],
+        "days": [
+            {
+                "date": "2026-12-18",
+                "items": [{"kind": "visit", "place_id": "p1", "name": "Big Ben"}],
+            }
+        ],
+    }
+    request = TripRequest.model_validate({"intent": "plan", "interests": ["Dickens"]})
+    ideas = service.trip.experiences(snapshot, request)
+    # Interest first; one show a day; no cinema; a listing on two pages counts once.
+    assert [i["name"] for i in ideas] == ["Garrick Theatre", "Dickens walking tour"]
+    assert ideas[1]["near"] == "Big Ben" and ideas[1]["distance_m"] < 200
+    assert ideas[0]["source"] == "https://en.wikivoyage.org/wiki/London/Synthetic"
+    assert "CC BY-SA" in ideas[0]["attribution"]

@@ -1,6 +1,6 @@
 import type { Day, Item, Snapshot } from "./types";
 import { dayLabel, hoursOn, localTime, mealSearchUrl, money } from "./model";
-import type { FoodWishes, StopNote } from "./model";
+import type { FoodWishes, Idea, StopNote } from "./model";
 import { Icon } from "./Icon";
 export function Timeline({
   snapshot,
@@ -13,6 +13,7 @@ export function Timeline({
   editable,
   notes = {},
   food = { diet: [], cuisines: [] },
+  ideas = [],
 }: {
   snapshot: Snapshot;
   dayIndex: number;
@@ -29,6 +30,7 @@ export function Timeline({
   editable: boolean;
   notes?: Record<string, StopNote>;
   food?: FoodWishes;
+  ideas?: Idea[];
 }) {
   const day = snapshot.days[dayIndex] ?? snapshot.days[0];
   // Meals are numbered across the trip so requested cuisines take turns.
@@ -333,6 +335,38 @@ export function Timeline({
             );
           })}
         </ol>
+        {ideas.length > 0 && (
+          <section className="day-ideas" aria-label="Things to do nearby">
+            <h3>If you have time: things to do nearby</h3>
+            <ul>
+              {ideas.map((idea) => (
+                <li key={idea.name}>
+                  <strong>
+                    {idea.url ? (
+                      <a href={idea.url} target="_blank" rel="noreferrer">
+                        {idea.name}
+                      </a>
+                    ) : (
+                      idea.name
+                    )}
+                  </strong>{" "}
+                  <span>
+                    · {(idea.distanceM / 1000).toFixed(1)} km from {idea.near}
+                  </span>
+                  {idea.about && <p>{idea.about}</p>}
+                </li>
+              ))}
+            </ul>
+            <small>
+              Ideas from{" "}
+              <a href={ideas[0].source} target="_blank" rel="noreferrer">
+                Wikivoyage
+              </a>{" "}
+              (CC BY-SA 4.0); not scheduled or checked. Confirm times and
+              tickets before going.
+            </small>
+          </section>
+        )}
         {(() => {
           // Route providers' licences require their attribution wherever legs are shown.
           const credits = [

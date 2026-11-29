@@ -766,8 +766,18 @@ class AgentService:
             row = rows.get(f"tool:{index}")
             if row is not None and row.tool == "generate_or_optimize_itinerary":
                 snapshot = self.plan_snapshot(Envelope.model_validate(row.result)) or snapshot
-        if snapshot is None or state["llm_calls"] >= 4 or not trip:
+        if snapshot is None or not trip:
             return done | {"finish": {"result_indices": sorted(set(indices))}}
+        receipts = list(state["receipts"])
+        ideas = self.trip.experiences(snapshot, TripRequest.model_validate(trip["request"]))
+        if ideas:
+            # Optional things to do near each day's stops (travel guide, unchecked).
+            receipts.append(
+                self.record(run.id, len(receipts), "suggest_experiences", {"ideas": ideas})
+            )
+            indices.append(len(receipts) - 1)
+        if state["llm_calls"] >= 4:
+            return done | {"receipts": receipts, "finish": {"result_indices": sorted(set(indices))}}
         try:
             narrative, usage = self.trip.narrate(
                 guard,
@@ -781,17 +791,18 @@ class AgentService:
         except ProviderFault:
             # The plan stands without an explanation; nothing is invented in its place.
             return done | {
+                "receipts": receipts,
                 "llm_calls": state["llm_calls"] + 1,
                 "finish": {"result_indices": sorted(set(indices))},
             }
-        index = len(state["receipts"])
+        index = len(receipts)
         key = self.record(run.id, index, "narrate_trip", narrative)
         return done | {
             "llm_calls": state["llm_calls"] + 1,
             "steps": state["steps"] + 1,
             "input_tokens": state["input_tokens"] + usage["input_tokens"],
             "output_tokens": state["output_tokens"] + usage["output_tokens"],
-            "receipts": [*state["receipts"], key],
+            "receipts": [*receipts, key],
             "finish": {"result_indices": sorted({*indices, index})},
         }
 

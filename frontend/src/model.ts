@@ -136,6 +136,44 @@ export function softStop(current: Run): boolean {
   );
 }
 
+/** An optional thing to do near a day's stops, quoted from the travel guide. */
+export type Idea = {
+  name: string;
+  about: string | null;
+  near: string;
+  distanceM: number;
+  url?: string;
+  source: string;
+};
+
+/** Things-to-do ideas from a live run, grouped by plan date. */
+export function ideasByDate(current: Run): Record<string, Idea[]> {
+  const ideas: Record<string, Idea[]> = {};
+  for (const receipt of current.result?.results ?? []) {
+    if (receipt.tool !== "suggest_experiences") continue;
+    const rows = (receipt.data as { ideas?: Record<string, unknown>[] } | null)
+      ?.ideas;
+    for (const row of Array.isArray(rows) ? rows : []) {
+      const source = safeUrl(row.source);
+      if (
+        typeof row.date !== "string" ||
+        typeof row.name !== "string" ||
+        !source?.startsWith("https://en.wikivoyage.org/")
+      )
+        continue;
+      (ideas[row.date] ??= []).push({
+        name: row.name,
+        about: typeof row.about === "string" ? row.about : null,
+        near: typeof row.near === "string" ? row.near : "",
+        distanceM: typeof row.distance_m === "number" ? row.distance_m : 0,
+        url: safeUrl(row.url),
+        source,
+      });
+    }
+  }
+  return ideas;
+}
+
 /** Food wishes from the understood trip request: diets and cuisines to try. */
 export type FoodWishes = { diet: string[]; cuisines: string[] };
 

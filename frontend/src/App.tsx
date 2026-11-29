@@ -16,13 +16,14 @@ import {
   demoHits,
   demoPlan,
   foodWishesOf,
+  ideasByDate,
   proposalIdOf,
   softStop,
   storyOf,
   remember,
   storageIds,
 } from "./model";
-import type { FoodWishes, Story } from "./model";
+import type { FoodWishes, Idea, Story } from "./model";
 import type {
   Capabilities,
   Day,
@@ -95,6 +96,8 @@ export default function App() {
   const [proposal, setProposal] = useState<Proposal | null>(null);
   // Diets and cuisines from the live run that produced the shown proposal.
   const [food, setFood] = useState<FoodWishes>({ diet: [], cuisines: [] });
+  // Optional things-to-do ideas from the same run, by plan date.
+  const [ideas, setIdeas] = useState<Record<string, Idea[]>>({});
   const [story, setStory] = useState<Story | null>(null);
   const [demoSnapshot, setDemoSnapshot] = useState<Snapshot | null>(null);
   const [diff, setDiff] = useState<Diff | null>(null);
@@ -213,6 +216,7 @@ export default function App() {
         .then((result) => {
           setProposal(result);
           setFood(foodWishesOf(current));
+          setIdeas(ideasByDate(current));
           setStory(storyOf(current));
           setAccepted(false);
           saveKey.current = uuid();
@@ -610,6 +614,7 @@ export default function App() {
       const result = await api.propose(body);
       setProposal(result);
       setFood({ diet: [], cuisines: [] });
+      setIdeas({});
       setStory(null);
       setAccepted(false);
       saveKey.current = uuid();
@@ -1398,6 +1403,11 @@ export default function App() {
                     snapshot={snapshot}
                     notes={proposal ? (story?.stops ?? {}) : {}}
                     food={proposal ? food : undefined}
+                    ideas={
+                      proposal
+                        ? (ideas[String(snapshot.days[dayIndex]?.date)] ?? [])
+                        : []
+                    }
                     dayIndex={dayIndex}
                     setDay={(index) => {
                       setDayIndex(index);

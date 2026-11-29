@@ -4,6 +4,7 @@ import {
   demoEdit,
   demoPlan,
   foodWishesOf,
+  ideasByDate,
   hoursOn,
   mealSearchUrl,
   localTime,
@@ -137,6 +138,51 @@ describe("hoursOn", () => {
     expect(hoursOn(hours, "2026-12-25")).toBe("closed");
     expect(hoursOn(hours, "2026-12-20")).toBeNull(); // no rule for Sunday
     expect(hoursOn({ ...hours, evidence: "unknown" }, "2026-12-18")).toBeNull();
+  });
+});
+
+describe("ideasByDate", () => {
+  it("keeps guide ideas with a Wikivoyage source, grouped by date", () => {
+    const current = {
+      status: "completed",
+      result: {
+        results: [
+          {
+            tool: "suggest_experiences",
+            data: {
+              ideas: [
+                {
+                  date: "2026-12-18",
+                  name: "Thames river walk",
+                  about: "Riverside path.",
+                  near: "Tower Bridge",
+                  distance_m: 300,
+                  url: "javascript:alert(1)",
+                  source: "https://en.wikivoyage.org/wiki/London/South_Bank",
+                },
+                {
+                  date: "2026-12-18",
+                  name: "Spoofed",
+                  source: "https://evil.test/",
+                },
+              ],
+            },
+          },
+        ],
+      },
+    } as unknown as Run;
+    expect(ideasByDate(current)).toEqual({
+      "2026-12-18": [
+        {
+          name: "Thames river walk",
+          about: "Riverside path.",
+          near: "Tower Bridge",
+          distanceM: 300,
+          url: undefined,
+          source: "https://en.wikivoyage.org/wiki/London/South_Bank",
+        },
+      ],
+    });
   });
 });
 

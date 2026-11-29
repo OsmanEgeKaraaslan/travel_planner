@@ -128,6 +128,22 @@ def test_general_requests_draw_from_the_travel_guide(service, db, monkeypatch):
     assert str(listed) in [c["id"] for c in candidates]
 
 
+def test_a_timed_out_search_is_skipped_not_fatal(service, monkeypatch):
+    from sqlalchemy.exc import OperationalError
+
+    london = service.trip.london()
+    search = service.tools.search.search
+
+    def flaky(request):
+        if request.query == "Roman history":
+            raise OperationalError("SELECT", {}, Exception("canceling statement due to timeout"))
+        return search(request)
+
+    monkeypatch.setattr(service.tools.search, "search", flaky)
+    candidates, _ = service.trip.retrieve(request(interests=["Roman history"]), london)
+    assert candidates  # the other searches still supply candidates
+
+
 def test_backstop_keeps_safety_needs_the_model_missed():
     message = "Muslim family, 2 days. Our son uses a wheelchair, and we only eat halal."
     missed = request(other_needs=[message], diet=["halal"])

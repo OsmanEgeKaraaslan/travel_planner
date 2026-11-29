@@ -3396,6 +3396,7 @@
                   "search_places": "#/components/schemas/SearchReceipt",
                   "search_restaurants": "#/components/schemas/LegacyReceipt",
                   "select_trip": "#/components/schemas/TripReceipt",
+                  "suggest_experiences": "#/components/schemas/TripReceipt",
                   "understand_trip": "#/components/schemas/TripReceipt",
                   "web_search": "#/components/schemas/WebReceipt"
                 }
@@ -4397,7 +4398,8 @@
             "enum": [
               "understand_trip",
               "select_trip",
-              "narrate_trip"
+              "narrate_trip",
+              "suggest_experiences"
             ],
             "title": "Tool"
           }

@@ -14,6 +14,7 @@ from typing import Any
 
 from pydantic import ValidationError
 from sqlalchemy import select, text
+from sqlalchemy.exc import OperationalError
 
 from app.knowledge import GuideListing, SourceRecord
 from app.models import Destination, Place
@@ -451,6 +452,25 @@ def generic_interest(interest: str) -> bool:
     return not words or all(w in GENERIC_INTEREST_WORDS for w in words)
 
 
+EXPERIENCE_RADIUS_M = 1500
+EXPERIENCE_SKIP = re.compile(
+    r"\b(sports? cent|leisure cent|gym|golf|driving range|casino|nightclub|bowling|tennis|"
+    r"squash|conference|exhibition cent|ice rink|go-?kart|paintball|bingo|club for members|"
+    r"cinema|cineworld|odeon|vue\b|picturehouse|multiplex)",
+    re.IGNORECASE,
+)
+THEATRE = re.compile(r"\b(theatre|theater|playhouse|opera)\b", re.IGNORECASE)
+EXPERIENCE_GOOD = re.compile(
+    r"\b(walk|tour|cruise|boat|river|guard|ceremony|market|show|musical|theatre|concert|"
+    r"music|jazz|comedy|opera|ballet|lecture|festival|puppet)",
+    re.IGNORECASE,
+)
+EXPERIENCE_EVENING = re.compile(
+    r"\b(show|musical|theatre|concert|jazz|comedy|opera|ballet|night|evening|cruise|pub)",
+    re.IGNORECASE,
+)
+
+
 def guided_fame(entry: dict[str, Any]) -> int:
     return int(entry.get("popularity") or 0) + GUIDE_BONUS * bool(entry.get("guide"))
 
@@ -610,7 +630,9 @@ class TripPipeline:
                         )
                     ).results
                 )
-            except (ValueError, ValidationError):
+            except (ValueError, ValidationError, OperationalError):
+                # A search past its 1.5 s bound is skipped, not fatal (live: a cold
+                # start timed out one search and failed a whole three-day plan).
                 return []
 
         matches: dict[str, list[str]] = {}
@@ -821,7 +843,9 @@ class TripPipeline:
                     query=query, destination_id=london, limit=limit, categories=categories
                 )
                 return list(search.search(request).results)
-            except (ValueError, ValidationError):
+            except (ValueError, ValidationError, OperationalError):
+                # A search past its 1.5 s bound is skipped, not fatal (live: a cold
+                # start timed out one search and failed a whole three-day plan).
                 return []
 
         chosen: list[dict[str, Any]] = []
@@ -859,6 +883,101 @@ class TripPipeline:
         for place_id, kind in rows:
             notes.setdefault(str(place_id), kind)
         return notes
+
+    def experiences(self, snapshot: dict[str, Any], request: TripRequest) -> list[dict[str, Any]]:
+        """Things to do near each day's stops, from the travel guide's "do" listings.
+
+        Optional ideas, not scheduled visits: shows, walks, tours, river trips. Ranked by
+        the user's interest words, then evening fit and distance; sports centres, golf,
+        casinos and nightclubs are left out. Guide text is shown with its attribution
+        and marked unchecked (hours and prices in the guide can be out of date).
+        """
+        where = {
+            str(c["id"]): (float(c["latitude"]), float(c["longitude"]))
+            for c in snapshot.get("candidates", [])
+            if c.get("latitude") is not None and c.get("longitude") is not None
+        }
+        planned = {
+            str(i.get("place_id")) for d in snapshot.get("days", []) for i in d.get("items", [])
+        }
+        with self.service.sessions() as db:
+            rows = db.execute(
+                select(
+                    GuideListing.name,
+                    GuideListing.description,
+                    GuideListing.url,
+                    GuideListing.page,
+                    GuideListing.hours,
+                    GuideListing.price,
+                    GuideListing.latitude,
+                    GuideListing.longitude,
+                    SourceRecord.place_id,
+                )
+                .outerjoin(
+                    SourceRecord,
+                    (SourceRecord.external_id == GuideListing.qid)
+                    & (SourceRecord.provider == "wikidata"),
+                )
+                .where(GuideListing.kind == "do", GuideListing.latitude.is_not(None))
+            ).all()
+        words = {w for i in request.interests for w in mention_words(i)}
+        evening = runs_into_evening(request)
+        suggestions: list[dict[str, Any]] = []
+        used: set[str] = set()
+        for day in snapshot.get("days", []):
+            stops = [
+                (str(i.get("name")), where[str(i.get("place_id"))])
+                for i in day.get("items", [])
+                if i.get("kind") == "visit" and str(i.get("place_id")) in where
+            ]
+            if not stops:
+                continue
+            ranked = []
+            for row in rows:
+                text = f"{row.name} {row.description or ''}".casefold()
+                if row.name.casefold() in used or EXPERIENCE_SKIP.search(text):
+                    continue
+                if row.place_id is not None and str(row.place_id) in planned:
+                    continue  # already a visit in this plan
+                near, metres = min(
+                    (
+                        (name, _metres(point, (row.latitude, row.longitude)))
+                        for name, point in stops
+                    ),
+                    key=lambda pair: pair[1],
+                )
+                if metres > EXPERIENCE_RADIUS_M:
+                    continue
+                score = 2 * sum(w in text for w in words)
+                score += bool(EXPERIENCE_GOOD.search(text))
+                score += evening and bool(EXPERIENCE_EVENING.search(text))
+                ranked.append((-score, metres, row, near))
+            theatre = False
+            chosen = 0
+            for _, metres, row, near in sorted(ranked, key=lambda r: (r[0], r[1])):
+                if chosen == 2:
+                    break
+                is_theatre = bool(THEATRE.search(row.name))
+                if row.name.casefold() in used or (is_theatre and theatre):
+                    continue  # one show idea a day; a listing on two pages counts once
+                theatre = theatre or is_theatre
+                chosen += 1
+                used.add(row.name.casefold())
+                suggestions.append(
+                    {
+                        "date": day.get("date"),
+                        "name": row.name,
+                        "about": (row.description or "")[:240] or None,
+                        "near": near,
+                        "distance_m": int(metres),
+                        "hours": row.hours,
+                        "price": row.price,
+                        "url": row.url,
+                        "source": "https://en.wikivoyage.org/wiki/" + row.page.replace(" ", "_"),
+                        "attribution": "Wikivoyage contributors, CC BY-SA 4.0",
+                    }
+                )
+        return suggestions
 
     # ---- 3. select ------------------------------------------------------------------
     def select(

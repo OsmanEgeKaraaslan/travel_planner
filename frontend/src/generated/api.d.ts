@@ -1718,7 +1718,7 @@ export interface components {
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
              */
-            tool: "narrate_trip" | "select_trip" | "understand_trip";
+            tool: "narrate_trip" | "select_trip" | "suggest_experiences" | "understand_trip";
         };
         /** TurnInput */
         TurnInput: {

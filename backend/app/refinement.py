@@ -292,17 +292,35 @@ def _usable(entry: dict[str, Any]) -> bool:
 GUIDE_BONUS = 15  # a travel-guide listing counts like this many extra sitelinks
 
 
-def filler_rank(entry: dict[str, Any]) -> tuple[bool, bool, int]:
-    """Fillers: matching an interest first, then listed in the travel guide, then fame.
+# Places people go into or spend time at; other categories are quick exterior stops.
+VISITED = frozenset(
+    {
+        "museum",
+        "park",
+        "garden",
+        "market",
+        "palace",
+        "castle",
+        "church",
+        "theatre",
+        "archaeological_site",
+        "tourist_attraction",
+    }
+)
 
-    Fillers are already limited to a day's surroundings, so the guide comes before fame
-    (live: popularity alone added Oxford Street for Roman historians and Pimlico for a
-    WWII day). Across London the guide is only a bounded bonus (GUIDE_BONUS), because
-    ranking it strictly first filled a "highlights" day with Richmond.
+
+def filler_rank(entry: dict[str, Any]) -> tuple[bool, bool, bool, int]:
+    """Fillers: interest match, then travel-guide listing, then a place to go into.
+
+    Popularity only breaks ties (live: fame alone brought the BT Tower, Downing Street
+    and Pimlico; Wikidata sitelinks measure how known a place is, not whether there is
+    anything to visit). Across London the guide is only a bounded bonus (GUIDE_BONUS),
+    because ranking it strictly first filled a "highlights" day with Richmond.
     """
     return (
         not entry.get("matches"),
         not entry.get("guide"),
+        entry.get("category") not in VISITED,
         -int(entry.get("popularity") or 0),
     )
 
@@ -389,7 +407,7 @@ def balance_groups(
                 break
             have += add(kept, option, make_room=True)
         for radius in (FILL_RADIUS_M, THIN_RADIUS_M):
-            for option in nearby(centre, radius, None):
+            for option in nearby(centre, radius, VISITED):
                 if sum(length(i) + TRAVEL_MINUTES for i in kept) >= capacity:
                     break
                 add(kept, option, make_room=False)
