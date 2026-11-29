@@ -85,6 +85,22 @@ def test_local_live_turns_is_local_development_only() -> None:
         Settings(**base, local_live_turns=51)
 
 
+def test_local_daily_caps_are_local_development_only() -> None:
+    base = dict(
+        database_url="postgresql+psycopg://localhost/test", session_secret="x" * 48, _env_file=None
+    )
+    local = Settings(**base, local_daily_budget_micro=2_500_000, local_daily_requests=3000)
+    assert (local.local_daily_budget_micro, local.local_daily_requests) == (2_500_000, 3000)
+    with pytest.raises(ValidationError, match="LOCAL_DAILY"):
+        Settings(
+            **base, local_daily_budget_micro=2_500_000, allowed_origin="https://travel.example"
+        )
+    with pytest.raises(ValidationError):
+        Settings(**base, local_daily_budget_micro=999_999)  # never below the default
+    with pytest.raises(ValidationError):
+        Settings(**base, local_daily_requests=9000)
+
+
 def test_empty_environment_values_mean_unset(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("LOCAL_LIVE_TURNS", "")
     settings = Settings(

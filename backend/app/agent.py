@@ -318,7 +318,13 @@ class AgentService:
         amounts = {}
         if maximum:
             for scope, who, start, end, cap in (
-                ("global_day", "global", day, day + timedelta(days=1), 1000000),
+                (
+                    "global_day",
+                    "global",
+                    day,
+                    day + timedelta(days=1),
+                    self.settings.local_daily_budget_micro or 1000000,
+                ),
                 ("global_month", "global", month, month_end, 10000000),
                 (
                     "principal_day",
@@ -343,7 +349,13 @@ class AgentService:
             ] = p.credits_per_call * CALL_CAPS[name]
         amounts[
             self.account(
-                db, "provider_day", "all_http", day, day + timedelta(days=1), "request", 2000
+                db,
+                "provider_day",
+                "all_http",
+                day,
+                day + timedelta(days=1),
+                "request",
+                self.settings.local_daily_requests or 2000,
             )
         ] = 20
         pricing = fingerprint({name: p.model_dump(mode="json") for name, p in enabled.items()})

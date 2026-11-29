@@ -114,6 +114,22 @@ Differences in the plans were modest: the art lover gains the Southbank Centre a
 
 Still weak after both passes: Downing Street and the BT Tower appear in many plans (guide-listed, popular, barely visitable); "space and ships" still gets South Kensington; some last and arrival days are short; experiences (river cruises, shows) are not plannable.
 
+## Things to do nearby (`results-experiences.json`)
+
+All 25 scenarios after adding optional ideas from the guide's "do" listings (up to two per day within 1.5 km of the day's stops) and making day fillers rank interest, guide listing and whether a place can be visited before fame. The daily global spend and request caps were raised for this run with the owner's approval (`LOCAL_DAILY_BUDGET_MICRO`, `LOCAL_DAILY_REQUESTS`, development on localhost only).
+
+| Measure | Guide first | With ideas |
+| --- | --- | --- |
+| Plans / failed checks | 25 / 0 | 25 / 0 |
+| Scenarios with ideas / ideas | – | 25 / 98 |
+| Idle time between stops (h) | 0.59 | 0.39 |
+| Largest end-of-day gap (h) | 2.09 | 2.24 |
+| Real TfL/ORS legs | 0.91 | 0.84 |
+
+Good ideas seen: Boating on the Serpentine beside Hyde Park, Regent's Park Open Air Theatre on a July day, Greenwich Royal Tours and the Thames Path on a Greenwich day, a Shoreditch street-art tour, the Changing of the Guard near Westminster, Shakespeare's Globe beside Tate Modern, concerts at Wigmore Hall and St John's Smith Square for the music-loving couple.
+
+Weak points: ideas lean to show venues (Globe 12 times, the Criterion 8, the Menier Chocolate Factory, which is a theatre, 8); the one-theatre rule misses venues named "Hall", "Square" or "Factory"; ideas ignore the season (boating and swimming in the Serpentine suggested in December); lecture venues (LSE, Gresham College) appear without event dates. The quick exterior stops did **not** go away: Downing Street 12, Charing Cross 6, BT Tower 4 across the 25 plans (the same as before); they now come from the model's selection rather than from day fillers.
+
 ## Conclusion
 
 Gemini alone writes more interesting, better-themed days and knows places the catalogue lacks; its days read well but contain errors a traveller would hit (wrong weekdays, closed venues, Christmas travel). The app's plans hold up (real transit times, reported hours, holiday closures, diet and access needs stated honestly, editable and saved) but are less personal and use popular fillers.

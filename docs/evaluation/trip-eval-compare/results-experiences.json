@@ -1,5 +1,5 @@
 {
-  "partial": true,
+  "generated_at": "2026-11-29T2221Z",
   "results": [
     {
       "id": "roman-medieval-historians",
@@ -9,19 +9,19 @@
         "date_from": "2026-12-18"
       },
       "checks": {
-        "plan_produced": false,
-        "run_error_code": "EXECUTION_FAILED",
-        "days_match": false,
-        "date_match": false,
-        "not_in_past": null,
-        "visits_per_day": 0,
-        "max_day_spread_km": null,
-        "meal_breaks_per_day": 0,
-        "max_end_gap_h": null,
-        "idle_between_h": 0.0,
-        "reported_hours_share": null,
+        "plan_produced": true,
+        "run_error_code": null,
+        "days_match": true,
+        "date_match": true,
+        "not_in_past": true,
+        "visits_per_day": 5.67,
+        "max_day_spread_km": 2.3,
+        "meal_breaks_per_day": 1.0,
+        "max_end_gap_h": 2.2,
+        "idle_between_h": 0.8,
+        "reported_hours_share": 0.18,
         "hard_violations": 0,
-        "real_leg_share": null,
+        "real_leg_share": 1.0,
         "diet_applied": null,
         "accessibility_applied": null,
         "low_walking_applied": null,
@@ -29,25 +29,428 @@
         "must_see_included": null,
         "budget_applied": null,
         "out_of_scope_reported": null,
-        "unmet_needs_reported": false,
-        "explained": false
+        "unmet_needs_reported": true,
+        "explained": true
       },
       "app": {
-        "status": "failed",
-        "code": "EXECUTION_FAILED",
+        "status": "partial",
+        "code": null,
         "counters": {
-          "steps": 0,
-          "llm_calls": 0,
-          "tools": 1,
-          "external_attempts": 1,
-          "input_token_upper_bound": 0,
-          "output_token_upper_bound": 0
+          "steps": 8,
+          "llm_calls": 3,
+          "tools": 9,
+          "external_attempts": 6,
+          "input_token_upper_bound": 34598,
+          "output_token_upper_bound": 4600
         },
-        "constraints": null,
-        "days": [],
-        "ideas": [],
-        "hours": {},
-        "story": null
+        "constraints": {
+          "destination_id": "1dcd292c-3225-42eb-a1fe-7c75e5ded824",
+          "timezone": "Europe/London",
+          "date_from": "2026-12-18",
+          "days": 3,
+          "daily_window": {
+            "start": "09:00:00",
+            "end": "19:00:00",
+            "last_entry": null
+          },
+          "start": null,
+          "end": null,
+          "mode": "walk",
+          "allow_estimated_walking": true,
+          "require_checked_hours": false,
+          "require_verified_budget": false,
+          "accessibility_required": false,
+          "max_walk_m_day": 8000,
+          "max_walk_m_leg": 2000,
+          "pace": "normal",
+          "currency": "GBP",
+          "adults": 1,
+          "budget_pence": null,
+          "day_budget_pence": null,
+          "meal_window": {
+            "start": "12:30:00",
+            "end": "14:00:00",
+            "last_entry": null
+          },
+          "dinner_window": {
+            "start": "18:30:00",
+            "end": "20:30:00",
+            "last_entry": null
+          },
+          "meal_minutes": 45,
+          "meal_allowance_pence": null,
+          "excluded_place_ids": [],
+          "excluded_categories": [],
+          "must_see_ids": [],
+          "appointments": [],
+          "first_day_start": null,
+          "last_day_end": null,
+          "first_day_end": null,
+          "indoor_until": "17:00:00",
+          "indoor_from": "10:00:00",
+          "closed_dates": []
+        },
+        "days": [
+          {
+            "date": "2026-12-18",
+            "items": [
+              [
+                "visit",
+                "London Bridge",
+                "09:00",
+                "09:35"
+              ],
+              [
+                "visit",
+                "London Stone",
+                "10:00",
+                "10:30"
+              ],
+              [
+                "visit",
+                "Roman amphitheatre, Guildhall Yard",
+                "10:44",
+                "11:54"
+              ],
+              [
+                "visit",
+                "London Wall",
+                "12:07",
+                "13:02"
+              ],
+              [
+                "break",
+                "Unbooked meal break",
+                "13:02",
+                "13:47"
+              ],
+              [
+                "visit",
+                "Monument to the Great Fire of London",
+                "14:10",
+                "14:45"
+              ],
+              [
+                "visit",
+                "Billingsgate Roman House and Baths",
+                "14:53",
+                "16:33"
+              ],
+              [
+                "visit",
+                "Millennium Bridge",
+                "16:56",
+                "17:26"
+              ]
+            ],
+            "legs": [
+              [
+                "walk",
+                12,
+                "provider_reported"
+              ],
+              [
+                "walk",
+                14,
+                "provider_reported"
+              ],
+              [
+                "walk",
+                12,
+                "provider_reported"
+              ],
+              [
+                "walk",
+                23,
+                "provider_reported"
+              ],
+              [
+                "walk",
+                8,
+                "provider_reported"
+              ],
+              [
+                "walk",
+                22,
+                "provider_reported"
+              ]
+            ]
+          },
+          {
+            "date": "2026-12-19",
+            "items": [
+              [
+                "visit",
+                "Charing Cross",
+                "09:00",
+                "09:30"
+              ],
+              [
+                "visit",
+                "Roman Baths, Strand Lane",
+                "10:00",
+                "10:40"
+              ],
+              [
+                "visit",
+                "Secretum",
+                "11:03",
+                "12:43"
+              ],
+              [
+                "break",
+                "Unbooked meal break",
+                "12:43",
+                "13:28"
+              ],
+              [
+                "visit",
+                "Piccadilly Circus",
+                "13:52",
+                "14:27"
+              ],
+              [
+                "visit",
+                "Downing Street",
+                "14:48",
+                "15:28"
+              ],
+              [
+                "visit",
+                "Buckingham Palace",
+                "15:51",
+                "17:01"
+              ]
+            ],
+            "legs": [
+              [
+                "walk",
+                19,
+                "provider_reported"
+              ],
+              [
+                "walk",
+                23,
+                "provider_reported"
+              ],
+              [
+                "walk",
+                24,
+                "provider_reported"
+              ],
+              [
+                "walk",
+                20,
+                "provider_reported"
+              ],
+              [
+                "walk",
+                22,
+                "provider_reported"
+              ]
+            ]
+          },
+          {
+            "date": "2026-12-20",
+            "items": [
+              [
+                "visit",
+                "Albert Memorial",
+                "09:00",
+                "09:35"
+              ],
+              [
+                "visit",
+                "Natural History Museum",
+                "10:00",
+                "12:10"
+              ],
+              [
+                "break",
+                "Unbooked meal break",
+                "12:30",
+                "13:15"
+              ],
+              [
+                "visit",
+                "Victoria and Albert Museum",
+                "13:24",
+                "15:34"
+              ],
+              [
+                "visit",
+                "Royal Albert Hall",
+                "15:52",
+                "16:47"
+              ]
+            ],
+            "legs": [
+              [
+                "walk",
+                19,
+                "provider_reported"
+              ],
+              [
+                "walk",
+                9,
+                "provider_reported"
+              ],
+              [
+                "walk",
+                18,
+                "provider_reported"
+              ]
+            ]
+          }
+        ],
+        "ideas": [
+          [
+            "2026-12-18",
+            "Sadler's Wells Theatre",
+            "London Wall",
+            1468
+          ],
+          [
+            "2026-12-18",
+            "Shakespeare's Globe",
+            "Millennium Bridge",
+            261
+          ],
+          [
+            "2026-12-19",
+            "The Criterion Theatre",
+            "Piccadilly Circus",
+            34
+          ],
+          [
+            "2026-12-19",
+            "London School of Economics",
+            "Roman Baths, Strand Lane",
+            245
+          ],
+          [
+            "2026-12-20",
+            "Boating on the Serpentine",
+            "Albert Memorial",
+            1084
+          ],
+          [
+            "2026-12-20",
+            "Royal Court Theatre",
+            "Victoria and Albert Museum",
+            1140
+          ]
+        ],
+        "hours": {
+          "London Bridge": "unknown",
+          "London Stone": "unknown",
+          "Roman amphitheatre, Guildhall Yard": "unknown",
+          "London Wall": "unknown",
+          "Monument to the Great Fire of London": "unknown",
+          "Billingsgate Roman House and Baths": "unknown",
+          "Millennium Bridge": "unknown",
+          "Charing Cross": "unknown",
+          "Roman Baths, Strand Lane": "unknown",
+          "Secretum": "unknown",
+          "Piccadilly Circus": "unknown",
+          "Downing Street": "unknown",
+          "Buckingham Palace": "provider_reported",
+          "Albert Memorial": "unknown",
+          "Natural History Museum": "provider_reported",
+          "Victoria and Albert Museum": "provider_reported",
+          "Royal Albert Hall": "unknown"
+        },
+        "story": {
+          "overview": "This plan focuses on London's rich Roman and medieval history, with several key sites from both periods. You'll explore ancient defensive structures, bathhouses, and significant historical markers, alongside some modern landmarks.",
+          "stops": [
+            [
+              "London Bridge",
+              "London Bridge has a history stretching back to Roman times and was a crucial crossing in the medieval period, aligning with both your interests.",
+              null
+            ],
+            [
+              "London Stone",
+              "The London Stone has a long and mysterious history, with speculation about its significance since the medieval period, fitting your interest.",
+              null
+            ],
+            [
+              "Roman amphitheatre, Guildhall Yard",
+              "The Roman amphitheatre at Guildhall Yard provides insight into Roman entertainment and urban life, directly matching your interest in Roman history.",
+              null
+            ],
+            [
+              "London Wall",
+              "The London Wall is a significant remnant of the Roman city of Londinium, built around AD 200, and was later adapted in medieval times, aligning with your interests.",
+              null
+            ],
+            [
+              "Monument to the Great Fire of London",
+              "This stop is included as it is close to your other planned activities for the day.",
+              "A fluted Doric column."
+            ],
+            [
+              "Billingsgate Roman House and Baths",
+              "To delve deeper into Roman history, the Billingsgate Roman House and Baths offer a well-preserved archaeological site with hypocausts from the 2nd and 3rd centuries.",
+              null
+            ],
+            [
+              "Millennium Bridge",
+              "This stop is included as it is close to your other planned activities for the day.",
+              null
+            ],
+            [
+              "Charing Cross",
+              "Charing Cross is named for an Eleanor cross that marked the site in the Middle Ages, directly matching your interest in medieval history.",
+              null
+            ],
+            [
+              "Roman Baths, Strand Lane",
+              "The Roman Baths on Strand Lane are a fascinating, albeit debated, site for a unique glimpse into Roman history.",
+              null
+            ],
+            [
+              "Secretum",
+              "Secretum, a former part of the British Museum, held artifacts from both Roman and pre-Christian traditions, including those related to Greco-Roman fertility gods, aligning with your interests.",
+              null
+            ],
+            [
+              "Piccadilly Circus",
+              "This stop is included as it is close to your other planned activities for the day.",
+              null
+            ],
+            [
+              "Downing Street",
+              "This stop is included as it is close to your other planned activities for the day.",
+              null
+            ],
+            [
+              "Buckingham Palace",
+              "Buckingham Palace is a famous landmark and a good general highlight to include.",
+              "A Neoclassical and Georgian architectural facade."
+            ],
+            [
+              "Albert Memorial",
+              "This stop is included as it is close to your other planned activities for the day.",
+              "A Gothic Revival ciborium."
+            ],
+            [
+              "Natural History Museum",
+              "The Natural History Museum's architecture has Romanesque Revival elements, and its collections can touch upon the natural world during the Roman period.",
+              "A Romanesque Revival architectural facade."
+            ],
+            [
+              "Victoria and Albert Museum",
+              "This stop is included as it is close to your other planned activities for the day.",
+              null
+            ],
+            [
+              "Royal Albert Hall",
+              "This stop is included as it is close to your other planned activities for the day.",
+              "An Italianate architectural facade."
+            ]
+          ],
+          "needs": []
+        }
       }
     },
     {
@@ -411,7 +814,7 @@
           "llm_calls": 3,
           "tools": 8,
           "external_attempts": 8,
-          "input_token_upper_bound": 27794,
+          "input_token_upper_bound": 27722,
           "output_token_upper_bound": 3680
         },
         "constraints": {
@@ -565,9 +968,9 @@
           ],
           [
             "2026-12-20",
-            "The Ronson Theatre",
-            "Natural History Museum",
-            166
+            "Boating on the Serpentine",
+            "Hyde Park",
+            318
           ]
         ],
         "hours": {
@@ -580,41 +983,41 @@
           "Sydenham Hill Wood": "unknown"
         },
         "story": {
-          "overview": "This plan focuses on your interest in dinosaurs, featuring the Natural History Museum and the unique Crystal Palace Dinosaurs. You'll also explore historic London landmarks and enjoy some of its beautiful green spaces.",
+          "overview": "This London plan focuses on your interest in dinosaurs and castles, with a special emphasis on dinosaur-related attractions. You'll explore historical sites and parks, including the Natural History Museum and Crystal Palace Park, which features unique dinosaur sculptures.",
           "stops": [
             [
               "Albert Memorial",
-              "This stop is included as it's close to your other planned activities for the day, offering a chance to see the Gothic Revival architecture of the memorial to Prince Albert.",
-              "Consider a photo of the Gothic Revival ciborium."
+              "This stop is included as it is close to your other planned activities for the day, allowing for a visit if time permits.",
+              null
             ],
             [
               "Natural History Museum",
-              "You're interested in dinosaurs, and this museum is renowned for its dinosaur exhibits, including a significant collection of fossils and a large Diplodocus cast.",
-              "Capture the ornate architecture, sometimes called a 'cathedral of nature,' and the large Diplodocus cast in the central hall."
+              "This is a must-see for your interest in dinosaurs, featuring famous collections including those gathered by Charles Darwin and impressive dinosaur skeletons.",
+              "Capture the ornate architecture and the large Diplodocus cast in the vaulted central hall."
             ],
             [
               "Wellington Arch",
-              "This triumphal arch is included as it's near your other stops, allowing you to see a piece of Georgian architecture.",
+              "This stop is included as it is close to your other planned activities for the day, allowing for a visit if time permits.",
               null
             ],
             [
               "Hyde Park",
-              "This large Royal Park is included as it's close to your other stops, offering a chance to experience one of London's significant green spaces.",
+              "This stop is included as it is close to your other planned activities for the day, allowing for a visit if time permits.",
               null
             ],
             [
               "Crystal Palace Dinosaurs",
-              "These historic sculptures of dinosaurs and other extinct animals directly match your interest in dinosaurs.",
+              "This stop specifically highlights the 1854 sculpture series of dinosaurs and other extinct animals, offering a unique experience for dinosaur enthusiasts.",
               null
             ],
             [
               "Crystal Palace Park",
-              "This park features full-scale models of dinosaurs in a landscape, aligning with your interest in dinosaurs.",
+              "This park features full-scale models of dinosaurs in a landscape, perfect for those interested in dinosaurs.",
               null
             ],
             [
               "Sydenham Hill Wood",
-              "This stop is included as it's close to your other planned activities for the day, if time allows.",
+              "This stop is included as it is close to your other planned activities for the day, allowing for a visit if time permits.",
               null
             ]
           ],
@@ -622,7 +1025,7 @@
             [
               "halal food",
               "partly",
-              "Each meal break in your plan includes a map search for halal restaurants near that stop. Please confirm directly with the restaurant regarding their halal certification or offerings, as the app does not verify this information."
+              "Each meal break links to a map search for halal restaurants near that stop. Please confirm with the restaurant directly regarding their halal certification."
             ]
           ]
         }
@@ -668,7 +1071,7 @@
           "llm_calls": 3,
           "tools": 7,
           "external_attempts": 6,
-          "input_token_upper_bound": 26021,
+          "input_token_upper_bound": 26027,
           "output_token_upper_bound": 3200
         },
         "constraints": {
@@ -793,34 +1196,34 @@
           "Hyde Park": "unknown"
         },
         "story": {
-          "overview": "This plan focuses on Kensington Palace, a royal residence with state rooms and royal artifacts, aligning with your interest in royal palaces. You'll also explore Hyde Park, a large Royal Park offering extensive green spaces, catering to your interest in gardens.",
+          "overview": "This plan focuses on royal heritage and expansive green spaces in London, featuring Kensington Palace, the Albert Memorial, the Diana, Princess of Wales Memorial Fountain, and Hyde Park. You'll explore royal history and enjoy beautiful gardens and parkland.",
           "stops": [
             [
               "Kensington Palace",
-              "Kensington Palace is a royal palace with state rooms open to the public, showcasing paintings and artifacts from the Royal Collection, aligning with your interest in royal palaces.",
-              null
+              "Kensington Palace is a royal palace with state rooms and gardens, aligning with your interest in royal palaces and gardens.",
+              "Consider capturing the palace's facade or the Royal Collection artifacts inside."
             ],
             [
               "Albert Memorial",
-              "The Albert Memorial is a Gothic Revival ciborium dedicated to Prince Albert, located in Kensington Gardens.",
-              "A photo of the Gothic Revival architecture of the Albert Memorial."
+              "The Albert Memorial is a significant Gothic Revival memorial to Prince Albert, located conveniently near your other stops.",
+              "Focus on the Gothic Revival architecture of the ciborium."
             ],
             [
               "Diana, Princess of Wales Memorial Fountain",
-              "The Diana, Princess of Wales Memorial Fountain is a memorial designed to express Diana's spirit and love of children, located in Hyde Park.",
+              "The Diana, Princess of Wales Memorial Fountain is a unique memorial designed to reflect Diana's spirit, situated close to your other planned visits.",
               null
             ],
             [
               "Hyde Park",
-              "Hyde Park is a large Royal Park with 350 acres of green space, connecting to Kensington Gardens, which aligns with your interest in gardens.",
-              null
+              "Hyde Park is a large Royal Park offering extensive green spaces and gardens, perfect for your interest in gardens and a relaxing visit.",
+              "Capture the vastness of the park or the Serpentine lake."
             ]
           ],
           "needs": [
             [
               "Accessibility",
               "partly",
-              "While public transport between stops will prioritize step-free options, please be aware that step-free access at each specific venue, station, and restaurant is not guaranteed and should be verified independently."
+              "While public transport between stops will prioritize step-free options, please be aware that step-free access within each venue, station, and restaurant has not been verified."
             ]
           ]
         }
@@ -839,14 +1242,14 @@
         "days_match": true,
         "date_match": true,
         "not_in_past": true,
-        "visits_per_day": 3.67,
-        "max_day_spread_km": 3.1,
+        "visits_per_day": 4.0,
+        "max_day_spread_km": 4.0,
         "meal_breaks_per_day": 1.0,
-        "max_end_gap_h": 2.9,
+        "max_end_gap_h": 2.5,
         "idle_between_h": 0.5,
-        "reported_hours_share": 0.27,
+        "reported_hours_share": 0.17,
         "hard_violations": 0,
-        "real_leg_share": 1.0,
+        "real_leg_share": 0.89,
         "diet_applied": null,
         "accessibility_applied": null,
         "low_walking_applied": null,
@@ -865,8 +1268,8 @@
           "llm_calls": 3,
           "tools": 9,
           "external_attempts": 11,
-          "input_token_upper_bound": 30383,
-          "output_token_upper_bound": 4320
+          "input_token_upper_bound": 31058,
+          "output_token_upper_bound": 4480
         },
         "constraints": {
           "destination_id": "1dcd292c-3225-42eb-a1fe-7c75e5ded824",
@@ -951,45 +1354,51 @@
             "items": [
               [
                 "visit",
-                "St James's Park",
+                "Charing Cross",
                 "09:00",
-                "09:55"
+                "09:25"
               ],
               [
                 "visit",
                 "Palace of Westminster",
-                "10:20",
-                "10:55"
+                "10:00",
+                "10:35"
               ],
               [
                 "visit",
                 "London Eye",
-                "11:13",
-                "12:08"
-              ],
-              [
-                "break",
-                "Unbooked meal break",
-                "12:30",
-                "13:15"
+                "11:00",
+                "11:55"
               ],
               [
                 "visit",
                 "Buckingham Palace",
-                "13:48",
-                "14:23"
+                "12:27",
+                "13:02"
+              ],
+              [
+                "break",
+                "Unbooked meal break",
+                "13:02",
+                "13:47"
               ],
               [
                 "visit",
                 "Hyde Park",
-                "14:59",
-                "16:09"
+                "14:23",
+                "15:33"
+              ],
+              [
+                "visit",
+                "Royal Albert Hall",
+                "15:57",
+                "16:32"
               ]
             ],
             "legs": [
               [
                 "transit",
-                25,
+                18,
                 "provider_reported"
               ],
               [
@@ -999,13 +1408,18 @@
               ],
               [
                 "transit",
-                33,
+                32,
                 "provider_reported"
               ],
               [
                 "transit",
                 36,
                 "provider_reported"
+              ],
+              [
+                "transit",
+                24,
+                "estimated"
               ]
             ]
           },
@@ -1077,15 +1491,15 @@
           ],
           [
             "2026-12-19",
-            "Royal Albert Hall",
-            "Hyde Park",
-            1277
-          ],
-          [
-            "2026-12-19",
             "Wigmore Hall",
             "Hyde Park",
             1389
+          ],
+          [
+            "2026-12-19",
+            "Playhouse Theatre",
+            "Charing Cross",
+            276
           ],
           [
             "2026-12-20",
@@ -1103,7 +1517,7 @@
         "hours": {
           "Downing Street": "unknown",
           "Trafalgar Square": "unknown",
-          "St James's Park": "provider_reported",
+          "Charing Cross": "unknown",
           "Palace of Westminster": "unknown",
           "London Eye": "provider_reported",
           "Buckingham Palace": "provider_reported",
@@ -1115,69 +1529,74 @@
           "Tower Bridge": "unknown"
         },
         "story": {
-          "overview": "This London plan focuses on classic sights, offering a mix of historical landmarks, royal parks, and iconic city views. You'll explore significant locations like the Palace of Westminster and Buckingham Palace, enjoy green spaces such as St James's Park and Hyde Park, and experience panoramic cityscapes from the London Eye.",
+          "overview": "This London plan focuses on classic sights, offering a mix of historical landmarks, iconic architecture, and green spaces. You'll explore the heart of Westminster, enjoy panoramic city views, and discover significant cultural venues.",
           "stops": [
             [
               "Downing Street",
-              "This stop is included because it's a classic sight, housing the official residences of the Prime Minister and Chancellor of the Exchequer.",
+              "This stop is included because it's close to your other planned activities for the day, allowing you to see the famous street that houses the Prime Minister's residence.",
               null
             ],
             [
               "Trafalgar Square",
-              "Trafalgar Square is a classic public space in Central London, commemorating a significant British naval victory.",
+              "As a classic public space and tourist attraction, Trafalgar Square is conveniently located near your other stops, making it a good addition if time permits.",
               null
             ],
             [
-              "St James's Park",
-              "St James's Park is a classic Royal Park, offering beautiful views and a peaceful escape in central London.",
+              "Charing Cross",
+              "Charing Cross is a historic junction and a classic central London landmark, known as the notional 'centre of London' from which distances are measured.",
               null
             ],
             [
               "Palace of Westminster",
-              "The Palace of Westminster is a classic sight and a UNESCO World Heritage Site, known for its impressive architecture and historical significance as a former royal palace.",
+              "The Palace of Westminster is a classic sight and a UNESCO World Heritage Site, offering impressive architecture and historical significance as a former royal palace.",
               null
             ],
             [
               "London Eye",
-              "The London Eye is a classic sight offering panoramic views of the city's landmarks from its observation wheel.",
+              "The London Eye offers panoramic views of the city, a classic experience for visitors as the most popular paid tourist attraction in the UK.",
               null
             ],
             [
               "Buckingham Palace",
-              "Buckingham Palace is a classic sight and a must-see as the official residence and administrative headquarters of the British monarch.",
+              "As a classic sight, Buckingham Palace is a must-see for its iconic status as the official residence and administrative headquarters of the British monarch.",
               null
             ],
             [
               "Hyde Park",
-              "Hyde Park is a classic London Royal Park, perfect for a leisurely stroll and enjoying green spaces.",
+              "Hyde Park is a classic London green space, perfect for a relaxing stroll through its 350 acres, forming part of a chain of Royal Parks.",
+              null
+            ],
+            [
+              "Royal Albert Hall",
+              "The Royal Albert Hall is a classic sight, known for its stunning Italianate architecture and as a premier concert venue since 1871.",
               null
             ],
             [
               "Millennium Bridge",
-              "The Millennium Bridge is a classic steel suspension bridge for pedestrians, linking Bankside with the City of London.",
-              "Consider a photo of the steel suspension bridge crossing the River Thames."
+              "This stop is included because it's close to your other planned activities for the day, offering a pedestrian crossing over the River Thames.",
+              "A photo of the steel suspension bridge linking Bankside with the City of London."
             ],
             [
               "Barbican Centre",
-              "The Barbican Centre is a classic sight for those interested in brutalist architecture and performing arts.",
+              "The Barbican Centre is a classic sight for those interested in brutalist architecture and performing arts, hosting concerts, theatre, film, and art exhibitions.",
               null
             ],
             [
               "Monument to the Great Fire of London",
-              "The Monument to the Great Fire of London is a classic fluted Doric column commemorating a significant historical event.",
+              "This stop is included because it's close to your other planned activities for the day, allowing you to see the fluted Doric column commemorating the Great Fire of London.",
               null
             ],
             [
               "Tower Bridge",
-              "Tower Bridge is a classic London landmark and a great photo opportunity, known for its distinctive Gothic Revival architecture.",
-              "Capture the combined bascule and suspension bridge crossing the River Thames."
+              "Tower Bridge is a classic London landmark and a great photo opportunity, known for its Gothic Revival architecture and its function as a bascule and suspension bridge.",
+              "A photo of the combined bascule and suspension bridge crossing the River Thames."
             ]
           ],
           "needs": [
             [
               "Arrival and departure times",
               "applied",
-              "Your first day includes evening stops from 18:00 to 21:00, focusing on exterior views or places known to be accessible during those hours. Your last day concludes by 14:45."
+              "Your plan includes an evening of sights seen from outside or places reported open on your first day, starting at 18:00, and concludes by 14:45 on your last day."
             ]
           ]
         }
@@ -1196,14 +1615,14 @@
         "days_match": true,
         "date_match": true,
         "not_in_past": true,
-        "visits_per_day": 5.33,
+        "visits_per_day": 5.67,
         "max_day_spread_km": 2.8,
         "meal_breaks_per_day": 2.0,
-        "max_end_gap_h": 2.5,
+        "max_end_gap_h": 2.4,
         "idle_between_h": 0.3,
-        "reported_hours_share": 0.25,
+        "reported_hours_share": 0.24,
         "hard_violations": 0,
-        "real_leg_share": 0.62,
+        "real_leg_share": 0.71,
         "diet_applied": null,
         "accessibility_applied": null,
         "low_walking_applied": null,
@@ -1222,7 +1641,7 @@
           "llm_calls": 3,
           "tools": 9,
           "external_attempts": 15,
-          "input_token_upper_bound": 33926,
+          "input_token_upper_bound": 34568,
           "output_token_upper_bound": 4600
         },
         "constraints": {
@@ -1286,37 +1705,43 @@
                 "visit",
                 "London Eye",
                 "11:56",
-                "13:06"
+                "12:51"
               ],
               [
                 "break",
                 "Unbooked meal break",
-                "13:06",
-                "13:51"
+                "12:51",
+                "13:36"
               ],
               [
                 "visit",
                 "National Gallery",
-                "14:13",
-                "17:23"
+                "14:10",
+                "17:20"
               ],
               [
                 "visit",
                 "Charing Cross",
-                "17:40",
-                "18:15"
+                "17:37",
+                "18:12"
               ],
               [
                 "visit",
                 "Downing Street",
-                "18:29",
-                "19:09"
+                "18:27",
+                "19:07"
               ],
               [
                 "break",
                 "Unbooked dinner break",
-                "19:09",
-                "19:54"
+                "19:07",
+                "19:52"
+              ],
+              [
+                "visit",
+                "Soho",
+                "20:15",
+                "21:55"
               ]
             ],
             "legs": [
@@ -1327,8 +1752,8 @@
               ],
               [
                 "transit",
-                21,
-                "estimated"
+                33,
+                "provider_reported"
               ],
               [
                 "transit",
@@ -1339,6 +1764,11 @@
                 "transit",
                 14,
                 "provider_reported"
+              ],
+              [
+                "transit",
+                23,
+                "estimated"
               ]
             ]
           },
@@ -1458,14 +1888,14 @@
               [
                 "visit",
                 "East End of London",
-                "17:38",
-                "18:48"
+                "17:40",
+                "18:50"
               ],
               [
                 "break",
                 "Unbooked dinner break",
-                "18:48",
-                "19:33"
+                "18:50",
+                "19:35"
               ]
             ],
             "legs": [
@@ -1486,8 +1916,8 @@
               ],
               [
                 "transit",
-                29,
-                "estimated"
+                31,
+                "provider_reported"
               ]
             ]
           }
@@ -1495,15 +1925,15 @@
         "ideas": [
           [
             "2027-01-14",
-            "Prince Charles Cinema",
-            "National Gallery",
-            309
-          ],
-          [
-            "2027-01-14",
             "Florence Nightingale Museum",
             "London Eye",
             386
+          ],
+          [
+            "2027-01-14",
+            "Changing of the Guard",
+            "Westminster",
+            592
           ],
           [
             "2027-01-15",
@@ -1513,21 +1943,21 @@
           ],
           [
             "2027-01-15",
-            "Changing of the Guard",
-            "Trafalgar Square",
-            1158
-          ],
-          [
-            "2027-01-16",
             "Shakespeare's Globe",
-            "Monument to the Great Fire of London",
-            802
+            "Tate Modern",
+            171
           ],
           [
             "2027-01-16",
             "Young Vic Theatre",
             "The Shard",
             1442
+          ],
+          [
+            "2027-01-16",
+            "Shoreditch Street Art Tour",
+            "Monument to the Great Fire of London",
+            1151
           ]
         ],
         "hours": {
@@ -1536,6 +1966,7 @@
           "National Gallery": "provider_reported",
           "Charing Cross": "unknown",
           "Downing Street": "unknown",
+          "Soho": "unknown",
           "London Bridge": "unknown",
           "St Paul's Cathedral": "provider_reported",
           "London Stock Exchange": "unknown",
@@ -1549,46 +1980,51 @@
           "East End of London": "unknown"
         },
         "story": {
-          "overview": "This London plan focuses on art galleries, river views, and night views across three days. You'll explore iconic landmarks along the River Thames, visit major art museums, and experience the city's beauty after dark.",
+          "overview": "This London plan focuses on art, river views, and night experiences. You'll explore iconic landmarks along the Thames, visit major art galleries, and discover vibrant areas known for their evening atmosphere.",
           "stops": [
             [
               "Westminster",
-              "Westminster is an area along the River Thames, offering scenic views and historical context related to the river.",
+              "Westminster is a key area along the river, offering views of iconic landmarks like the Palace of Westminster and Westminster Abbey.",
               null
             ],
             [
               "London Eye",
-              "The London Eye provides fantastic night views of the city and overlooks the river, combining two of your interests.",
-              "The Eye is cantilevered and supported solely by an A-frame on one side."
+              "The London Eye provides fantastic panoramic views of the city, especially beautiful at night, and overlooks the River Thames.",
+              "Capture the cantilevered structure supported by its A-frame."
             ],
             [
               "National Gallery",
-              "The National Gallery is a major art museum in Trafalgar Square, perfect for your interest in art galleries.",
+              "The National Gallery is a must-see for anyone interested in art galleries, housing a vast collection of European paintings from the mid-13th century to 1900.",
               null
             ],
             [
               "Charing Cross",
-              "Charing Cross is a central London junction, close to your other stops.",
+              "Charing Cross is a historic junction in Westminster, considered the notional 'centre of London'.",
               null
             ],
             [
               "Downing Street",
-              "Downing Street is a historic street in Westminster, close to your other stops.",
+              "Downing Street is a gated street in Westminster, housing the official residences and offices of the Prime Minister and Chancellor of the Exchequer.",
+              null
+            ],
+            [
+              "Soho",
+              "Soho is a vibrant neighborhood known for its nightlife, perfect for experiencing London's night views.",
               null
             ],
             [
               "London Bridge",
-              "London Bridge is a significant crossing over the River Thames, relevant to your interest in the river.",
+              "London Bridge offers views of the Thames and is a historic crossing point, fitting your interest in the river.",
               null
             ],
             [
               "St Paul's Cathedral",
-              "St Paul's Cathedral is a famous landmark, part of a major rebuilding program after the Great Fire of London.",
+              "St Paul's Cathedral is one of London's most famous and recognisable sights, rebuilt after the Great Fire of London.",
               null
             ],
             [
               "London Stock Exchange",
-              "The London Stock Exchange is a global stock exchange in the City of London.",
+              "The London Stock Exchange is a global stock exchange based in the City of London, founded in 1801.",
               null
             ],
             [
@@ -1598,37 +2034,37 @@
             ],
             [
               "Tate Modern",
-              "Tate Modern is an art gallery housing the UK's national collection of international modern art, directly matching your interest in art galleries.",
+              "Tate Modern is a leading art gallery for modern and contemporary art, perfect for those interested in art galleries.",
               null
             ],
             [
               "Trafalgar Square",
-              "Trafalgar Square is a public square in Central London, established in the early 19th century.",
+              "Trafalgar Square is a public square in Central London, established in the early 19th century and commemorating the Battle of Trafalgar.",
               null
             ],
             [
               "The Shard",
-              "The Shard offers excellent night views of London and also has art installations, catering to both your interests.",
+              "The Shard offers incredible night views of London from its observation deck and features art installations.",
               null
             ],
             [
               "Tower Bridge",
-              "Tower Bridge is an iconic bridge offering great views of the river, and is especially striking at night.",
-              "Tower Bridge is a combined bascule and suspension bridge."
+              "Tower Bridge is an iconic landmark offering great photo opportunities, especially with the river, and is impressive at night.",
+              "Capture the combined bascule and suspension bridge structure."
             ],
             [
               "Tower of London",
-              "The Tower of London is a historic castle located by the River Thames, offering a glimpse into London's past along the river.",
+              "The Tower of London is a historic citadel and castle on the north bank of the River Thames, offering a glimpse into London's past.",
               null
             ],
             [
               "Monument to the Great Fire of London",
-              "The Monument to the Great Fire of London commemorates the Great Fire, situated near London Bridge.",
+              "The Monument to the Great Fire of London is a fluted Doric column commemorating the Great Fire of London.",
               null
             ],
             [
               "East End of London",
-              "The East End of London is a historic area along the river, providing a different perspective of the Thames.",
+              "The East End of London has a rich history and is situated along the river, offering a different perspective of the city.",
               null
             ]
           ],
@@ -1636,7 +2072,7 @@
             [
               "Daily hours",
               "applied",
-              "Each day runs 10:30–22:00. After 17:00 stops are sights seen from outside or places whose OpenStreetMap hours show them open, as most venues close by then."
+              "Each day's plan runs from 10:30 to 22:00. After 17:00, stops are primarily sights seen from outside or venues confirmed to be open based on OpenStreetMap data, as most places close by then."
             ]
           ]
         }
@@ -1658,11 +2094,11 @@
         "visits_per_day": 8.0,
         "max_day_spread_km": 3.3,
         "meal_breaks_per_day": 1.0,
-        "max_end_gap_h": 1.1,
+        "max_end_gap_h": 1.0,
         "idle_between_h": 0.0,
         "reported_hours_share": 0.12,
         "hard_violations": 0,
-        "real_leg_share": 0.0,
+        "real_leg_share": 0.29,
         "diet_applied": null,
         "accessibility_applied": null,
         "low_walking_applied": null,
@@ -1744,62 +2180,62 @@
               [
                 "visit",
                 "Millennium Bridge",
-                "07:53",
-                "08:23"
+                "07:57",
+                "08:27"
               ],
               [
                 "visit",
                 "Monument to the Great Fire of London",
-                "08:44",
-                "09:19"
+                "08:47",
+                "09:22"
               ],
               [
                 "visit",
                 "London Bridge",
-                "09:37",
-                "10:02"
+                "09:40",
+                "10:05"
               ],
               [
                 "visit",
                 "The Shard",
-                "10:21",
-                "12:01"
+                "10:24",
+                "12:04"
               ],
               [
                 "visit",
                 "Tower Bridge",
-                "12:23",
-                "12:58"
+                "12:25",
+                "13:00"
               ],
               [
                 "break",
                 "Unbooked meal break",
-                "12:58",
-                "13:43"
+                "13:00",
+                "13:45"
               ],
               [
                 "visit",
                 "Tower of London",
-                "14:01",
-                "16:11"
+                "14:04",
+                "16:14"
               ],
               [
                 "visit",
                 "London Eye",
-                "16:46",
-                "17:56"
+                "16:49",
+                "17:59"
               ]
             ],
             "legs": [
               [
                 "transit",
-                28,
-                "estimated"
+                32,
+                "provider_reported"
               ],
               [
                 "transit",
-                21,
-                "estimated"
+                19,
+                "provider_reported"
               ],
               [
                 "transit",
@@ -1854,12 +2290,12 @@
           "London Eye": "provider_reported"
         },
         "story": {
-          "overview": "This London plan focuses on iconic bridges, impressive architecture, and panoramic viewpoints, perfect for photography enthusiasts. You'll explore several famous bridges, a striking skyscraper, and an observation wheel, all offering unique perspectives of the city.",
+          "overview": "This London plan focuses on iconic bridges, impressive architecture, and fantastic viewpoints, perfect for photography enthusiasts. You'll explore historic and modern structures, offering diverse perspectives of the city and the River Thames.",
           "stops": [
             [
               "Westminster Bridge",
               "Westminster Bridge offers excellent views of the Palace of Westminster and the London Eye, making it ideal for bridge photography.",
-              "Capture the Palace of Westminster and the London Eye from the bridge."
+              "Capture the bridge with the Palace of Westminster or the London Eye in the background."
             ],
             [
               "Millennium Bridge",
@@ -1868,7 +2304,7 @@
             ],
             [
               "Monument to the Great Fire of London",
-              "The Monument to the Great Fire of London is a fluted Doric column commemorating a significant historical event, close to your other stops.",
+              "The Monument to the Great Fire of London is a fluted Doric column, close to other stops, if time allows.",
               null
             ],
             [
@@ -1878,8 +2314,8 @@
             ],
             [
               "The Shard",
-              "The Shard, a neo-futurism skyscraper, offers excellent viewpoints and striking architecture for great photo opportunities.",
-              "Photograph the pyramid-shaped skyscraper."
+              "The Shard offers excellent viewpoints and is a striking example of neo-futurism architecture, providing great photo opportunities.",
+              null
             ],
             [
               "Tower Bridge",
@@ -1888,12 +2324,12 @@
             ],
             [
               "Tower of London",
-              "The Tower of London is a historic citadel and castle on the north bank of the River Thames, close to your other stops.",
+              "The Tower of London is a historic castle, close to your other stops, if time allows.",
               null
             ],
             [
               "London Eye",
-              "The London Eye is a popular observation wheel providing fantastic viewpoints over the city and the River Thames, perfect for photos.",
+              "The London Eye is a popular observation wheel that provides fantastic viewpoints over the city and the River Thames, perfect for photos.",
               null
             ]
           ],
@@ -1901,7 +2337,7 @@
             [
               "Daily hours",
               "applied",
-              "This plan is designed for a full day of exploration, with stops after 17:00 being external sights or places known to be open later."
+              "This plan is designed for daily hours between 07:00 and 19:00. After 17:00, stops are either external sights or places confirmed to be open based on available information."
             ]
           ]
         }
@@ -2135,9 +2571,9 @@
           ],
           [
             "2027-02-04",
-            "Dominion Theatre",
-            "British Museum",
-            386
+            "Menier Chocolate Factory",
+            "London Bridge",
+            594
           ]
         ],
         "hours": {
@@ -2227,11 +2663,11 @@
         "visits_per_day": 4.5,
         "max_day_spread_km": 2.0,
         "meal_breaks_per_day": 1.0,
-        "max_end_gap_h": 2.7,
-        "idle_between_h": 0.4,
+        "max_end_gap_h": 2.8,
+        "idle_between_h": 0.2,
         "reported_hours_share": 0.44,
         "hard_violations": 0,
-        "real_leg_share": 0.0,
+        "real_leg_share": 1.0,
         "diet_applied": null,
         "accessibility_applied": null,
         "low_walking_applied": null,
@@ -2325,42 +2761,42 @@
               [
                 "visit",
                 "National Gallery",
-                "14:18",
-                "16:28"
+                "14:20",
+                "16:30"
               ],
               [
                 "visit",
                 "Piccadilly Circus",
-                "16:47",
-                "17:22"
+                "16:49",
+                "17:24"
               ],
               [
                 "visit",
                 "St James's Park",
-                "17:44",
-                "18:39"
+                "17:49",
+                "18:44"
               ]
             ],
             "legs": [
               [
                 "transit",
-                24,
-                "estimated"
-              ],
-              [
-                "transit",
                 23,
-                "estimated"
+                "provider_reported"
               ],
               [
                 "transit",
-                19,
-                "estimated"
+                25,
+                "provider_reported"
               ],
               [
                 "transit",
-                21,
-                "estimated"
+                18,
+                "provider_reported"
+              ],
+              [
+                "transit",
+                24,
+                "provider_reported"
               ]
             ]
           },
@@ -2382,8 +2818,8 @@
               [
                 "visit",
                 "Albert Memorial",
-                "11:33",
-                "12:08"
+                "11:48",
+                "12:23"
               ],
               [
                 "break",
@@ -2394,25 +2830,25 @@
               [
                 "visit",
                 "Victoria and Albert Museum",
-                "13:36",
-                "16:16"
+                "13:33",
+                "16:13"
               ]
             ],
             "legs": [
               [
                 "transit",
-                20,
-                "estimated"
+                22,
+                "provider_reported"
               ],
               [
                 "transit",
-                23,
-                "estimated"
+                38,
+                "provider_reported"
               ],
               [
                 "transit",
-                21,
-                "estimated"
+                18,
+                "provider_reported"
               ]
             ]
           }
@@ -2432,15 +2868,15 @@
           ],
           [
             "2027-01-23",
-            "The Ronson Theatre",
-            "Victoria and Albert Museum",
-            422
-          ],
-          [
-            "2027-01-23",
             "Royal Albert Hall",
             "Albert Memorial",
             152
+          ],
+          [
+            "2027-01-23",
+            "Boating on the Serpentine",
+            "Hyde Park",
+            318
           ]
         ],
         "hours": {
@@ -2455,26 +2891,26 @@
           "Victoria and Albert Museum": "provider_reported"
         },
         "story": {
-          "overview": "This plan focuses on free museums and sights in London, perfect for those on a budget. You'll explore world-class collections and iconic public spaces over two days.",
+          "overview": "This plan focuses on free museums and sights in London, perfect for those on a budget. You'll explore world-class collections and iconic public spaces, experiencing the city's rich history and culture without spending on admission.",
           "stops": [
             [
               "Charing Cross",
-              "Charing Cross is a central London junction, historically considered the 'centre of London' and a convenient point for measuring distances.",
+              "Charing Cross is included as it's a central London junction, historically considered the 'centre of London', and is close to your other planned stops.",
               null
             ],
             [
               "British Museum",
-              "The British Museum is a must-see free museum, housing the world's largest collection of human history, art, and culture.",
+              "The British Museum is a must-see free museum, offering a vast collection of human history, art, and culture with eight million artifacts.",
               null
             ],
             [
               "National Gallery",
-              "The National Gallery is a free museum and sight, ideal for art lovers, featuring over 2,300 paintings from the mid-13th century to 1900.",
-              null
+              "The National Gallery is a free museum and sight, perfect for art lovers, housing over 2,300 paintings from the mid-13th century to 1900.",
+              "Consider capturing the Georgian architecture of the building."
             ],
             [
               "Piccadilly Circus",
-              "Piccadilly Circus is a famous road junction and public space in London's West End, connecting several major streets.",
+              "Piccadilly Circus is included as a significant road junction and public space in London's West End, close to your other stops.",
               null
             ],
             [
@@ -2484,22 +2920,22 @@
             ],
             [
               "Marble Arch",
-              "Marble Arch is a 19th-century white marble triumphal arch, originally designed as the state entrance to Buckingham Palace.",
-              "A photo of the triumphal arch."
+              "Marble Arch is a 19th-century white marble-faced triumphal arch, included for its proximity to other stops.",
+              null
             ],
             [
               "Hyde Park",
-              "Hyde Park is a large, free park offering a great opportunity for a leisurely stroll and enjoying a free sight, known for its Speakers' Corner.",
+              "Hyde Park is a large, free park offering a great opportunity for a leisurely stroll and enjoying a free sight, historically significant for events like the Great Exhibition and Speakers' Corner.",
               null
             ],
             [
               "Albert Memorial",
-              "The Albert Memorial is a Gothic Revival ciborium in Kensington Gardens, commissioned by Queen Victoria in memory of Prince Albert.",
+              "The Albert Memorial is a Gothic Revival ciborium in Kensington Gardens, dedicated to Prince Albert, and is close to your other stops.",
               null
             ],
             [
               "Victoria and Albert Museum",
-              "The Victoria and Albert Museum is an excellent free museum, the world's largest of applied arts, decorative arts, and design.",
+              "The Victoria and Albert Museum is an excellent free museum, the world's largest museum of applied arts, decorative arts, and design.",
               null
             ]
           ],
@@ -2507,7 +2943,7 @@
             [
               "Low budget",
               "partly",
-              "While many attractions are free, it's always a good idea to check official websites for any potential admission fees or special exhibitions that might have a cost."
+              "While many attractions are free, it's always a good idea to check official websites for any potential costs for special exhibitions or events."
             ]
           ]
         }
@@ -2526,14 +2962,14 @@
         "days_match": true,
         "date_match": true,
         "not_in_past": true,
-        "visits_per_day": 6.5,
+        "visits_per_day": 6.0,
         "max_day_spread_km": 2.2,
         "meal_breaks_per_day": 1.0,
         "max_end_gap_h": 1.9,
         "idle_between_h": 0.1,
-        "reported_hours_share": 0.23,
+        "reported_hours_share": 0.17,
         "hard_violations": 0,
-        "real_leg_share": 0.91,
+        "real_leg_share": 0.9,
         "diet_applied": null,
         "accessibility_applied": null,
         "low_walking_applied": null,
@@ -2551,9 +2987,9 @@
           "steps": 7,
           "llm_calls": 3,
           "tools": 8,
-          "external_attempts": 14,
-          "input_token_upper_bound": 31810,
-          "output_token_upper_bound": 4600
+          "external_attempts": 13,
+          "input_token_upper_bound": 31283,
+          "output_token_upper_bound": 4540
         },
         "constraints": {
           "destination_id": "1dcd292c-3225-42eb-a1fe-7c75e5ded824",
@@ -2608,62 +3044,61 @@
             "items": [
               [
                 "visit",
-                "Covent Garden",
+                "Piccadilly Circus",
                 "09:00",
-                "10:10"
+                "09:55"
               ],
               [
                 "visit",
                 "Trafalgar Square",
-                "10:29",
-                "11:04"
-              ],
-              [
-                "visit",
-                "Buckingham Palace",
-                "11:36",
-                "12:11"
+                "10:10",
+                "10:50"
               ],
               [
                 "visit",
                 "Palace of Westminster",
-                "12:35",
-                "13:10"
-              ],
-              [
-                "break",
-                "Unbooked meal break",
-                "13:10",
-                "13:55"
+                "11:12",
+                "11:47"
               ],
               [
                 "visit",
                 "London Eye",
-                "14:13",
-                "15:23"
+                "12:05",
+                "13:00"
+              ],
+              [
+                "break",
+                "Unbooked meal break",
+                "13:00",
+                "13:45"
               ],
               [
                 "visit",
-                "Piccadilly Circus",
-                "15:52",
-                "16:47"
+                "Covent Garden",
+                "14:09",
+                "15:49"
               ],
               [
                 "visit",
                 "Oxford Street",
-                "17:05",
-                "18:45"
+                "16:21",
+                "18:31"
               ]
             ],
             "legs": [
               [
                 "transit",
-                19,
+                15,
                 "provider_reported"
               ],
               [
                 "transit",
-                31,
+                22,
+                "provider_reported"
+              ],
+              [
+                "transit",
+                17,
                 "provider_reported"
               ],
               [
@@ -2673,17 +3108,7 @@
               ],
               [
                 "transit",
-                17,
-                "provider_reported"
-              ],
-              [
-                "transit",
-                29,
-                "provider_reported"
-              ],
-              [
-                "transit",
-                17,
+                31,
                 "provider_reported"
               ]
             ]
@@ -2772,9 +3197,9 @@
           ],
           [
             "2026-12-12",
-            "Royal Opera House",
-            "Covent Garden",
-            47
+            "London Palladium",
+            "Oxford Street",
+            89
           ],
           [
             "2026-12-13",
@@ -2790,12 +3215,11 @@
           ]
         ],
         "hours": {
-          "Covent Garden": "unknown",
+          "Piccadilly Circus": "unknown",
           "Trafalgar Square": "unknown",
-          "Buckingham Palace": "provider_reported",
           "Palace of Westminster": "unknown",
           "London Eye": "provider_reported",
-          "Piccadilly Circus": "unknown",
+          "Covent Garden": "unknown",
           "Oxford Street": "unknown",
           "Monument to the Great Fire of London": "unknown",
           "Tower of London": "unknown",
@@ -2805,84 +3229,79 @@
           "Millennium Bridge": "unknown"
         },
         "story": {
-          "overview": "This London plan focuses on famous landmarks, shopping, and photography opportunities across two days. You'll explore iconic sites like Buckingham Palace and the Tower of London, capture stunning views from the London Eye and Tower Bridge, and experience vibrant shopping districts such as Covent Garden and Oxford Street.",
+          "overview": "This London plan focuses on famous landmarks, shopping, and photography. You'll explore iconic sites like Piccadilly Circus and the Tower of London, capture stunning views from the London Eye and Tower Bridge, and enjoy shopping at Covent Garden and Oxford Street.",
           "stops": [
             [
-              "Covent Garden",
-              "Covent Garden is a popular shopping and tourist site, known for its lively atmosphere, making it ideal for your interest in shopping.",
+              "Piccadilly Circus",
+              "Piccadilly Circus is a bustling area known for its vibrant atmosphere and shopping opportunities, fitting your interest in shopping.",
               null
             ],
             [
               "Trafalgar Square",
-              "Trafalgar Square is a famous public square in Central London, perfect for capturing iconic landmarks through photography.",
-              null
-            ],
-            [
-              "Buckingham Palace",
-              "Buckingham Palace is the official residence of the British monarch and a must-see famous landmark, offering great photography opportunities.",
+              "Trafalgar Square is a well-known public square with famous landmarks, offering great photo opportunities.",
               null
             ],
             [
               "Palace of Westminster",
-              "The Palace of Westminster is a famous landmark and UNESCO World Heritage Site, providing excellent subjects for photography.",
-              null
+              "The Palace of Westminster is a famous landmark and a great photo opportunity, aligning with your interests in famous landmarks and photography.",
+              "Capture the Grade I listed building, part of a UNESCO World Heritage Site."
             ],
             [
               "London Eye",
-              "The London Eye is a famous observation wheel offering panoramic views of the city, perfect for photography.",
+              "The London Eye offers panoramic views of London, ideal for photography and seeing famous landmarks.",
               null
             ],
             [
-              "Piccadilly Circus",
-              "Piccadilly Circus is a vibrant road junction in London's West End, known for its shopping and offering a great photo opportunity.",
+              "Covent Garden",
+              "Covent Garden is a popular district for shopping and exploring, aligning with your interest in shopping.",
               null
             ],
             [
               "Oxford Street",
-              "Oxford Street is Europe's busiest shopping street, offering a classic London experience for your interest in shopping.",
+              "Oxford Street is one of London's most famous shopping streets, directly matching your shopping interest.",
               null
             ],
             [
               "Monument to the Great Fire of London",
-              "The Monument to the Great Fire of London is a fluted Doric column commemorating a significant historical event, offering a unique photo opportunity.",
+              "The Monument to the Great Fire of London is a fluted Doric column commemorating the Great Fire, near London Bridge.",
               null
             ],
             [
               "Tower of London",
-              "The Tower of London is a historic citadel and castle on the River Thames, a famous landmark ideal for photography.",
-              null
+              "The Tower of London is a historic citadel and castle on the north bank of the River Thames.",
+              "Consider capturing the Norman architecture of this historic castle."
             ],
             [
               "Tower Bridge",
-              "Tower Bridge is an iconic London landmark, a combined bascule and suspension bridge, offering a great spot for photography.",
-              "Consider capturing the bridge's Gothic Revival architecture."
+              "Tower Bridge is an iconic London landmark perfect for photography, aligning with your interests.",
+              "Photograph this Grade I listed combined bascule and suspension bridge."
             ],
             [
               "The Shard",
-              "The Shard is a supertall pyramid-shaped skyscraper, offering modern architectural views for photography.",
-              null
+              "The Shard is a supertall pyramid-shaped skyscraper offering impressive architectural views.",
+              "Capture the neo-futurism and high-tech architecture of The Shard."
             ],
             [
               "St Paul's Cathedral",
-              "St Paul's Cathedral is one of London's most famous cathedrals, known for its reconstruction after the Great Fire, providing a significant landmark for photography.",
+              "St Paul's Cathedral is a famous landmark, rebuilt after the Great Fire of London.",
               null
             ],
             [
               "Millennium Bridge",
-              "The Millennium Bridge is a steel suspension bridge for pedestrians, linking Bankside with the City of London, offering unique photographic angles.",
-              null
+              "The Millennium Bridge is a steel suspension bridge for pedestrians crossing the River Thames.",
+              "Capture this modern steel suspension bridge linking Bankside with the City of London."
             ]
           ],
           "needs": [
             [
               "Shopping",
               "partly",
-              "This plan includes several shopping areas like Covent Garden, Piccadilly Circus, and Oxford Street. For specific shops or department stores, you might need to do additional research."
+              "This plan includes several shopping areas like Piccadilly Circus, Covent Garden, and Oxford Street. For specific shops or department stores, you might need to do additional research."
             ],
             [
               "British and chinese food",
               "partly",
-              "For British and Chinese food, you will find map searches near each meal break. Please check the restaurants' offerings and reviews as the app does not verify them."
+              "For British and Chinese food, the plan will provide map searches near your stops. You'll need to check the restaurants yourself for suitability."
             ]
           ]
         }
@@ -2901,12 +3320,12 @@
         "days_match": true,
         "date_match": true,
         "not_in_past": true,
-        "visits_per_day": 5.0,
-        "max_day_spread_km": 3.6,
+        "visits_per_day": 4.5,
+        "max_day_spread_km": 2.8,
         "meal_breaks_per_day": 1.0,
-        "max_end_gap_h": 1.0,
+        "max_end_gap_h": 2.2,
         "idle_between_h": 0.1,
-        "reported_hours_share": 0.2,
+        "reported_hours_share": 0.22,
         "hard_violations": 0,
         "real_leg_share": 1.0,
         "diet_applied": null,
@@ -2926,9 +3345,9 @@
           "steps": 7,
           "llm_calls": 3,
           "tools": 8,
-          "external_attempts": 11,
-          "input_token_upper_bound": 29762,
-          "output_token_upper_bound": 4100
+          "external_attempts": 10,
+          "input_token_upper_bound": 29085,
+          "output_token_upper_bound": 3940
         },
         "constraints": {
           "destination_id": "1dcd292c-3225-42eb-a1fe-7c75e5ded824",
@@ -2983,9 +3402,9 @@
             "items": [
               [
                 "visit",
-                "Downing Street",
+                "Trafalgar Square",
                 "09:00",
-                "09:40"
+                "09:35"
               ],
               [
                 "visit",
@@ -3001,95 +3420,27 @@
               ],
               [
                 "visit",
-                "Clarence House",
-                "14:11",
-                "14:46"
-              ],
-              [
-                "visit",
-                "Trafalgar Square",
-                "15:16",
-                "15:51"
+                "Palace of Westminster",
+                "14:20",
+                "14:55"
               ],
               [
                 "visit",
                 "London Eye",
-                "16:18",
-                "17:13"
+                "15:13",
+                "16:08"
               ],
               [
                 "visit",
-                "Pimlico",
-                "17:48",
-                "18:28"
+                "Piccadilly Circus",
+                "16:40",
+                "17:15"
               ]
             ],
             "legs": [
               [
                 "transit",
-                15,
-                "provider_reported"
-              ],
-              [
-                "transit",
-                16,
-                "provider_reported"
-              ],
-              [
-                "transit",
-                30,
-                "provider_reported"
-              ],
-              [
-                "transit",
-                26,
-                "provider_reported"
-              ],
-              [
-                "transit",
-                34,
-                "provider_reported"
-              ]
-            ]
-          },
-          {
-            "date": "2027-03-11",
-            "items": [
-              [
-                "visit",
-                "Imperial War Museum London",
-                "10:00",
-                "13:10"
-              ],
-              [
-                "break",
-                "Unbooked meal break",
-                "13:10",
-                "13:55"
-              ],
-              [
-                "visit",
-                "Millennium Bridge",
-                "14:43",
-                "15:13"
-              ],
-              [
-                "visit",
-                "The Shard",
-                "15:39",
-                "16:49"
-              ],
-              [
-                "visit",
-                "Whitechapel",
-                "17:19",
-                "17:59"
-              ]
-            ],
-            "legs": [
-              [
-                "transit",
-                48,
+                21,
                 "provider_reported"
               ],
               [
@@ -3099,7 +3450,64 @@
               ],
               [
                 "transit",
-                30,
+                17,
+                "provider_reported"
+              ],
+              [
+                "transit",
+                32,
+                "provider_reported"
+              ]
+            ]
+          },
+          {
+            "date": "2027-03-11",
+            "items": [
+              [
+                "visit",
+                "Millennium Bridge",
+                "09:00",
+                "09:30"
+              ],
+              [
+                "visit",
+                "Imperial War Museum London",
+                "10:04",
+                "13:14"
+              ],
+              [
+                "break",
+                "Unbooked meal break",
+                "13:14",
+                "13:59"
+              ],
+              [
+                "visit",
+                "Downing Street",
+                "14:24",
+                "15:04"
+              ],
+              [
+                "visit",
+                "The Shard",
+                "15:37",
+                "16:47"
+              ]
+            ],
+            "legs": [
+              [
+                "transit",
+                34,
+                "provider_reported"
+              ],
+              [
+                "transit",
+                24,
+                "provider_reported"
+              ],
+              [
+                "transit",
+                32,
                 "provider_reported"
               ]
             ]
@@ -3108,9 +3516,9 @@
         "ideas": [
           [
             "2027-03-10",
-            "Cineworld Haymarket",
-            "Trafalgar Square",
-            293
+            "St John's Smith Square",
+            "Palace of Westminster",
+            430
           ],
           [
             "2027-03-10",
@@ -3120,81 +3528,75 @@
           ],
           [
             "2027-03-11",
-            "St John's Smith Square",
-            "Imperial War Museum London",
-            1277
-          ],
-          [
-            "2027-03-11",
             "Shakespeare's Globe",
             "Millennium Bridge",
             261
+          ],
+          [
+            "2027-03-11",
+            "Playhouse Theatre",
+            "Downing Street",
+            479
           ]
         ],
         "hours": {
-          "Downing Street": "unknown",
-          "Churchill War Rooms": "unknown",
-          "Clarence House": "unknown",
           "Trafalgar Square": "unknown",
+          "Churchill War Rooms": "unknown",
+          "Palace of Westminster": "unknown",
           "London Eye": "provider_reported",
-          "Pimlico": "unknown",
-          "Imperial War Museum London": "provider_reported",
+          "Piccadilly Circus": "unknown",
           "Millennium Bridge": "unknown",
-          "The Shard": "unknown",
-          "Whitechapel": "unknown"
+          "Imperial War Museum London": "provider_reported",
+          "Downing Street": "unknown",
+          "The Shard": "unknown"
         },
         "story": {
-          "overview": "This London plan focuses on your interests in Winston Churchill and the Second World War, with visits to key historical sites. You'll explore underground war rooms, see royal residences, and visit museums dedicated to modern warfare. The plan also includes stops at iconic London landmarks for panoramic views and historical context.",
+          "overview": "This London plan focuses on your interests in Churchill and the Second World War, with visits to key historical sites and museums. You'll explore underground bunkers, see significant landmarks, and gain a modern perspective on the city's history.",
           "stops": [
             [
-              "Downing Street",
-              "This stop is included because it is close to your other planned activities for the day, allowing for a brief visit if time permits.",
+              "Trafalgar Square",
+              "This stop is included as it is close to your other planned activities for the day, allowing for a convenient visit if time permits.",
               null
             ],
             [
               "Churchill War Rooms",
-              "To delve into the history of Winston Churchill and the Second World War, this museum offers an immersive experience in the actual Cabinet War Rooms.",
+              "This museum directly addresses your interest in Churchill and the Second World War, offering an immersive experience in the historic underground complex that housed a British government command centre.",
               null
             ],
             [
-              "Clarence House",
-              "Clarence House, a royal residence, has connections to the royal family during the Second World War.",
-              null
-            ],
-            [
-              "Trafalgar Square",
-              "This stop is included because it is close to your other planned activities for the day, allowing for a brief visit if time permits.",
+              "Palace of Westminster",
+              "The Palace of Westminster is a famous landmark and a UNESCO World Heritage Site, offering a glimpse into British political history.",
               null
             ],
             [
               "London Eye",
-              "The London Eye offers panoramic views of London, including areas that were significant during the Second World War.",
-              "Capture the cantilevered observation wheel and the surrounding South Bank of the River Thames."
-            ],
-            [
-              "Pimlico",
-              "Pimlico is an area where Winston Churchill resided, offering a chance to see a neighborhood connected to him.",
+              "The London Eye offers panoramic views of the city, providing a modern perspective on historical sites that were significantly impacted during the Second World War.",
               null
             ],
             [
-              "Imperial War Museum London",
-              "For a broader understanding of modern warfare, including the Second World War, this museum provides extensive collections and exhibits.",
+              "Piccadilly Circus",
+              "This stop is included as it is close to your other planned activities for the day, allowing for a convenient visit if time permits.",
               null
             ],
             [
               "Millennium Bridge",
-              "This stop is included because it is close to your other planned activities for the day, allowing for a brief visit if time permits.",
-              "Photograph the steel suspension bridge linking Bankside with the City of London."
+              "This stop is included as it is close to your other planned activities for the day, allowing for a convenient visit if time permits.",
+              "Consider a photo of the steel suspension bridge crossing the River Thames."
+            ],
+            [
+              "Imperial War Museum London",
+              "As a branch of the Imperial War Museum, this location will further deepen your understanding of the history of modern war and wartime experience, aligning with your interest in the Second World War.",
+              null
+            ],
+            [
+              "Downing Street",
+              "This stop is included as it is close to your other planned activities for the day, allowing for a convenient visit if time permits.",
+              null
             ],
             [
               "The Shard",
-              "This stop is included because it is close to your other planned activities for the day, allowing for a brief visit if time permits.",
-              "Capture the neo-futurist, high-tech architecture of this supertall pyramid-shaped skyscraper."
-            ],
-            [
-              "Whitechapel",
-              "Whitechapel, as part of East London, experienced significant impact during the Second World War, providing a historical context.",
-              null
+              "This stop is included as it is close to your other planned activities for the day, allowing for a convenient visit if time permits.",
+              "Consider a photo of the supertall pyramid-shaped skyscraper."
             ]
           ],
           "needs": []
@@ -3342,9 +3744,9 @@
           ],
           [
             "2027-02-13",
-            "The Ronson Theatre",
-            "Natural History Museum",
-            166
+            "Boating on the Serpentine",
+            "Albert Memorial",
+            1084
           ]
         ],
         "hours": {
@@ -3357,8 +3759,8 @@
           "stops": [
             [
               "Albert Memorial",
-              "This stop is included because it is close to your other planned activities for the day, offering a chance to see a significant Gothic Revival memorial if time permits.",
-              "Consider capturing the intricate details of the Gothic Revival architecture of the memorial."
+              "This stop is included because it is close to your other planned activities for the day, offering a chance to see a Gothic Revival memorial if time permits.",
+              "Consider capturing the Gothic Revival architecture of the memorial."
             ],
             [
               "Science Museum",
@@ -3368,7 +3770,7 @@
             [
               "Natural History Museum",
               "The Natural History Museum is an excellent choice for science enthusiasts, showcasing a vast range of natural history specimens.",
-              "Look for opportunities to photograph the Romanesque Revival architecture of the museum."
+              null
             ]
           ],
           "needs": []
@@ -3414,7 +3816,7 @@
           "llm_calls": 3,
           "tools": 8,
           "external_attempts": 10,
-          "input_token_upper_bound": 28914,
+          "input_token_upper_bound": 28946,
           "output_token_upper_bound": 3940
         },
         "constraints": {
@@ -3602,9 +4004,9 @@
           ],
           [
             "2027-04-09",
-            "Novello Theatre",
+            "London School of Economics",
             "Lyceum Theatre",
-            92
+            331
           ]
         ],
         "hours": {
@@ -3619,31 +4021,31 @@
           "Trafalgar Square": "unknown"
         },
         "story": {
-          "overview": "This London plan focuses on your interests in literature, particularly Dickens and Shakespeare, and old bookshops and libraries. You'll explore major literary institutions, a dedicated Dickens museum, and areas known for their historical connections to books and theatre.",
+          "overview": "This London plan focuses on your interests in literature, particularly Dickens and Shakespeare, and includes visits to significant libraries and areas known for old bookshops. You'll explore national institutions and historical sites related to these themes.",
           "stops": [
             [
               "British Library",
-              "As the national library of the UK, the British Library is a must-see for anyone interested in libraries and literature, housing an estimated collection of over 200 million items.",
+              "As the national library of the UK, this is a must-see for anyone interested in libraries and literature, housing an estimated collection of over 200 million items.",
               null
             ],
             [
               "University College London",
-              "University College London is included as a nearby stop if time permits.",
+              "This university is included as a nearby option if time permits, offering a glimpse into a large public research university.",
               null
             ],
             [
               "Charles Dickens Museum",
-              "The Charles Dickens Museum, housed in a Georgian terraced house where Dickens lived, is perfect for your interest in Dickens and literature.",
-              "A facade of the Georgian terraced house."
+              "This dedicated museum is perfect for your interest in Dickens and literature, as it was Charles Dickens's home from 1837 to 1839.",
+              "A Georgian terraced house facade."
             ],
             [
               "Russell Square",
-              "Russell Square is included as a nearby stop if time permits.",
+              "This large garden square is near the University of London's main buildings and the British Museum, making it a convenient stop if time allows.",
               null
             ],
             [
               "BT Tower",
-              "BT Tower is included as a nearby stop if time permits.",
+              "This communications tower is included as a nearby option if time permits, known for its modern architecture.",
               null
             ],
             [
@@ -3653,17 +4055,17 @@
             ],
             [
               "Lyceum Theatre",
-              "The Lyceum Theatre has a history of playing adaptations of Charles Dickens novels and Shakespeare productions, fitting your interest in Dickens and Shakespeare.",
+              "This theatre has a history of playing adaptations of Charles Dickens novels and Shakespeare productions, connecting to your interests.",
               null
             ],
             [
               "Covent Garden",
-              "Covent Garden is known for its old bookshops, directly matching your interest.",
+              "Covent Garden is known for its old bookshops, which aligns perfectly with your interest in finding them.",
               null
             ],
             [
               "Trafalgar Square",
-              "Trafalgar Square is included as a nearby stop if time permits.",
+              "This public square is included as a nearby option if time permits, commemorating a significant British naval victory.",
               null
             ]
           ],
@@ -3872,9 +4274,9 @@
           ],
           [
             "2027-01-30",
-            "Piccadilly Theatre",
-            "Piccadilly Circus",
-            69
+            "St John's Smith Square",
+            "Palace of Westminster",
+            430
           ]
         ],
         "hours": {
@@ -3892,7 +4294,7 @@
           "stops": [
             [
               "Marble Arch",
-              "This 19th-century triumphal arch, originally designed as a state entrance to Buckingham Palace, is a notable historical structure.",
+              "This 19th-century triumphal arch, originally designed as the state entrance to Buckingham Palace, is conveniently located near your other stops.",
               "The white marble-faced triumphal arch."
             ],
             [
@@ -3902,32 +4304,32 @@
             ],
             [
               "London Eye",
-              "The London Eye offers panoramic views of the city as the world's tallest cantilevered observation wheel and a popular highlight.",
+              "The London Eye offers panoramic views of the city from the world's tallest cantilevered observation wheel, making it a popular highlight.",
               null
             ],
             [
               "Palace of Westminster",
-              "The Palace of Westminster is a major highlight, famous for its Gothic Revival architecture and as a UNESCO World Heritage Site.",
+              "The Palace of Westminster is a major highlight, famous for its Gothic Revival architecture and as a UNESCO World Heritage Site, originally a royal palace.",
               null
             ],
             [
               "Downing Street",
-              "Downing Street is a historically significant gated street housing the official residences of the Prime Minister and Chancellor of the Exchequer.",
+              "This gated street houses the official residences of the Prime Minister and Chancellor of the Exchequer, and is close to your other stops.",
               null
             ],
             [
               "Piccadilly Circus",
-              "Piccadilly Circus is a well-known road junction and public space in London's West End, connecting several major streets.",
+              "Piccadilly Circus is a historic road junction and public space in London's West End, connecting several major streets.",
               null
             ],
             [
               "Trafalgar Square",
-              "Trafalgar Square is a prominent public square in Central London, commemorating the Battle of Trafalgar.",
+              "Trafalgar Square is a public square in Central London, established in the early 19th century to commemorate the Battle of Trafalgar.",
               null
             ],
             [
               "Tower Bridge",
-              "Tower Bridge is a famous London landmark and a great photo opportunity, representing a key highlight of the city with its Gothic Revival architecture.",
+              "Tower Bridge is a famous London landmark and a great photo opportunity, representing a key highlight with its Gothic Revival architecture.",
               "The combined bascule and suspension bridge."
             ]
           ],
@@ -3958,7 +4360,7 @@
         "meal_breaks_per_day": 1.0,
         "max_end_gap_h": 1.4,
         "idle_between_h": 0.9,
-        "reported_hours_share": 0.33,
+        "reported_hours_share": 0.44,
         "hard_violations": 0,
         "real_leg_share": 0.71,
         "diet_applied": null,
@@ -3979,7 +4381,7 @@
           "llm_calls": 3,
           "tools": 8,
           "external_attempts": 11,
-          "input_token_upper_bound": 28755,
+          "input_token_upper_bound": 28812,
           "output_token_upper_bound": 3940
         },
         "constraints": {
@@ -4063,9 +4465,9 @@
               ],
               [
                 "visit",
-                "Trafalgar Square",
-                "17:22",
-                "17:57"
+                "St James's Park",
+                "17:34",
+                "18:29"
               ]
             ],
             "legs": [
@@ -4081,7 +4483,7 @@
               ],
               [
                 "transit",
-                28,
+                39,
                 "provider_reported"
               ]
             ]
@@ -4153,15 +4555,15 @@
         "ideas": [
           [
             "2026-12-05",
-            "English National Opera",
-            "Trafalgar Square",
-            216
+            "His Majesty's Theatre",
+            "Admiralty Arch",
+            273
           ],
           [
             "2026-12-05",
-            "Garrick Theatre",
-            "Trafalgar Square",
-            216
+            "St John's Smith Square",
+            "Westminster Abbey",
+            377
           ],
           [
             "2026-12-06",
@@ -4181,7 +4583,7 @@
           "Westminster Abbey": "provider_reported",
           "Palace of Westminster": "unknown",
           "British Museum": "provider_reported",
-          "Trafalgar Square": "unknown",
+          "St James's Park": "provider_reported",
           "Monument to the Great Fire of London": "unknown",
           "Tower of London": "unknown",
           "Tower Bridge": "unknown",
@@ -4189,52 +4591,3232 @@
           "Millennium Bridge": "unknown"
         },
         "story": {
-          "overview": "This London plan includes iconic landmarks and historical sites, offering a journey through the city's rich past and architectural marvels. You'll explore significant locations from ancient abbeys to modern bridges, experiencing London's diverse cultural heritage.",
+          "overview": "This London plan offers a blend of historical landmarks, architectural marvels, and cultural experiences. You'll explore ancient abbeys, world-renowned museums, and iconic bridges, providing a comprehensive look at London's rich heritage.",
           "stops": [
             [
               "Admiralty Arch",
-              "This Neoclassical landmark, commissioned by King Edward VII, is a Grade I listed building close to your other stops.",
-              "Consider capturing its Neoclassical facade."
+              "Admiralty Arch is a historic landmark with Neoclassical architecture, commissioned by King Edward VII in memory of Queen Victoria.",
+              "Consider capturing the Neoclassical facade of Admiralty Arch."
             ],
             [
               "Westminster Abbey",
-              "As a must-see destination, Westminster Abbey is a prime example of Gothic architecture and has been the site of coronations since 1066.",
+              "Westminster Abbey is a must-see Gothic abbey church, serving as the coronation site for monarchs since 1066 and a burial place for many.",
               null
             ],
             [
               "British Museum",
-              "As a must-see destination, the British Museum houses the world's largest collection of human history, art, and culture, documenting human culture from its beginnings.",
+              "The British Museum is a must-see destination dedicated to human history, art, and culture, housing the world's largest collection of artifacts.",
               null
             ],
             [
-              "Trafalgar Square",
-              "This public square, established in the early 19th century, commemorates the British naval victory in the Napoleonic Wars and is close to your other stops.",
+              "St James's Park",
+              "St James's Park offers a pleasant stroll through a Royal Park, initially enclosed for a deer park near the Palace of Whitehall.",
               null
             ],
             [
               "Monument to the Great Fire of London",
-              "This famous landmark, a fluted Doric column, commemorates the Great Fire of London and stands 202 feet high.",
+              "The Monument to the Great Fire of London is a notable landmark, a fluted Doric column commemorating the Great Fire of London.",
               null
             ],
             [
               "Tower of London",
-              "As a must-see destination, the Tower of London is a historic citadel and castle with Norman architecture, dating back to 1066.",
+              "The Tower of London is a must-see Norman castle and historic citadel on the River Thames, offering a rich historical experience.",
               null
             ],
             [
               "Tower Bridge",
-              "This Grade I listed combined bascule and suspension bridge, built between 1886 and 1894, crosses the River Thames near the Tower of London.",
-              "Capture the bridge's Gothic Revival architecture."
+              "Tower Bridge is a Grade I listed combined bascule and suspension bridge, crossing the River Thames near the Tower of London.",
+              "Capture the iconic Gothic Revival architecture of Tower Bridge."
             ],
             [
               "St Paul's Cathedral",
-              "This famous landmark, a significant example of English Baroque architecture, was part of a major rebuilding program after the Great Fire of London.",
+              "St Paul's Cathedral is a famous landmark with significant architectural importance, rebuilt after the Great Fire of London.",
               null
             ],
             [
               "Millennium Bridge",
-              "This steel suspension bridge for pedestrians, linking Bankside with the City of London, is close to your other stops.",
-              "Consider a shot of the suspension bridge crossing the Thames."
+              "The Millennium Bridge is a steel suspension bridge for pedestrians, linking Bankside with the City of London across the River Thames.",
+              "Consider a photo of the steel suspension bridge spanning the Thames."
+            ]
+          ],
+          "needs": []
+        }
+      }
+    },
+    {
+      "id": "five-day-mix",
+      "message": "Couple in our forties, 5 days in London from April 20. Mix of museums, parks, markets and some neighbourhood walks.",
+      "expected": {
+        "days": 5,
+        "date_from": "2027-04-20"
+      },
+      "checks": {
+        "plan_produced": true,
+        "run_error_code": null,
+        "days_match": true,
+        "date_match": true,
+        "not_in_past": true,
+        "visits_per_day": 4.6,
+        "max_day_spread_km": 2.0,
+        "meal_breaks_per_day": 1.0,
+        "max_end_gap_h": 3.5,
+        "idle_between_h": 0.6,
+        "reported_hours_share": 0.39,
+        "hard_violations": 0,
+        "real_leg_share": 0.33,
+        "diet_applied": null,
+        "accessibility_applied": null,
+        "low_walking_applied": null,
+        "exclusions_honoured": null,
+        "must_see_included": null,
+        "budget_applied": null,
+        "out_of_scope_reported": null,
+        "unmet_needs_reported": true,
+        "explained": true
+      },
+      "app": {
+        "status": "partial",
+        "code": null,
+        "counters": {
+          "steps": 8,
+          "llm_calls": 3,
+          "tools": 9,
+          "external_attempts": 13,
+          "input_token_upper_bound": 38730,
+          "output_token_upper_bound": 4600
+        },
+        "constraints": {
+          "destination_id": "1dcd292c-3225-42eb-a1fe-7c75e5ded824",
+          "timezone": "Europe/London",
+          "date_from": "2027-04-20",
+          "days": 5,
+          "daily_window": {
+            "start": "09:00:00",
+            "end": "19:00:00",
+            "last_entry": null
+          },
+          "start": null,
+          "end": null,
+          "mode": "transit",
+          "allow_estimated_walking": true,
+          "require_checked_hours": false,
+          "require_verified_budget": false,
+          "accessibility_required": false,
+          "max_walk_m_day": 8000,
+          "max_walk_m_leg": 2000,
+          "pace": "normal",
+          "currency": "GBP",
+          "adults": 1,
+          "budget_pence": null,
+          "day_budget_pence": null,
+          "meal_window": {
+            "start": "12:30:00",
+            "end": "14:00:00",
+            "last_entry": null
+          },
+          "dinner_window": {
+            "start": "18:30:00",
+            "end": "20:30:00",
+            "last_entry": null
+          },
+          "meal_minutes": 45,
+          "meal_allowance_pence": null,
+          "excluded_place_ids": [],
+          "excluded_categories": [],
+          "must_see_ids": [],
+          "appointments": [],
+          "first_day_start": null,
+          "last_day_end": null,
+          "first_day_end": null,
+          "indoor_until": "17:00:00",
+          "indoor_from": "10:00:00",
+          "closed_dates": []
+        },
+        "days": [
+          {
+            "date": "2027-04-20",
+            "items": [
+              [
+                "visit",
+                "Russell Square",
+                "09:00",
+                "09:35"
+              ],
+              [
+                "visit",
+                "British Museum",
+                "10:00",
+                "13:10"
+              ],
+              [
+                "break",
+                "Unbooked meal break",
+                "13:10",
+                "13:55"
+              ],
+              [
+                "visit",
+                "London School of Economics and Political Science",
+                "14:21",
+                "14:51"
+              ],
+              [
+                "visit",
+                "BT Tower",
+                "15:18",
+                "15:53"
+              ]
+            ],
+            "legs": [
+              [
+                "transit",
+                16,
+                "provider_reported"
+              ],
+              [
+                "transit",
+                26,
+                "provider_reported"
+              ],
+              [
+                "transit",
+                27,
+                "estimated"
+              ]
+            ]
+          },
+          {
+            "date": "2027-04-21",
+            "items": [
+              [
+                "visit",
+                "Victoria and Albert Museum",
+                "10:00",
+                "12:40"
+              ],
+              [
+                "break",
+                "Unbooked meal break",
+                "12:40",
+                "13:25"
+              ],
+              [
+                "visit",
+                "Natural History Museum",
+                "13:41",
+                "15:51"
+              ],
+              [
+                "visit",
+                "Albert Memorial",
+                "16:11",
+                "16:46"
+              ]
+            ],
+            "legs": [
+              [
+                "transit",
+                16,
+                "provider_reported"
+              ],
+              [
+                "transit",
+                19,
+                "provider_reported"
+              ]
+            ]
+          },
+          {
+            "date": "2027-04-22",
+            "items": [
+              [
+                "visit",
+                "Millennium Bridge",
+                "09:00",
+                "09:30"
+              ],
+              [
+                "visit",
+                "Tate Modern",
+                "10:00",
+                "12:10"
+              ],
+              [
+                "visit",
+                "London Stock Exchange",
+                "12:33",
+                "13:03"
+              ],
+              [
+                "break",
+                "Unbooked meal break",
+                "13:03",
+                "13:48"
+              ],
+              [
+                "visit",
+                "Tower Bridge",
+                "14:16",
+                "14:46"
+              ],
+              [
+                "visit",
+                "Monument to the Great Fire of London",
+                "15:08",
+                "15:33"
+              ]
+            ],
+            "legs": [
+              [
+                "transit",
+                10,
+                "provider_reported"
+              ],
+              [
+                "transit",
+                23,
+                "provider_reported"
+              ],
+              [
+                "transit",
+                28,
+                "estimated"
+              ],
+              [
+                "transit",
+                21,
+                "estimated"
+              ]
+            ]
+          },
+          {
+            "date": "2027-04-23",
+            "items": [
+              [
+                "visit",
+                "Piccadilly Circus",
+                "09:00",
+                "09:35"
+              ],
+              [
+                "visit",
+                "National Gallery",
+                "10:00",
+                "12:10"
+              ],
+              [
+                "visit",
+                "Palace of Westminster",
+                "12:33",
+                "13:08"
+              ],
+              [
+                "break",
+                "Unbooked meal break",
+                "13:08",
+                "13:53"
+              ],
+              [
+                "visit",
+                "London Eye",
+                "14:12",
+                "15:07"
+              ],
+              [
+                "visit",
+                "Royal National Theatre",
+                "15:27",
+                "16:22"
+              ],
+              [
+                "visit",
+                "Charing Cross",
+                "16:44",
+                "17:19"
+              ]
+            ],
+            "legs": [
+              [
+                "transit",
+                19,
+                "estimated"
+              ],
+              [
+                "transit",
+                23,
+                "estimated"
+              ],
+              [
+                "transit",
+                19,
+                "estimated"
+              ],
+              [
+                "transit",
+                19,
+                "estimated"
+              ],
+              [
+                "transit",
+                22,
+                "estimated"
+              ]
+            ]
+          },
+          {
+            "date": "2027-04-24",
+            "items": [
+              [
+                "visit",
+                "Buckingham Palace",
+                "10:00",
+                "10:35"
+              ],
+              [
+                "visit",
+                "St James's Park",
+                "10:54",
+                "11:49"
+              ],
+              [
+                "visit",
+                "Downing Street",
+                "12:09",
+                "12:49"
+              ],
+              [
+                "break",
+                "Unbooked meal break",
+                "12:49",
+                "13:34"
+              ],
+              [
+                "visit",
+                "St James's Palace",
+                "13:55",
+                "15:05"
+              ],
+              [
+                "visit",
+                "Wellington Arch",
+                "15:27",
+                "16:02"
+              ]
+            ],
+            "legs": [
+              [
+                "transit",
+                19,
+                "estimated"
+              ],
+              [
+                "transit",
+                19,
+                "estimated"
+              ],
+              [
+                "transit",
+                20,
+                "estimated"
+              ],
+              [
+                "transit",
+                22,
+                "estimated"
+              ]
+            ]
+          }
+        ],
+        "ideas": [
+          [
+            "2027-04-20",
+            "Theatre Royal Haymarket",
+            "London School of Economics and Political Science",
+            1194
+          ],
+          [
+            "2027-04-20",
+            "Conway Hall",
+            "British Museum",
+            599
+          ],
+          [
+            "2027-04-21",
+            "Swimming in the Serpentine",
+            "Albert Memorial",
+            685
+          ],
+          [
+            "2027-04-21",
+            "Royal Albert Hall",
+            "Albert Memorial",
+            152
+          ],
+          [
+            "2027-04-22",
+            "Menier Chocolate Factory",
+            "Tate Modern",
+            502
+          ],
+          [
+            "2027-04-22",
+            "Shakespeare's Globe",
+            "Tate Modern",
+            171
+          ],
+          [
+            "2027-04-23",
+            "Florence Nightingale Museum",
+            "London Eye",
+            386
+          ],
+          [
+            "2027-04-23",
+            "The Criterion Theatre",
+            "Piccadilly Circus",
+            34
+          ],
+          [
+            "2027-04-24",
+            "Victoria Palace Theatre",
+            "Buckingham Palace",
+            457
+          ],
+          [
+            "2027-04-24",
+            "St John's Smith Square",
+            "Downing Street",
+            815
+          ]
+        ],
+        "hours": {
+          "Russell Square": "unknown",
+          "British Museum": "provider_reported",
+          "London School of Economics and Political Science": "unknown",
+          "Regent's Park": "unknown",
+          "BT Tower": "unknown",
+          "Victoria and Albert Museum": "provider_reported",
+          "Natural History Museum": "provider_reported",
+          "Albert Memorial": "unknown",
+          "Millennium Bridge": "unknown",
+          "Tate Modern": "provider_reported",
+          "London Stock Exchange": "unknown",
+          "Tower of London": "unknown",
+          "Tower Bridge": "unknown",
+          "Monument to the Great Fire of London": "unknown",
+          "Piccadilly Circus": "unknown",
+          "National Gallery": "provider_reported",
+          "Palace of Westminster": "unknown",
+          "London Eye": "provider_reported",
+          "Royal National Theatre": "unknown",
+          "Charing Cross": "unknown",
+          "Buckingham Palace": "provider_reported",
+          "St James's Park": "provider_reported",
+          "Downing Street": "unknown",
+          "St James's Palace": "unknown",
+          "Wellington Arch": "provider_reported"
+        },
+        "story": {
+          "overview": "This London plan offers a rich itinerary for museum lovers, combining visits to world-class institutions like the British Museum and Victoria and Albert Museum with opportunities for neighborhood walks and exploring iconic landmarks. You'll experience a blend of history, art, and culture across various parts of the city.",
+          "stops": [
+            [
+              "Russell Square",
+              "This garden square is close to other stops and near the British Museum, offering a pleasant green space if time permits.",
+              null
+            ],
+            [
+              "British Museum",
+              "As museum lovers, the British Museum is a must-see for its vast collection of human history, art, and culture, documenting human culture from its beginnings to the present.",
+              null
+            ],
+            [
+              "London School of Economics and Political Science",
+              "The London School of Economics is in an area suitable for a neighborhood walk, and its proximity to markets makes it relevant for your interests.",
+              null
+            ],
+            [
+              "BT Tower",
+              "This communications tower is close to your other stops, offering a modern architectural landmark if time allows.",
+              null
+            ],
+            [
+              "Victoria and Albert Museum",
+              "The Victoria and Albert Museum is perfect for those who enjoy museums, offering the world's largest collection of applied and decorative arts.",
+              null
+            ],
+            [
+              "Natural History Museum",
+              "The Natural History Museum is another great choice for museum lovers, showcasing a wide range of specimens from various fields of natural history within its Romanesque Revival architecture.",
+              null
+            ],
+            [
+              "Albert Memorial",
+              "This Gothic Revival memorial to Prince Albert is close to your other stops, offering a historical landmark if time allows.",
+              null
+            ],
+            [
+              "Millennium Bridge",
+              "This steel suspension bridge for pedestrians is close to your other stops, offering a modern architectural landmark if time allows.",
+              "View of the steel suspension bridge."
+            ],
+            [
+              "Tate Modern",
+              "For museum enthusiasts, Tate Modern provides an excellent experience with its focus on modern and contemporary art.",
+              null
+            ],
+            [
+              "London Stock Exchange",
+              "The London Stock Exchange is in the City of London, an interesting area for a neighborhood walk to observe the financial district.",
+              null
+            ],
+            [
+              "Tower Bridge",
+              "This Grade I listed combined bascule and suspension bridge is close to your other stops, offering an iconic landmark if time allows.",
+              "View of the Gothic Revival bridge."
+            ],
+            [
+              "Monument to the Great Fire of London",
+              "The Monument to the Great Fire of London is a historical landmark, a fluted Doric column commemorating a significant event in London's history.",
+              null
+            ],
+            [
+              "Piccadilly Circus",
+              "Piccadilly Circus is a vibrant public space and road junction, offering a taste of London's bustling atmosphere and a good spot for a neighborhood walk.",
+              null
+            ],
+            [
+              "National Gallery",
+              "The National Gallery is a fantastic option for museum lovers, housing a significant collection of paintings from the mid-13th century to 1900 in Trafalgar Square.",
+              null
+            ],
+            [
+              "Palace of Westminster",
+              "The Palace of Westminster, home to the Houses of Parliament and Big Ben, is a globally recognized landmark and a UNESCO World Heritage Site.",
+              null
+            ],
+            [
+              "London Eye",
+              "The London Eye offers panoramic views of the city, providing a great perspective on London's famous landmarks.",
+              null
+            ],
+            [
+              "Royal National Theatre",
+              "This performing arts venue is close to your other stops, offering a cultural landmark if time allows.",
+              null
+            ],
+            [
+              "Charing Cross",
+              "This junction in Westminster is close to your other stops, offering a historical point of reference if time allows.",
+              null
+            ],
+            [
+              "Buckingham Palace",
+              "Buckingham Palace is an iconic landmark and the official residence of the British monarch, a must-see for photos and a sense of royal history.",
+              null
+            ],
+            [
+              "St James's Park",
+              "St James's Park is a beautiful Royal Park in central London, ideal for a leisurely walk and enjoying the outdoors.",
+              null
+            ],
+            [
+              "Downing Street",
+              "This gated street housing official residences is close to your other stops, offering a glimpse into political history if time allows.",
+              null
+            ],
+            [
+              "St James's Palace",
+              "This royal palace is close to your other stops, offering a historical landmark if time allows.",
+              null
+            ],
+            [
+              "Wellington Arch",
+              "This triumphal arch is close to your other stops, offering a historical landmark if time allows.",
+              null
+            ]
+          ],
+          "needs": [
+            [
+              "Couple in our forties",
+              "not_verifiable",
+              "This plan is designed for adults and assumes a normal walking pace, which should suit a couple in their forties."
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "layover",
+      "message": "I have a layover: I can leave Heathrow at 10:00 on January 5 and must be back by 17:00. What can I see?",
+      "expected": {
+        "days": 1,
+        "date_from": "2027-01-05"
+      },
+      "checks": {
+        "plan_produced": true,
+        "run_error_code": null,
+        "days_match": true,
+        "date_match": true,
+        "not_in_past": true,
+        "visits_per_day": 4.0,
+        "max_day_spread_km": 2.9,
+        "meal_breaks_per_day": 1.0,
+        "max_end_gap_h": 0.1,
+        "idle_between_h": 0.0,
+        "reported_hours_share": 0.25,
+        "hard_violations": 0,
+        "real_leg_share": 1.0,
+        "diet_applied": null,
+        "accessibility_applied": null,
+        "low_walking_applied": null,
+        "exclusions_honoured": null,
+        "must_see_included": null,
+        "budget_applied": null,
+        "out_of_scope_reported": null,
+        "unmet_needs_reported": true,
+        "explained": true
+      },
+      "app": {
+        "status": "partial",
+        "code": null,
+        "counters": {
+          "steps": 6,
+          "llm_calls": 3,
+          "tools": 7,
+          "external_attempts": 6,
+          "input_token_upper_bound": 25747,
+          "output_token_upper_bound": 3200
+        },
+        "constraints": {
+          "destination_id": "1dcd292c-3225-42eb-a1fe-7c75e5ded824",
+          "timezone": "Europe/London",
+          "date_from": "2027-01-05",
+          "days": 1,
+          "daily_window": {
+            "start": "09:00:00",
+            "end": "19:00:00",
+            "last_entry": null
+          },
+          "start": null,
+          "end": null,
+          "mode": "transit",
+          "allow_estimated_walking": true,
+          "require_checked_hours": false,
+          "require_verified_budget": false,
+          "accessibility_required": false,
+          "max_walk_m_day": 8000,
+          "max_walk_m_leg": 2000,
+          "pace": "normal",
+          "currency": "GBP",
+          "adults": 1,
+          "budget_pence": null,
+          "day_budget_pence": null,
+          "meal_window": {
+            "start": "12:30:00",
+            "end": "14:00:00",
+            "last_entry": null
+          },
+          "dinner_window": {
+            "start": "18:30:00",
+            "end": "20:30:00",
+            "last_entry": null
+          },
+          "meal_minutes": 45,
+          "meal_allowance_pence": null,
+          "excluded_place_ids": [],
+          "excluded_categories": [],
+          "must_see_ids": [],
+          "appointments": [],
+          "first_day_start": "10:00:00",
+          "last_day_end": "15:45:00",
+          "first_day_end": null,
+          "indoor_until": "17:00:00",
+          "indoor_from": "10:00:00",
+          "closed_dates": []
+        },
+        "days": [
+          {
+            "date": "2027-01-05",
+            "items": [
+              [
+                "visit",
+                "Monument to the Great Fire of London",
+                "10:00",
+                "10:40"
+              ],
+              [
+                "visit",
+                "St Paul's Cathedral",
+                "10:59",
+                "12:39"
+              ],
+              [
+                "break",
+                "Unbooked meal break",
+                "12:39",
+                "13:24"
+              ],
+              [
+                "visit",
+                "Millennium Bridge",
+                "13:40",
+                "14:10"
+              ],
+              [
+                "visit",
+                "Palace of Westminster",
+                "14:46",
+                "15:41"
+              ]
+            ],
+            "legs": [
+              [
+                "transit",
+                19,
+                "provider_reported"
+              ],
+              [
+                "transit",
+                15,
+                "provider_reported"
+              ],
+              [
+                "transit",
+                36,
+                "provider_reported"
+              ]
+            ]
+          }
+        ],
+        "ideas": [
+          [
+            "2027-01-05",
+            "Shakespeare's Globe",
+            "Millennium Bridge",
+            261
+          ],
+          [
+            "2027-01-05",
+            "St John's Smith Square",
+            "Palace of Westminster",
+            430
+          ]
+        ],
+        "hours": {
+          "Monument to the Great Fire of London": "unknown",
+          "St Paul's Cathedral": "provider_reported",
+          "Millennium Bridge": "unknown",
+          "Palace of Westminster": "unknown"
+        },
+        "story": {
+          "overview": "This plan focuses on historical landmarks in London, including sites related to the Great Fire of London and significant architectural achievements. You'll explore a monument, a famous cathedral, a modern bridge, and a historic palace.",
+          "stops": [
+            [
+              "Monument to the Great Fire of London",
+              "To complement St Paul's and learn more about the Great Fire of London, this fluted Doric column commemorates the event.",
+              "A photo of the Doric column."
+            ],
+            [
+              "St Paul's Cathedral",
+              "As a famous landmark and a major rebuilding effort after the Great Fire of London, St Paul's Cathedral is a must-see.",
+              null
+            ],
+            [
+              "Millennium Bridge",
+              "Close to your other stops that day, this steel suspension bridge for pedestrians crosses the River Thames.",
+              "A view of the steel suspension bridge."
+            ],
+            [
+              "Palace of Westminster",
+              "The Palace of Westminster is a UNESCO World Heritage Site and a significant landmark, originally constructed in the eleventh century as a royal palace.",
+              null
+            ]
+          ],
+          "needs": [
+            [
+              "Arrival and departure times",
+              "applied",
+              "Your first day is planned from 10:00, and your last day concludes at 15:45."
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "summer-parks",
+      "message": "Family with a toddler, 2 days from July 14. Lots of parks, gardens and easy outdoor things, and somewhere to see the changing of the guard.",
+      "expected": {
+        "days": 2,
+        "date_from": "2027-07-14"
+      },
+      "checks": {
+        "plan_produced": true,
+        "run_error_code": null,
+        "days_match": true,
+        "date_match": true,
+        "not_in_past": true,
+        "visits_per_day": 5.5,
+        "max_day_spread_km": 3.6,
+        "meal_breaks_per_day": 1.0,
+        "max_end_gap_h": 1.9,
+        "idle_between_h": 0.4,
+        "reported_hours_share": 0.27,
+        "hard_violations": 0,
+        "real_leg_share": 0.89,
+        "diet_applied": null,
+        "accessibility_applied": null,
+        "low_walking_applied": null,
+        "exclusions_honoured": null,
+        "must_see_included": null,
+        "budget_applied": null,
+        "out_of_scope_reported": null,
+        "unmet_needs_reported": true,
+        "explained": true
+      },
+      "app": {
+        "status": "partial",
+        "code": null,
+        "counters": {
+          "steps": 7,
+          "llm_calls": 3,
+          "tools": 8,
+          "external_attempts": 13,
+          "input_token_upper_bound": 30257,
+          "output_token_upper_bound": 4320
+        },
+        "constraints": {
+          "destination_id": "1dcd292c-3225-42eb-a1fe-7c75e5ded824",
+          "timezone": "Europe/London",
+          "date_from": "2027-07-14",
+          "days": 2,
+          "daily_window": {
+            "start": "09:00:00",
+            "end": "19:00:00",
+            "last_entry": null
+          },
+          "start": null,
+          "end": null,
+          "mode": "transit",
+          "allow_estimated_walking": true,
+          "require_checked_hours": false,
+          "require_verified_budget": false,
+          "accessibility_required": false,
+          "max_walk_m_day": 8000,
+          "max_walk_m_leg": 2000,
+          "pace": "slow",
+          "currency": "GBP",
+          "adults": 1,
+          "budget_pence": null,
+          "day_budget_pence": null,
+          "meal_window": {
+            "start": "12:30:00",
+            "end": "14:00:00",
+            "last_entry": null
+          },
+          "dinner_window": {
+            "start": "18:30:00",
+            "end": "20:30:00",
+            "last_entry": null
+          },
+          "meal_minutes": 45,
+          "meal_allowance_pence": null,
+          "excluded_place_ids": [],
+          "excluded_categories": [],
+          "must_see_ids": [],
+          "appointments": [],
+          "first_day_start": null,
+          "last_day_end": null,
+          "first_day_end": null,
+          "indoor_until": "17:00:00",
+          "indoor_from": "10:00:00",
+          "closed_dates": []
+        },
+        "days": [
+          {
+            "date": "2027-07-14",
+            "items": [
+              [
+                "visit",
+                "St James's Park",
+                "09:00",
+                "10:10"
+              ],
+              [
+                "visit",
+                "Buckingham Palace",
+                "10:26",
+                "11:01"
+              ],
+              [
+                "visit",
+                "Green Park",
+                "11:13",
+                "12:08"
+              ],
+              [
+                "break",
+                "Unbooked meal break",
+                "12:30",
+                "13:15"
+              ],
+              [
+                "visit",
+                "Downing Street",
+                "13:49",
+                "14:37"
+              ],
+              [
+                "visit",
+                "Trafalgar Square",
+                "14:54",
+                "15:36"
+              ],
+              [
+                "visit",
+                "London Eye",
+                "16:00",
+                "17:25"
+              ],
+              [
+                "visit",
+                "Piccadilly Circus",
+                "17:57",
+                "18:39"
+              ]
+            ],
+            "legs": [
+              [
+                "transit",
+                16,
+                "provider_reported"
+              ],
+              [
+                "transit",
+                11,
+                "provider_reported"
+              ],
+              [
+                "transit",
+                34,
+                "provider_reported"
+              ],
+              [
+                "transit",
+                16,
+                "provider_reported"
+              ],
+              [
+                "transit",
+                24,
+                "provider_reported"
+              ],
+              [
+                "transit",
+                31,
+                "provider_reported"
+              ]
+            ]
+          },
+          {
+            "date": "2027-07-15",
+            "items": [
+              [
+                "visit",
+                "Hyde Park",
+                "10:00",
+                "11:40"
+              ],
+              [
+                "visit",
+                "Marble Arch",
+                "12:01",
+                "12:43"
+              ],
+              [
+                "break",
+                "Unbooked meal break",
+                "12:43",
+                "13:28"
+              ],
+              [
+                "visit",
+                "Regent's Park",
+                "14:05",
+                "15:45"
+              ],
+              [
+                "visit",
+                "Albert Memorial",
+                "16:23",
+                "17:05"
+              ]
+            ],
+            "legs": [
+              [
+                "transit",
+                21,
+                "provider_reported"
+              ],
+              [
+                "transit",
+                37,
+                "provider_reported"
+              ],
+              [
+                "transit",
+                38,
+                "estimated"
+              ]
+            ]
+          }
+        ],
+        "ideas": [
+          [
+            "2027-07-14",
+            "The Criterion Theatre",
+            "Piccadilly Circus",
+            34
+          ],
+          [
+            "2027-07-14",
+            "London Palladium",
+            "Piccadilly Circus",
+            701
+          ],
+          [
+            "2027-07-15",
+            "Regent's Park Open Air Theatre",
+            "Regent's Park",
+            419
+          ],
+          [
+            "2027-07-15",
+            "Swimming in the Serpentine",
+            "Hyde Park",
+            560
+          ]
+        ],
+        "hours": {
+          "St James's Park": "provider_reported",
+          "Buckingham Palace": "provider_reported",
+          "Green Park": "unknown",
+          "Downing Street": "unknown",
+          "Trafalgar Square": "unknown",
+          "London Eye": "provider_reported",
+          "Piccadilly Circus": "unknown",
+          "Hyde Park": "unknown",
+          "Marble Arch": "unknown",
+          "Regent's Park": "unknown",
+          "Primrose Hill": "unknown",
+          "Albert Memorial": "unknown"
+        },
+        "story": {
+          "overview": "This plan focuses on London's beautiful Royal Parks, offering easy outdoor activities and a chance to enjoy gardens. You'll also experience iconic landmarks and public spaces in central London.",
+          "stops": [
+            [
+              "St James's Park",
+              "St James's Park is a beautiful Royal Park, perfect for easy outdoor activities and enjoying gardens.",
+              null
+            ],
+            [
+              "Buckingham Palace",
+              "You want to see the Changing of the Guard, which takes place at Buckingham Palace, the official residence of the British monarch.",
+              null
+            ],
+            [
+              "Green Park",
+              "Green Park is another of London's Royal Parks, offering green space for easy outdoor activities, located near Buckingham Palace.",
+              null
+            ],
+            [
+              "Downing Street",
+              "Downing Street, a gated street housing the official residences of the Prime Minister, is close to your other stops.",
+              null
+            ],
+            [
+              "Trafalgar Square",
+              "Trafalgar Square, a public square commemorating the Battle of Trafalgar, is close to your other stops.",
+              null
+            ],
+            [
+              "London Eye",
+              "The London Eye is a cantilevered observation wheel on the South Bank of the River Thames.",
+              "A view of the observation wheel."
+            ],
+            [
+              "Piccadilly Circus",
+              "Piccadilly Circus is a famous road junction and public space in London's West End.",
+              null
+            ],
+            [
+              "Hyde Park",
+              "Hyde Park is a large, historic Royal Park, ideal for enjoying parks and gardens.",
+              null
+            ],
+            [
+              "Marble Arch",
+              "Marble Arch is a 19th-century triumphal arch, originally designed as the state entrance to Buckingham Palace.",
+              "A photo of the white marble-faced triumphal arch."
+            ],
+            [
+              "Regent's Park",
+              "Regent's Park is one of the Royal Parks, offering extensive green spaces for parks and easy outdoor activities.",
+              null
+            ],
+            [
+              "Albert Memorial",
+              "The Albert Memorial is a Gothic Revival ciborium in Kensington Gardens, dedicated to Prince Albert.",
+              null
+            ]
+          ],
+          "needs": [
+            [
+              "Must see: Changing of the Guard",
+              "not_applied",
+              "The Changing of the Guard is a popular event, and its schedule can vary. It's advisable to check the official schedule closer to your travel date to confirm timings and ensure you don't miss it."
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "gothic-architecture",
+      "message": "Architecture fan, 2 days from November 30 2026... sorry, December 1. Gothic and Victorian Gothic buildings above all.",
+      "expected": {
+        "days": 2,
+        "date_from": "2026-12-01"
+      },
+      "checks": {
+        "plan_produced": true,
+        "run_error_code": null,
+        "days_match": true,
+        "date_match": true,
+        "not_in_past": true,
+        "visits_per_day": 5.5,
+        "max_day_spread_km": 1.9,
+        "meal_breaks_per_day": 1.0,
+        "max_end_gap_h": 2.9,
+        "idle_between_h": 0.1,
+        "reported_hours_share": 0.18,
+        "hard_violations": 0,
+        "real_leg_share": 1.0,
+        "diet_applied": null,
+        "accessibility_applied": null,
+        "low_walking_applied": null,
+        "exclusions_honoured": null,
+        "must_see_included": null,
+        "budget_applied": null,
+        "out_of_scope_reported": null,
+        "unmet_needs_reported": true,
+        "explained": true
+      },
+      "app": {
+        "status": "partial",
+        "code": null,
+        "counters": {
+          "steps": 7,
+          "llm_calls": 3,
+          "tools": 8,
+          "external_attempts": 12,
+          "input_token_upper_bound": 30651,
+          "output_token_upper_bound": 4260
+        },
+        "constraints": {
+          "destination_id": "1dcd292c-3225-42eb-a1fe-7c75e5ded824",
+          "timezone": "Europe/London",
+          "date_from": "2026-12-01",
+          "days": 2,
+          "daily_window": {
+            "start": "09:00:00",
+            "end": "19:00:00",
+            "last_entry": null
+          },
+          "start": null,
+          "end": null,
+          "mode": "transit",
+          "allow_estimated_walking": true,
+          "require_checked_hours": false,
+          "require_verified_budget": false,
+          "accessibility_required": false,
+          "max_walk_m_day": 8000,
+          "max_walk_m_leg": 2000,
+          "pace": "normal",
+          "currency": "GBP",
+          "adults": 1,
+          "budget_pence": null,
+          "day_budget_pence": null,
+          "meal_window": {
+            "start": "12:30:00",
+            "end": "14:00:00",
+            "last_entry": null
+          },
+          "dinner_window": {
+            "start": "18:30:00",
+            "end": "20:30:00",
+            "last_entry": null
+          },
+          "meal_minutes": 45,
+          "meal_allowance_pence": null,
+          "excluded_place_ids": [],
+          "excluded_categories": [],
+          "must_see_ids": [],
+          "appointments": [],
+          "first_day_start": null,
+          "last_day_end": null,
+          "first_day_end": null,
+          "indoor_until": "17:00:00",
+          "indoor_from": "10:00:00",
+          "closed_dates": []
+        },
+        "days": [
+          {
+            "date": "2026-12-01",
+            "items": [
+              [
+                "visit",
+                "Westminster Abbey",
+                "09:30",
+                "11:10"
+              ],
+              [
+                "visit",
+                "Palace of Westminster",
+                "11:29",
+                "13:09"
+              ],
+              [
+                "break",
+                "Unbooked meal break",
+                "13:09",
+                "13:54"
+              ],
+              [
+                "visit",
+                "Victoria Tower",
+                "14:16",
+                "14:46"
+              ],
+              [
+                "visit",
+                "Royal Courts of Justice",
+                "15:16",
+                "16:26"
+              ],
+              [
+                "visit",
+                "Trafalgar Square",
+                "16:48",
+                "17:23"
+              ],
+              [
+                "visit",
+                "Downing Street",
+                "17:42",
+                "18:22"
+              ]
+            ],
+            "legs": [
+              [
+                "transit",
+                19,
+                "provider_reported"
+              ],
+              [
+                "transit",
+                21,
+                "provider_reported"
+              ],
+              [
+                "transit",
+                30,
+                "provider_reported"
+              ],
+              [
+                "transit",
+                22,
+                "provider_reported"
+              ],
+              [
+                "transit",
+                18,
+                "provider_reported"
+              ]
+            ]
+          },
+          {
+            "date": "2026-12-02",
+            "items": [
+              [
+                "visit",
+                "Millennium Bridge",
+                "09:00",
+                "09:30"
+              ],
+              [
+                "visit",
+                "Southwark Cathedral",
+                "10:00",
+                "11:10"
+              ],
+              [
+                "visit",
+                "Monument to the Great Fire of London",
+                "11:24",
+                "11:59"
+              ],
+              [
+                "visit",
+                "Tower Bridge",
+                "12:23",
+                "12:58"
+              ],
+              [
+                "break",
+                "Unbooked meal break",
+                "12:58",
+                "13:43"
+              ],
+              [
+                "visit",
+                "Tower of London",
+                "13:55",
+                "16:05"
+              ]
+            ],
+            "legs": [
+              [
+                "transit",
+                23,
+                "provider_reported"
+              ],
+              [
+                "transit",
+                14,
+                "provider_reported"
+              ],
+              [
+                "transit",
+                24,
+                "provider_reported"
+              ],
+              [
+                "transit",
+                11,
+                "provider_reported"
+              ]
+            ]
+          }
+        ],
+        "ideas": [
+          [
+            "2026-12-01",
+            "English National Opera",
+            "Trafalgar Square",
+            216
+          ],
+          [
+            "2026-12-01",
+            "London School of Economics",
+            "Royal Courts of Justice",
+            235
+          ],
+          [
+            "2026-12-02",
+            "Shakespeare's Globe",
+            "Millennium Bridge",
+            261
+          ],
+          [
+            "2026-12-02",
+            "Menier Chocolate Factory",
+            "Southwark Cathedral",
+            359
+          ]
+        ],
+        "hours": {
+          "Westminster Abbey": "provider_reported",
+          "Palace of Westminster": "unknown",
+          "Victoria Tower": "unknown",
+          "Royal Courts of Justice": "provider_reported",
+          "Trafalgar Square": "unknown",
+          "Downing Street": "unknown",
+          "Millennium Bridge": "unknown",
+          "Southwark Cathedral": "unknown",
+          "Monument to the Great Fire of London": "unknown",
+          "Tower Bridge": "unknown",
+          "Tower of London": "unknown"
+        },
+        "story": {
+          "overview": "This London plan focuses on stunning Gothic and Victorian Gothic architecture, including iconic landmarks and historical sites. You'll explore magnificent churches, royal palaces, and impressive bridges, offering a deep dive into London's rich architectural heritage.",
+          "stops": [
+            [
+              "Westminster Abbey",
+              "Westminster Abbey is a must-see for its stunning Gothic architecture and historical significance, having been the site of coronations since 1066.",
+              null
+            ],
+            [
+              "Palace of Westminster",
+              "The Palace of Westminster is essential for its Gothic architecture and status as a UNESCO World Heritage Site, originally a royal palace.",
+              null
+            ],
+            [
+              "Victoria Tower",
+              "The Victoria Tower is the tallest part of the Palace of Westminster, a prime example of English Gothic architecture.",
+              "Capture the impressive height of the Victoria Tower, the tallest part of the Palace of Westminster."
+            ],
+            [
+              "Royal Courts of Justice",
+              "The Royal Courts of Justice showcases magnificent Victorian Gothic Revival architecture, designed by George Edmund Street.",
+              null
+            ],
+            [
+              "Trafalgar Square",
+              "Trafalgar Square is a significant public space in central London, close to your other stops.",
+              null
+            ],
+            [
+              "Downing Street",
+              "Downing Street is a historically important street in Westminster, housing official residences, and is close to your other stops.",
+              null
+            ],
+            [
+              "Millennium Bridge",
+              "The Millennium Bridge is a steel suspension bridge for pedestrians, linking Bankside with the City of London.",
+              "Capture the modern steel suspension design of the Millennium Bridge as it spans the River Thames."
+            ],
+            [
+              "Southwark Cathedral",
+              "Southwark Cathedral is a beautiful example of Gothic architecture, offering a deeper dive into the style as the mother church of the Diocese of Southwark.",
+              null
+            ],
+            [
+              "Monument to the Great Fire of London",
+              "The Monument to the Great Fire of London is a fluted Doric column commemorating a significant historical event, located near London Bridge.",
+              null
+            ],
+            [
+              "Tower Bridge",
+              "Tower Bridge features impressive Gothic Revival architecture and is a famous London landmark crossing the River Thames.",
+              "Capture the iconic Gothic Revival architecture of Tower Bridge as it spans the River Thames."
+            ],
+            [
+              "Tower of London",
+              "The Tower of London is a historic citadel and castle on the north bank of the River Thames, close to your other stops.",
+              null
+            ]
+          ],
+          "needs": []
+        }
+      }
+    },
+    {
+      "id": "paris-and-london",
+      "message": "We do Paris for 3 days and then London for 2 days from December 22. Plan both please, we love museums.",
+      "expected": {
+        "days": 2,
+        "date_from": "2026-12-22",
+        "out_of_scope": "Paris"
+      },
+      "checks": {
+        "plan_produced": true,
+        "run_error_code": null,
+        "days_match": true,
+        "date_match": true,
+        "not_in_past": true,
+        "visits_per_day": 4.0,
+        "max_day_spread_km": 2.2,
+        "meal_breaks_per_day": 1.0,
+        "max_end_gap_h": 1.7,
+        "idle_between_h": 0.0,
+        "reported_hours_share": 0.5,
+        "hard_violations": 0,
+        "real_leg_share": 1.0,
+        "diet_applied": null,
+        "accessibility_applied": null,
+        "low_walking_applied": null,
+        "exclusions_honoured": null,
+        "must_see_included": null,
+        "budget_applied": null,
+        "out_of_scope_reported": true,
+        "unmet_needs_reported": true,
+        "explained": true
+      },
+      "app": {
+        "status": "partial",
+        "code": null,
+        "counters": {
+          "steps": 7,
+          "llm_calls": 3,
+          "tools": 8,
+          "external_attempts": 9,
+          "input_token_upper_bound": 28284,
+          "output_token_upper_bound": 3840
+        },
+        "constraints": {
+          "destination_id": "1dcd292c-3225-42eb-a1fe-7c75e5ded824",
+          "timezone": "Europe/London",
+          "date_from": "2026-12-22",
+          "days": 2,
+          "daily_window": {
+            "start": "09:00:00",
+            "end": "19:00:00",
+            "last_entry": null
+          },
+          "start": null,
+          "end": null,
+          "mode": "transit",
+          "allow_estimated_walking": true,
+          "require_checked_hours": false,
+          "require_verified_budget": false,
+          "accessibility_required": false,
+          "max_walk_m_day": 8000,
+          "max_walk_m_leg": 2000,
+          "pace": "normal",
+          "currency": "GBP",
+          "adults": 1,
+          "budget_pence": null,
+          "day_budget_pence": null,
+          "meal_window": {
+            "start": "12:30:00",
+            "end": "14:00:00",
+            "last_entry": null
+          },
+          "dinner_window": {
+            "start": "18:30:00",
+            "end": "20:30:00",
+            "last_entry": null
+          },
+          "meal_minutes": 45,
+          "meal_allowance_pence": null,
+          "excluded_place_ids": [],
+          "excluded_categories": [],
+          "must_see_ids": [],
+          "appointments": [],
+          "first_day_start": null,
+          "last_day_end": null,
+          "first_day_end": null,
+          "indoor_until": "17:00:00",
+          "indoor_from": "10:00:00",
+          "closed_dates": []
+        },
+        "days": [
+          {
+            "date": "2026-12-22",
+            "items": [
+              [
+                "visit",
+                "BT Tower",
+                "09:00",
+                "09:35"
+              ],
+              [
+                "visit",
+                "British Museum",
+                "10:00",
+                "13:10"
+              ],
+              [
+                "break",
+                "Unbooked meal break",
+                "13:10",
+                "13:55"
+              ],
+              [
+                "visit",
+                "Piccadilly Circus",
+                "14:20",
+                "14:55"
+              ],
+              [
+                "visit",
+                "National Gallery",
+                "15:12",
+                "17:22"
+              ],
+              [
+                "visit",
+                "Downing Street",
+                "17:41",
+                "18:21"
+              ]
+            ],
+            "legs": [
+              [
+                "transit",
+                23,
+                "provider_reported"
+              ],
+              [
+                "transit",
+                25,
+                "provider_reported"
+              ],
+              [
+                "transit",
+                16,
+                "provider_reported"
+              ],
+              [
+                "transit",
+                18,
+                "provider_reported"
+              ]
+            ]
+          },
+          {
+            "date": "2026-12-23",
+            "items": [
+              [
+                "visit",
+                "Victoria and Albert Museum",
+                "10:00",
+                "13:10"
+              ],
+              [
+                "break",
+                "Unbooked meal break",
+                "13:10",
+                "13:55"
+              ],
+              [
+                "visit",
+                "Natural History Museum",
+                "14:12",
+                "16:22"
+              ],
+              [
+                "visit",
+                "Albert Memorial",
+                "16:42",
+                "17:17"
+              ]
+            ],
+            "legs": [
+              [
+                "transit",
+                17,
+                "provider_reported"
+              ],
+              [
+                "transit",
+                19,
+                "provider_reported"
+              ]
+            ]
+          }
+        ],
+        "ideas": [
+          [
+            "2026-12-22",
+            "Florence Nightingale Museum",
+            "Downing Street",
+            768
+          ],
+          [
+            "2026-12-22",
+            "The Criterion Theatre",
+            "Piccadilly Circus",
+            34
+          ],
+          [
+            "2026-12-23",
+            "Royal Albert Hall",
+            "Albert Memorial",
+            152
+          ],
+          [
+            "2026-12-23",
+            "Boating on the Serpentine",
+            "Albert Memorial",
+            1084
+          ]
+        ],
+        "hours": {
+          "BT Tower": "unknown",
+          "British Museum": "provider_reported",
+          "Piccadilly Circus": "unknown",
+          "National Gallery": "provider_reported",
+          "Downing Street": "unknown",
+          "Victoria and Albert Museum": "provider_reported",
+          "Natural History Museum": "provider_reported",
+          "Albert Memorial": "unknown"
+        },
+        "story": {
+          "overview": "This London plan focuses on your interest in museums, featuring some of the city's most prominent institutions. You'll explore human history, art, culture, applied arts, and natural history across two days, with additional stops for sightseeing.",
+          "stops": [
+            [
+              "BT Tower",
+              "This communications tower, built in 1964, is a modern architectural landmark close to your other stops.",
+              null
+            ],
+            [
+              "British Museum",
+              "As a major museum, the British Museum is an excellent choice to start exploring your interest in museums, with its vast collection documenting human culture.",
+              null
+            ],
+            [
+              "Piccadilly Circus",
+              "This historic road junction and public space, established in 1819, is conveniently located near your other planned activities.",
+              null
+            ],
+            [
+              "National Gallery",
+              "The National Gallery is a prominent art museum, perfect for continuing your museum exploration with its collection of paintings from the 13th to 20th centuries.",
+              null
+            ],
+            [
+              "Downing Street",
+              "This historic gated street, developed in the 1680s, houses official residences and offices, and is close to your other stops.",
+              null
+            ],
+            [
+              "Victoria and Albert Museum",
+              "The Victoria and Albert Museum is the world's largest museum of applied arts, offering a vast collection for your interest in museums.",
+              null
+            ],
+            [
+              "Natural History Museum",
+              "The Natural History Museum offers a different type of museum experience with its vast range of specimens from natural history.",
+              "Consider capturing the Romanesque Revival architecture of the museum's facade."
+            ],
+            [
+              "Albert Memorial",
+              "This Gothic Revival memorial, dedicated to Prince Albert, is close to your other stops if time allows.",
+              null
+            ]
+          ],
+          "needs": [
+            [
+              "Paris",
+              "not_applied",
+              "This plan focuses solely on London. For Paris, you would need a separate plan."
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "vague",
+      "message": "Something fun to do in London this weekend?",
+      "expected": {},
+      "checks": {
+        "plan_produced": true,
+        "run_error_code": null,
+        "days_match": null,
+        "date_match": null,
+        "not_in_past": true,
+        "visits_per_day": 5.0,
+        "max_day_spread_km": 2.8,
+        "meal_breaks_per_day": 1.0,
+        "max_end_gap_h": 3.0,
+        "idle_between_h": 0.1,
+        "reported_hours_share": 0.4,
+        "hard_violations": 0,
+        "real_leg_share": 0.88,
+        "diet_applied": null,
+        "accessibility_applied": null,
+        "low_walking_applied": null,
+        "exclusions_honoured": null,
+        "must_see_included": null,
+        "budget_applied": null,
+        "out_of_scope_reported": null,
+        "unmet_needs_reported": true,
+        "explained": true
+      },
+      "app": {
+        "status": "partial",
+        "code": null,
+        "counters": {
+          "steps": 7,
+          "llm_calls": 3,
+          "tools": 8,
+          "external_attempts": 12,
+          "input_token_upper_bound": 29363,
+          "output_token_upper_bound": 4100
+        },
+        "constraints": {
+          "destination_id": "1dcd292c-3225-42eb-a1fe-7c75e5ded824",
+          "timezone": "Europe/London",
+          "date_from": "2026-12-05",
+          "days": 2,
+          "daily_window": {
+            "start": "09:00:00",
+            "end": "19:00:00",
+            "last_entry": null
+          },
+          "start": null,
+          "end": null,
+          "mode": "transit",
+          "allow_estimated_walking": true,
+          "require_checked_hours": false,
+          "require_verified_budget": false,
+          "accessibility_required": false,
+          "max_walk_m_day": 8000,
+          "max_walk_m_leg": 2000,
+          "pace": "normal",
+          "currency": "GBP",
+          "adults": 1,
+          "budget_pence": null,
+          "day_budget_pence": null,
+          "meal_window": {
+            "start": "12:30:00",
+            "end": "14:00:00",
+            "last_entry": null
+          },
+          "dinner_window": {
+            "start": "18:30:00",
+            "end": "20:30:00",
+            "last_entry": null
+          },
+          "meal_minutes": 45,
+          "meal_allowance_pence": null,
+          "excluded_place_ids": [],
+          "excluded_categories": [],
+          "must_see_ids": [],
+          "appointments": [],
+          "first_day_start": null,
+          "last_day_end": null,
+          "first_day_end": null,
+          "indoor_until": "17:00:00",
+          "indoor_from": "10:00:00",
+          "closed_dates": []
+        },
+        "days": [
+          {
+            "date": "2026-12-05",
+            "items": [
+              [
+                "visit",
+                "Trafalgar Square",
+                "09:00",
+                "09:35"
+              ],
+              [
+                "visit",
+                "Royal National Theatre",
+                "10:00",
+                "11:40"
+              ],
+              [
+                "visit",
+                "London Eye",
+                "11:58",
+                "12:53"
+              ],
+              [
+                "break",
+                "Unbooked meal break",
+                "12:53",
+                "13:38"
+              ],
+              [
+                "visit",
+                "Buckingham Palace",
+                "14:11",
+                "14:46"
+              ],
+              [
+                "visit",
+                "St James's Park",
+                "15:06",
+                "16:01"
+              ]
+            ],
+            "legs": [
+              [
+                "transit",
+                17,
+                "provider_reported"
+              ],
+              [
+                "transit",
+                18,
+                "provider_reported"
+              ],
+              [
+                "transit",
+                32,
+                "provider_reported"
+              ],
+              [
+                "transit",
+                19,
+                "estimated"
+              ]
+            ]
+          },
+          {
+            "date": "2026-12-06",
+            "items": [
+              [
+                "visit",
+                "BT Tower",
+                "09:00",
+                "09:35"
+              ],
+              [
+                "visit",
+                "British Museum",
+                "10:00",
+                "13:10"
+              ],
+              [
+                "break",
+                "Unbooked meal break",
+                "13:10",
+                "13:55"
+              ],
+              [
+                "visit",
+                "Hyde Park",
+                "14:43",
+                "15:53"
+              ],
+              [
+                "visit",
+                "Piccadilly Circus",
+                "16:25",
+                "17:00"
+              ],
+              [
+                "visit",
+                "Soho Square",
+                "17:17",
+                "17:52"
+              ]
+            ],
+            "legs": [
+              [
+                "transit",
+                23,
+                "provider_reported"
+              ],
+              [
+                "transit",
+                48,
+                "provider_reported"
+              ],
+              [
+                "transit",
+                31,
+                "provider_reported"
+              ],
+              [
+                "transit",
+                17,
+                "provider_reported"
+              ]
+            ]
+          }
+        ],
+        "ideas": [
+          [
+            "2026-12-05",
+            "English National Opera",
+            "Trafalgar Square",
+            216
+          ],
+          [
+            "2026-12-05",
+            "London School of Economics",
+            "Royal National Theatre",
+            778
+          ],
+          [
+            "2026-12-06",
+            "The Criterion Theatre",
+            "Piccadilly Circus",
+            34
+          ],
+          [
+            "2026-12-06",
+            "Boating on the Serpentine",
+            "Hyde Park",
+            318
+          ]
+        ],
+        "hours": {
+          "Trafalgar Square": "unknown",
+          "Royal National Theatre": "unknown",
+          "London Eye": "provider_reported",
+          "Buckingham Palace": "provider_reported",
+          "Natural History Museum": "provider_reported",
+          "St James's Park": "provider_reported",
+          "BT Tower": "unknown",
+          "British Museum": "provider_reported",
+          "Hyde Park": "unknown",
+          "Piccadilly Circus": "unknown",
+          "Soho Square": "unknown"
+        },
+        "story": {
+          "overview": "This London plan offers a mix of iconic landmarks, cultural experiences, and relaxing green spaces. You'll explore historical sites, enjoy fun activities, and discover some of London's most famous attractions.",
+          "stops": [
+            [
+              "Trafalgar Square",
+              "Trafalgar Square is a historic public space in central London, commemorating a significant British naval victory.",
+              null
+            ],
+            [
+              "Royal National Theatre",
+              "The Royal National Theatre offers a fun cultural activity, providing a chance to see a performance or explore the building dedicated to performing arts.",
+              null
+            ],
+            [
+              "London Eye",
+              "The London Eye is a fun activity with great views of the city, being the world's tallest cantilevered observation wheel and a popular tourist attraction.",
+              "Capture the impressive cantilevered observation wheel."
+            ],
+            [
+              "Buckingham Palace",
+              "Buckingham Palace is a famous landmark and a travel guide highlight, offering a fun photo opportunity at the official residence of the British monarch.",
+              "Photograph the Neoclassical and Georgian architecture of the palace facade."
+            ],
+            [
+              "St James's Park",
+              "St James's Park is a beautiful royal park, offering a fun and relaxing outdoor experience with scenic views in central London.",
+              null
+            ],
+            [
+              "BT Tower",
+              "The BT Tower is a communications tower in Fitzrovia, known for its modern architecture.",
+              "Capture the distinctive modern architecture of the BT Tower."
+            ],
+            [
+              "British Museum",
+              "The British Museum is a major cultural institution and a travel guide highlight, offering a broad range of exhibits for a fun and educational activity, documenting human history, art, and culture.",
+              null
+            ],
+            [
+              "Hyde Park",
+              "Hyde Park offers a fun outdoor activity, perfect for a leisurely stroll or enjoying the green space as a historic Royal Park.",
+              null
+            ],
+            [
+              "Piccadilly Circus",
+              "Piccadilly Circus is a famous road junction and public space in London's West End, connecting major streets.",
+              null
+            ],
+            [
+              "Soho Square",
+              "Soho Square is a garden square in Soho, offering a public park with a historic statue of Charles II.",
+              null
+            ]
+          ],
+          "needs": []
+        }
+      }
+    },
+    {
+      "id": "tr-family-history",
+      "message": "Eşim ve 12 yaşındaki oğlumla 18 Aralık'tan itibaren 3 gün Londra'dayız. Tarih ve kraliyet yerlerini seviyoruz, helal yemek yiyoruz.",
+      "expected": {
+        "days": 3,
+        "date_from": "2026-12-18",
+        "diet": "halal"
+      },
+      "checks": {
+        "plan_produced": true,
+        "run_error_code": null,
+        "days_match": true,
+        "date_match": true,
+        "not_in_past": true,
+        "visits_per_day": 4.33,
+        "max_day_spread_km": 2.9,
+        "meal_breaks_per_day": 1.0,
+        "max_end_gap_h": 4.0,
+        "idle_between_h": 0.6,
+        "reported_hours_share": 0.15,
+        "hard_violations": 0,
+        "real_leg_share": 0.8,
+        "diet_applied": true,
+        "accessibility_applied": null,
+        "low_walking_applied": null,
+        "exclusions_honoured": null,
+        "must_see_included": null,
+        "budget_applied": null,
+        "out_of_scope_reported": null,
+        "unmet_needs_reported": true,
+        "explained": true
+      },
+      "app": {
+        "status": "partial",
+        "code": null,
+        "counters": {
+          "steps": 8,
+          "llm_calls": 3,
+          "tools": 9,
+          "external_attempts": 12,
+          "input_token_upper_bound": 31861,
+          "output_token_upper_bound": 4600
+        },
+        "constraints": {
+          "destination_id": "1dcd292c-3225-42eb-a1fe-7c75e5ded824",
+          "timezone": "Europe/London",
+          "date_from": "2026-12-18",
+          "days": 3,
+          "daily_window": {
+            "start": "09:00:00",
+            "end": "19:00:00",
+            "last_entry": null
+          },
+          "start": null,
+          "end": null,
+          "mode": "transit",
+          "allow_estimated_walking": true,
+          "require_checked_hours": false,
+          "require_verified_budget": false,
+          "accessibility_required": false,
+          "max_walk_m_day": 8000,
+          "max_walk_m_leg": 2000,
+          "pace": "slow",
+          "currency": "GBP",
+          "adults": 1,
+          "budget_pence": null,
+          "day_budget_pence": null,
+          "meal_window": {
+            "start": "12:30:00",
+            "end": "14:00:00",
+            "last_entry": null
+          },
+          "dinner_window": {
+            "start": "18:30:00",
+            "end": "20:30:00",
+            "last_entry": null
+          },
+          "meal_minutes": 45,
+          "meal_allowance_pence": null,
+          "excluded_place_ids": [],
+          "excluded_categories": [],
+          "must_see_ids": [],
+          "appointments": [],
+          "first_day_start": null,
+          "last_day_end": null,
+          "first_day_end": null,
+          "indoor_until": "17:00:00",
+          "indoor_from": "10:00:00",
+          "closed_dates": []
+        },
+        "days": [
+          {
+            "date": "2026-12-18",
+            "items": [
+              [
+                "visit",
+                "Tower Bridge",
+                "09:00",
+                "09:35"
+              ],
+              [
+                "visit",
+                "Tower of London",
+                "10:00",
+                "13:10"
+              ],
+              [
+                "break",
+                "Unbooked meal break",
+                "13:10",
+                "13:55"
+              ],
+              [
+                "visit",
+                "The Shard",
+                "14:20",
+                "15:45"
+              ],
+              [
+                "visit",
+                "London Bridge",
+                "15:57",
+                "16:32"
+              ],
+              [
+                "visit",
+                "Monument to the Great Fire of London",
+                "16:47",
+                "17:29"
+              ],
+              [
+                "visit",
+                "Millennium Bridge",
+                "17:51",
+                "18:26"
+              ]
+            ],
+            "legs": [
+              [
+                "transit",
+                11,
+                "provider_reported"
+              ],
+              [
+                "transit",
+                25,
+                "provider_reported"
+              ],
+              [
+                "transit",
+                11,
+                "provider_reported"
+              ],
+              [
+                "transit",
+                15,
+                "provider_reported"
+              ],
+              [
+                "transit",
+                21,
+                "estimated"
+              ]
+            ]
+          },
+          {
+            "date": "2026-12-19",
+            "items": [
+              [
+                "visit",
+                "British Museum",
+                "10:00",
+                "13:10"
+              ],
+              [
+                "break",
+                "Unbooked meal break",
+                "13:10",
+                "13:55"
+              ],
+              [
+                "visit",
+                "British Library",
+                "14:25",
+                "16:05"
+              ],
+              [
+                "visit",
+                "Trafalgar Square",
+                "16:44",
+                "17:26"
+              ],
+              [
+                "visit",
+                "Downing Street",
+                "17:45",
+                "18:33"
+              ]
+            ],
+            "legs": [
+              [
+                "transit",
+                30,
+                "provider_reported"
+              ],
+              [
+                "transit",
+                39,
+                "provider_reported"
+              ],
+              [
+                "transit",
+                18,
+                "provider_reported"
+              ]
+            ]
+          },
+          {
+            "date": "2026-12-20",
+            "items": [
+              [
+                "visit",
+                "Greenwich",
+                "09:00",
+                "10:10"
+              ],
+              [
+                "visit",
+                "Royal Observatory",
+                "10:28",
+                "12:08"
+              ],
+              [
+                "break",
+                "Unbooked meal break",
+                "12:30",
+                "13:15"
+              ],
+              [
+                "visit",
+                "Trinity Laban Conservatoire of Music and Dance",
+                "13:34",
+                "14:59"
+              ]
+            ],
+            "legs": [
+              [
+                "transit",
+                18,
+                "estimated"
+              ],
+              [
+                "transit",
+                19,
+                "provider_reported"
+              ]
+            ]
+          }
+        ],
+        "ideas": [
+          [
+            "2026-12-18",
+            "Shakespeare's Globe",
+            "Millennium Bridge",
+            261
+          ],
+          [
+            "2026-12-18",
+            "Menier Chocolate Factory",
+            "The Shard",
+            529
+          ],
+          [
+            "2026-12-19",
+            "English National Opera",
+            "Trafalgar Square",
+            216
+          ],
+          [
+            "2026-12-19",
+            "Conway Hall",
+            "British Museum",
+            599
+          ],
+          [
+            "2026-12-20",
+            "Greenwich Royal Tours",
+            "Trinity Laban Conservatoire of Music and Dance",
+            361
+          ],
+          [
+            "2026-12-20",
+            "Walk the Thames Path",
+            "Trinity Laban Conservatoire of Music and Dance",
+            371
+          ]
+        ],
+        "hours": {
+          "Tower Bridge": "unknown",
+          "Tower of London": "unknown",
+          "The Shard": "unknown",
+          "London Bridge": "unknown",
+          "Monument to the Great Fire of London": "unknown",
+          "Millennium Bridge": "unknown",
+          "British Museum": "provider_reported",
+          "British Library": "provider_reported",
+          "Trafalgar Square": "unknown",
+          "Downing Street": "unknown",
+          "Greenwich": "unknown",
+          "Royal Observatory": "unknown",
+          "Trinity Laban Conservatoire of Music and Dance": "unknown"
+        },
+        "story": {
+          "overview": "Bu Londra planı, kraliyet tarihi ve genel tarihle ilgilenenler için özel olarak hazırlandı. Londra'nın ikonik simge yapılarını, tarihi kalelerini ve müzelerini keşfedeceksiniz. Plan, şehrin zengin geçmişine ve kültürel mirasına derinlemesine bir bakış sunuyor.",
+          "stops": [
+            [
+              "Tower Bridge",
+              "Bu köprü, 1886-1894 yılları arasında inşa edilmiş Gotik Uyanış mimarisine sahip bir mühendislik harikasıdır ve Londra Kulesi'ne yakındır.",
+              "Gotik Uyanış mimarisine sahip kulelerin ve asma köprünün fotoğraflarını çekin."
+            ],
+            [
+              "Tower of London",
+              "Londra Kulesi, kraliyet tarihi ve genel tarihle ilgilenenler için mutlaka görülmesi gereken bir yerdir ve yüzyıllar süren İngiliz geçmişine derinlemesine bir bakış sunar.",
+              null
+            ],
+            [
+              "The Shard",
+              "Bu neo-fütüristik gökdelen, Londra Köprüsü'ne yakın konumdadır ve modern mimariye ilgi duyanlar için uygun olabilir.",
+              null
+            ],
+            [
+              "London Bridge",
+              "Londra Köprüsü, Roma dönemine kadar uzanan kökenleriyle uzun bir tarihe sahiptir ve genel tarihle ilgilenenler için önemlidir.",
+              null
+            ],
+            [
+              "Monument to the Great Fire of London",
+              "Bu Dorik sütun, 1666 Büyük Londra Yangını'nı anmak için inşa edilmiştir ve Londra Köprüsü'nün kuzey ucuna yakındır.",
+              null
+            ],
+            [
+              "Millennium Bridge",
+              "Bu çelik asma yaya köprüsü, Bankside'ı Londra Şehri'ne bağlar ve Thames Nehri üzerinde modern bir geçiş sunar.",
+              null
+            ],
+            [
+              "British Museum",
+              "British Museum, insanlık tarihi, sanatı ve kültürü üzerine geniş koleksiyonlarıyla genel tarih için mükemmeldir.",
+              null
+            ],
+            [
+              "British Library",
+              "British Library, muazzam bir tarihi belge koleksiyonuna ev sahipliği yaparak tarih meraklıları için bir hazine sandığıdır.",
+              null
+            ],
+            [
+              "Trafalgar Square",
+              "Bu meydan, 19. yüzyılın başlarında kurulmuştur ve Napolyon Savaşları'ndaki İngiliz deniz zaferini anmaktadır.",
+              null
+            ],
+            [
+              "Downing Street",
+              "Downing Street, Birleşik Krallık Başbakanı ve Maliye Bakanı'nın resmi konutlarına ve ofislerine ev sahipliği yapan tarihi bir caddedir.",
+              null
+            ],
+            [
+              "Greenwich",
+              "Greenwich, Kraliyet Gözlemevi de dahil olmak üzere tarih ve kraliyet tarihinin zengin bir karışımını sunar.",
+              null
+            ],
+            [
+              "Royal Observatory",
+              "Greenwich'teki Kraliyet Gözlemevi, kraliyet tarihi ve tarihi bilimsel önemi açısından önemlidir.",
+              null
+            ],
+            [
+              "Trinity Laban Conservatoire of Music and Dance",
+              "Bu konservatuvar, müzik ve dans eğitimi sunar ve Greenwich'teki diğer duraklarınıza yakındır.",
+              null
+            ]
+          ],
+          "needs": [
+            [
+              "halal food",
+              "partly",
+              "Her yemek molası, o durağın yakınındaki helal restoranlar için bir harita aramasına bağlanır. Uygulama restoranları kontrol etmez; lütfen restoranla teyit edin."
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "tr-solo-art",
+      "message": "Tek başıma 2 günlüğüne 9 Ocak'ta Londra'ya gidiyorum. Sanat müzeleri ve galerileri çok severim, akşamları da gezmek istiyorum.",
+      "expected": {
+        "days": 2,
+        "date_from": "2027-01-09"
+      },
+      "checks": {
+        "plan_produced": true,
+        "run_error_code": null,
+        "days_match": true,
+        "date_match": true,
+        "not_in_past": true,
+        "visits_per_day": 4.5,
+        "max_day_spread_km": 3.7,
+        "meal_breaks_per_day": 2.0,
+        "max_end_gap_h": 2.2,
+        "idle_between_h": 4.4,
+        "reported_hours_share": 0.22,
+        "hard_violations": 0,
+        "real_leg_share": 0.86,
+        "diet_applied": null,
+        "accessibility_applied": null,
+        "low_walking_applied": null,
+        "exclusions_honoured": null,
+        "must_see_included": null,
+        "budget_applied": null,
+        "out_of_scope_reported": null,
+        "unmet_needs_reported": true,
+        "explained": true
+      },
+      "app": {
+        "status": "partial",
+        "code": null,
+        "counters": {
+          "steps": 7,
+          "llm_calls": 3,
+          "tools": 8,
+          "external_attempts": 11,
+          "input_token_upper_bound": 29189,
+          "output_token_upper_bound": 4000
+        },
+        "constraints": {
+          "destination_id": "1dcd292c-3225-42eb-a1fe-7c75e5ded824",
+          "timezone": "Europe/London",
+          "date_from": "2027-01-09",
+          "days": 2,
+          "daily_window": {
+            "start": "09:00:00",
+            "end": "21:30:00",
+            "last_entry": null
+          },
+          "start": null,
+          "end": null,
+          "mode": "transit",
+          "allow_estimated_walking": true,
+          "require_checked_hours": false,
+          "require_verified_budget": false,
+          "accessibility_required": false,
+          "max_walk_m_day": 8000,
+          "max_walk_m_leg": 2000,
+          "pace": "normal",
+          "currency": "GBP",
+          "adults": 1,
+          "budget_pence": null,
+          "day_budget_pence": null,
+          "meal_window": {
+            "start": "12:30:00",
+            "end": "14:00:00",
+            "last_entry": null
+          },
+          "dinner_window": {
+            "start": "18:30:00",
+            "end": "20:30:00",
+            "last_entry": null
+          },
+          "meal_minutes": 45,
+          "meal_allowance_pence": null,
+          "excluded_place_ids": [],
+          "excluded_categories": [],
+          "must_see_ids": [],
+          "appointments": [],
+          "first_day_start": null,
+          "last_day_end": null,
+          "first_day_end": null,
+          "indoor_until": "17:00:00",
+          "indoor_from": "10:00:00",
+          "closed_dates": []
+        },
+        "days": [
+          {
+            "date": "2027-01-09",
+            "items": [
+              [
+                "visit",
+                "Piccadilly Circus",
+                "09:00",
+                "09:35"
+              ],
+              [
+                "visit",
+                "National Gallery",
+                "10:00",
+                "13:10"
+              ],
+              [
+                "break",
+                "Unbooked meal break",
+                "13:10",
+                "13:55"
+              ],
+              [
+                "visit",
+                "Royal Opera House",
+                "14:12",
+                "15:22"
+              ],
+              [
+                "visit",
+                "Charing Cross",
+                "15:43",
+                "16:18"
+              ],
+              [
+                "visit",
+                "Downing Street",
+                "16:32",
+                "17:12"
+              ],
+              [
+                "break",
+                "Unbooked dinner break",
+                "18:30",
+                "19:15"
+              ]
+            ],
+            "legs": [
+              [
+                "transit",
+                15,
+                "provider_reported"
+              ],
+              [
+                "transit",
+                17,
+                "provider_reported"
+              ],
+              [
+                "transit",
+                21,
+                "provider_reported"
+              ],
+              [
+                "transit",
+                14,
+                "provider_reported"
+              ]
+            ]
+          },
+          {
+            "date": "2027-01-10",
+            "items": [
+              [
+                "visit",
+                "Trafalgar Square",
+                "09:00",
+                "09:35"
+              ],
+              [
+                "break",
+                "Unbooked meal break",
+                "12:30",
+                "13:15"
+              ],
+              [
+                "visit",
+                "Tate Modern",
+                "13:45",
+                "16:55"
+              ],
+              [
+                "visit",
+                "Millennium Bridge",
+                "17:06",
+                "17:36"
+              ],
+              [
+                "visit",
+                "Tower Bridge",
+                "18:02",
+                "18:32"
+              ],
+              [
+                "break",
+                "Unbooked dinner break",
+                "18:32",
+                "19:17"
+              ]
+            ],
+            "legs": [
+              [
+                "transit",
+                30,
+                "provider_reported"
+              ],
+              [
+                "transit",
+                10,
+                "provider_reported"
+              ],
+              [
+                "transit",
+                26,
+                "estimated"
+              ]
+            ]
+          }
+        ],
+        "ideas": [
+          [
+            "2027-01-09",
+            "Florence Nightingale Museum",
+            "Downing Street",
+            768
+          ],
+          [
+            "2027-01-09",
+            "The Criterion Theatre",
+            "Piccadilly Circus",
+            34
+          ],
+          [
+            "2027-01-10",
+            "Menier Chocolate Factory",
+            "Tate Modern",
+            502
+          ],
+          [
+            "2027-01-10",
+            "Shakespeare's Globe",
+            "Tate Modern",
+            171
+          ]
+        ],
+        "hours": {
+          "Piccadilly Circus": "unknown",
+          "National Gallery": "provider_reported",
+          "Royal Opera House": "unknown",
+          "Charing Cross": "unknown",
+          "Downing Street": "unknown",
+          "Trafalgar Square": "unknown",
+          "Tate Modern": "provider_reported",
+          "Millennium Bridge": "unknown",
+          "Guildhall Art Gallery": "provider_reported",
+          "Tower Bridge": "unknown"
+        },
+        "story": {
+          "overview": "Bu Londra planı, sanat müzeleri ve galerilerine ilgi duyanlar için tasarlanmıştır. Avrupa resimlerinden modern ve çağdaş sanata kadar geniş bir yelpazeyi kapsayan önemli sanat duraklarını ziyaret edeceksiniz. Ayrıca, Londra'nın ikonik meydanlarını ve köprülerini de göreceksiniz.",
+          "stops": [
+            [
+              "Piccadilly Circus",
+              "Günün diğer duraklarınıza yakınlığı nedeniyle, zamanınız olursa bu yol kavşağını ve halka açık alanı ziyaret edebilirsiniz.",
+              null
+            ],
+            [
+              "National Gallery",
+              "Sanat müzeleri ve galerilerine olan ilginiz göz önüne alındığında, 13. yüzyılın ortalarından 1900'e kadar uzanan 2.300'den fazla tablodan oluşan geniş koleksiyonuyla Ulusal Galeri'yi mutlaka görmelisiniz.",
+              "Güzel Gürcü mimarisine sahip binanın bir fotoğrafını çekin."
+            ],
+            [
+              "Royal Opera House",
+              "Günün diğer duraklarınıza yakınlığı nedeniyle, zamanınız olursa bu tiyatroyu ziyaret edebilirsiniz.",
+              null
+            ],
+            [
+              "Charing Cross",
+              "Günün diğer duraklarınıza yakınlığı nedeniyle, zamanınız olursa bu kavşağı ziyaret edebilirsiniz.",
+              null
+            ],
+            [
+              "Downing Street",
+              "Günün diğer duraklarınıza yakınlığı nedeniyle, zamanınız olursa bu sokağı ziyaret edebilirsiniz.",
+              null
+            ],
+            [
+              "Trafalgar Square",
+              "Günün diğer duraklarınıza yakınlığı nedeniyle, zamanınız olursa bu halka açık meydanı ziyaret edebilirsiniz.",
+              null
+            ],
+            [
+              "Tate Modern",
+              "Modern sanata olan ilginiz için Tate Modern mükemmeldir; Birleşik Krallık'ın uluslararası modern ve çağdaş sanat koleksiyonuna ev sahipliği yapmaktadır.",
+              null
+            ],
+            [
+              "Millennium Bridge",
+              "Günün diğer duraklarınıza yakınlığı nedeniyle, zamanınız olursa bu yaya köprüsünü ziyaret edebilirsiniz.",
+              "Thames Nehri üzerindeki çelik asma köprünün bir fotoğrafını çekin."
+            ],
+            [
+              "Tower Bridge",
+              "Günün diğer duraklarınıza yakınlığı nedeniyle, zamanınız olursa bu köprüyü ziyaret edebilirsiniz.",
+              "Gotik Canlanma mimarisine sahip kule köprüsünün bir fotoğrafını çekin."
+            ]
+          ],
+          "needs": [
+            [
+              "Daily hours",
+              "applied",
+              "Her gün 09:00-21:30 saatleri arasında açıktır. 17:00'den sonraki duraklar dışarıdan görülen yerler veya çoğu mekan o zamana kadar kapandığı için OpenStreetMap saatlerine göre açık olan yerlerdir."
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "tr-couple-landmarks",
+      "message": "Sevgilimle 14 Şubat'ta tek bir gün Londra'dayız. Ünlü yerleri görüp güzel fotoğraflar çekmek istiyoruz, çok yürümek istemiyoruz.",
+      "expected": {
+        "days": 1,
+        "date_from": "2027-02-14",
+        "low_walking": true
+      },
+      "checks": {
+        "plan_produced": true,
+        "run_error_code": null,
+        "days_match": true,
+        "date_match": true,
+        "not_in_past": true,
+        "visits_per_day": 5.0,
+        "max_day_spread_km": 4.5,
+        "meal_breaks_per_day": 1.0,
+        "max_end_gap_h": 2.3,
+        "idle_between_h": 0.1,
+        "reported_hours_share": 0.4,
+        "hard_violations": 0,
+        "real_leg_share": 1.0,
+        "diet_applied": null,
+        "accessibility_applied": null,
+        "low_walking_applied": true,
+        "exclusions_honoured": null,
+        "must_see_included": null,
+        "budget_applied": null,
+        "out_of_scope_reported": null,
+        "unmet_needs_reported": true,
+        "explained": true
+      },
+      "app": {
+        "status": "partial",
+        "code": null,
+        "counters": {
+          "steps": 6,
+          "llm_calls": 3,
+          "tools": 7,
+          "external_attempts": 7,
+          "input_token_upper_bound": 26805,
+          "output_token_upper_bound": 3420
+        },
+        "constraints": {
+          "destination_id": "1dcd292c-3225-42eb-a1fe-7c75e5ded824",
+          "timezone": "Europe/London",
+          "date_from": "2027-02-14",
+          "days": 1,
+          "daily_window": {
+            "start": "09:00:00",
+            "end": "19:00:00",
+            "last_entry": null
+          },
+          "start": null,
+          "end": null,
+          "mode": "transit",
+          "allow_estimated_walking": true,
+          "require_checked_hours": false,
+          "require_verified_budget": false,
+          "accessibility_required": false,
+          "max_walk_m_day": 3000,
+          "max_walk_m_leg": 800,
+          "pace": "normal",
+          "currency": "GBP",
+          "adults": 1,
+          "budget_pence": null,
+          "day_budget_pence": null,
+          "meal_window": {
+            "start": "12:30:00",
+            "end": "14:00:00",
+            "last_entry": null
+          },
+          "dinner_window": {
+            "start": "18:30:00",
+            "end": "20:30:00",
+            "last_entry": null
+          },
+          "meal_minutes": 45,
+          "meal_allowance_pence": null,
+          "excluded_place_ids": [],
+          "excluded_categories": [],
+          "must_see_ids": [],
+          "appointments": [],
+          "first_day_start": null,
+          "last_day_end": null,
+          "first_day_end": null,
+          "indoor_until": "17:00:00",
+          "indoor_from": "10:00:00",
+          "closed_dates": []
+        },
+        "days": [
+          {
+            "date": "2027-02-14",
+            "items": [
+              [
+                "visit",
+                "Trafalgar Square",
+                "09:00",
+                "09:35"
+              ],
+              [
+                "visit",
+                "Palace of Westminster",
+                "10:00",
+                "10:35"
+              ],
+              [
+                "visit",
+                "The Photographers' Gallery",
+                "11:03",
+                "12:43"
+              ],
+              [
+                "break",
+                "Unbooked meal break",
+                "12:43",
+                "13:28"
+              ],
+              [
+                "visit",
+                "St Paul's Cathedral",
+                "14:00",
+                "15:40"
+              ],
+              [
+                "visit",
+                "Tower Bridge",
+                "16:08",
+                "16:43"
+              ]
+            ],
+            "legs": [
+              [
+                "transit",
+                21,
+                "provider_reported"
+              ],
+              [
+                "transit",
+                28,
+                "provider_reported"
+              ],
+              [
+                "transit",
+                32,
+                "provider_reported"
+              ],
+              [
+                "transit",
+                28,
+                "provider_reported"
+              ]
+            ]
+          }
+        ],
+        "ideas": [
+          [
+            "2027-02-14",
+            "London Palladium",
+            "The Photographers' Gallery",
+            132
+          ],
+          [
+            "2027-02-14",
+            "English National Opera",
+            "Trafalgar Square",
+            216
+          ]
+        ],
+        "hours": {
+          "Trafalgar Square": "unknown",
+          "Palace of Westminster": "unknown",
+          "The Photographers' Gallery": "provider_reported",
+          "St Paul's Cathedral": "provider_reported",
+          "Tower Bridge": "unknown"
+        },
+        "story": {
+          "overview": "Bu Londra planı, ünlü simge yapıları ve fotoğrafçılık ilgi alanlarınızı bir araya getiriyor. Tarihi mekanları keşfedecek ve fotoğraf çekmek için harika fırsatlar bulacaksınız.",
+          "stops": [
+            [
+              "Trafalgar Square",
+              "Bu durak, diğer duraklarınıza yakınlığı nedeniyle seçilmiştir ve zamanınız olursa ziyaret edebilirsiniz.",
+              null
+            ],
+            [
+              "Palace of Westminster",
+              "Ünlü simge yapılara olan ilginiz nedeniyle seçilen Westminster Sarayı, UNESCO Dünya Mirası Alanı ve önemli bir yapıdır.",
+              null
+            ],
+            [
+              "The Photographers' Gallery",
+              "Fotoğrafçılığa olan ilginizi dile getirdiğiniz için, The Photographers' Gallery bu sanat formuna adanmıştır.",
+              null
+            ],
+            [
+              "St Paul's Cathedral",
+              "St Paul Katedrali, ünlü bir simge yapıdır ve fotoğrafçılık için etkileyici mimari sunar.",
+              null
+            ],
+            [
+              "Tower Bridge",
+              "Tower Bridge, ünlü bir simge yapıdır ve özellikle romantik bir gezi için harika fotoğraf fırsatları sunar.",
+              "Gotik Canlanma mimarisine sahip bu birleşik baskül ve asma köprünün fotoğrafını çekin."
+            ]
+          ],
+          "needs": [
+            [
+              "Limited walking",
+              "partly",
+              "Duraklar arasında toplu taşıma kullanmayı ve kısa yürüyüş mesafelerini tercih etmeyi düşünebilirsiniz. Mekanlarda ve istasyonlarda engelsiz erişim garanti edilemez."
+            ],
+            [
+              "romantic trip",
+              "not_verifiable",
+              "Romantik bir gezi için, her durağın sunduğu atmosferin tadını çıkarın ve özel anlar yaratmak için zaman ayırın."
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "music-fans",
+      "message": "Two music fans, one day on March 20. Anything connected with the Beatles, rock history or classical concert halls.",
+      "expected": {
+        "days": 1,
+        "date_from": "2027-03-20"
+      },
+      "checks": {
+        "plan_produced": true,
+        "run_error_code": null,
+        "days_match": true,
+        "date_match": true,
+        "not_in_past": true,
+        "visits_per_day": 4.0,
+        "max_day_spread_km": 3.3,
+        "meal_breaks_per_day": 1.0,
+        "max_end_gap_h": 2.2,
+        "idle_between_h": 0.0,
+        "reported_hours_share": 0.25,
+        "hard_violations": 0,
+        "real_leg_share": 1.0,
+        "diet_applied": null,
+        "accessibility_applied": null,
+        "low_walking_applied": null,
+        "exclusions_honoured": null,
+        "must_see_included": null,
+        "budget_applied": null,
+        "out_of_scope_reported": null,
+        "unmet_needs_reported": true,
+        "explained": true
+      },
+      "app": {
+        "status": "partial",
+        "code": null,
+        "counters": {
+          "steps": 6,
+          "llm_calls": 3,
+          "tools": 7,
+          "external_attempts": 6,
+          "input_token_upper_bound": 25701,
+          "output_token_upper_bound": 3140
+        },
+        "constraints": {
+          "destination_id": "1dcd292c-3225-42eb-a1fe-7c75e5ded824",
+          "timezone": "Europe/London",
+          "date_from": "2027-03-20",
+          "days": 1,
+          "daily_window": {
+            "start": "09:00:00",
+            "end": "19:00:00",
+            "last_entry": null
+          },
+          "start": null,
+          "end": null,
+          "mode": "transit",
+          "allow_estimated_walking": true,
+          "require_checked_hours": false,
+          "require_verified_budget": false,
+          "accessibility_required": false,
+          "max_walk_m_day": 8000,
+          "max_walk_m_leg": 2000,
+          "pace": "normal",
+          "currency": "GBP",
+          "adults": 1,
+          "budget_pence": null,
+          "day_budget_pence": null,
+          "meal_window": {
+            "start": "12:30:00",
+            "end": "14:00:00",
+            "last_entry": null
+          },
+          "dinner_window": {
+            "start": "18:30:00",
+            "end": "20:30:00",
+            "last_entry": null
+          },
+          "meal_minutes": 45,
+          "meal_allowance_pence": null,
+          "excluded_place_ids": [],
+          "excluded_categories": [],
+          "must_see_ids": [],
+          "appointments": [],
+          "first_day_start": null,
+          "last_day_end": null,
+          "first_day_end": null,
+          "indoor_until": "17:00:00",
+          "indoor_from": "10:00:00",
+          "closed_dates": []
+        },
+        "days": [
+          {
+            "date": "2027-03-20",
+            "items": [
+              [
+                "visit",
+                "Madame Tussauds",
+                "09:00",
+                "11:10"
+              ],
+              [
+                "visit",
+                "Abbey Road Studios",
+                "11:32",
+                "12:42"
+              ],
+              [
+                "break",
+                "Unbooked meal break",
+                "12:42",
+                "13:27"
+              ],
+              [
+                "visit",
+                "London Zoo",
+                "14:17",
+                "15:27"
+              ],
+              [
+                "visit",
+                "London Palladium",
+                "16:06",
+                "16:46"
+              ]
+            ],
+            "legs": [
+              [
+                "transit",
+                22,
+                "provider_reported"
+              ],
+              [
+                "transit",
+                49,
+                "provider_reported"
+              ],
+              [
+                "transit",
+                39,
+                "provider_reported"
+              ]
+            ]
+          }
+        ],
+        "ideas": [
+          [
+            "2027-03-20",
+            "Wigmore Hall",
+            "London Palladium",
+            578
+          ],
+          [
+            "2027-03-20",
+            "Dominion Theatre",
+            "London Palladium",
+            752
+          ]
+        ],
+        "hours": {
+          "Madame Tussauds": "provider_reported",
+          "Abbey Road Studios": "unknown",
+          "London Zoo": "unknown",
+          "London Palladium": "unknown"
+        },
+        "story": {
+          "overview": "This plan focuses on your interest in Beatles history and rock history, with a mix of iconic London landmarks. You'll visit the famous Abbey Road Studios and the historic London Palladium, known for its televised performances.",
+          "stops": [
+            [
+              "Madame Tussauds",
+              "This stop is included as an optional activity if time permits, given its proximity to other planned locations for the day.",
+              null
+            ],
+            [
+              "Abbey Road Studios",
+              "To explore your interest in Beatles history, you will visit Abbey Road Studios, an iconic music recording studio established in 1931.",
+              "Consider a photo of the studio's exterior at 3 Abbey Road."
+            ],
+            [
+              "London Zoo",
+              "This stop is included as an optional activity if time permits, given its proximity to other planned locations for the day.",
+              null
+            ],
+            [
+              "London Palladium",
+              "To see a venue with Beatles history, the London Palladium, a Grade II* West End theatre designed by Frank Matcham and opened in 1910.",
+              "A photo of the theatre's facade on Argyll Street would be fitting."
             ]
           ],
           "needs": []

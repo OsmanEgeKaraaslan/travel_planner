@@ -31,6 +31,11 @@ class Settings(BaseSettings):
     # Also lifts the one-live-turn-per-minute rule and uses the invite-level daily
     # owner budget; global day/month budgets and concurrency are unchanged.
     local_live_turns: int | None = Field(default=None, ge=1, le=50)
+    # Development-only daily caps for local evaluation runs: the global paid-provider
+    # spend (USD micro-units, default 1,000,000 = $1) and outbound requests (default
+    # 2,000). Rejected outside development on localhost; per-run and monthly caps stay.
+    local_daily_budget_micro: int | None = Field(default=None, ge=1_000_000, le=5_000_000)
+    local_daily_requests: int | None = Field(default=None, ge=2000, le=5000)
     allow_live: bool = False
     provider_policy_path: Path | None = None
     llm_provider: Literal["mistral", "gemini"] = "mistral"
@@ -91,4 +96,8 @@ class Settings(BaseSettings):
             self.app_env != "development" or origin.hostname not in LOOPBACK_HOSTS
         ):
             raise ValueError("LOCAL_LIVE_TURNS is only allowed in development on localhost")
+        if (self.local_daily_budget_micro or self.local_daily_requests) and (
+            self.app_env != "development" or origin.hostname not in LOOPBACK_HOSTS
+        ):
+            raise ValueError("LOCAL_DAILY_* caps are only allowed in development on localhost")
         return self
