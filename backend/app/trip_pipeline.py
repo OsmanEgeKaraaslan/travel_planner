@@ -426,6 +426,31 @@ def careful_pace(request: TripRequest) -> bool:
     return request.walking in {"low", "very_low"} or request.accessibility != "none"
 
 
+# Interests that name no particular subject: served from the travel guide's listings.
+GENERIC_INTEREST_WORDS = frozenset(
+    {
+        "landmark",
+        "photo",
+        "photograph",
+        "photography",
+        "picture",
+        "instagram",
+        "sight",
+        "classic",
+        "iconic",
+        "view",
+        "highlight",
+        "attraction",
+    }
+)
+MIN_POOL = 15
+
+
+def generic_interest(interest: str) -> bool:
+    words = mention_words(interest)
+    return not words or all(w in GENERIC_INTEREST_WORDS for w in words)
+
+
 def guided_fame(entry: dict[str, Any]) -> int:
     return int(entry.get("popularity") or 0) + GUIDE_BONUS * bool(entry.get("guide"))
 
@@ -478,7 +503,8 @@ Pick about {count} stops in total for {days} day(s). Match the user's interests 
 (e.g. Roman history, Gothic churches, modern art) at least one or two matching stops when
 any are listed, even if less famous, and prefer them to famous places that match nothing
 the user said. `travel_guide` marks places Wikivoyage's London guide lists as worth
-seeing: among places that fit equally, prefer those;
+seeing: for general wishes (highlights, famous landmarks, photos) and to fill a day choose
+those; a place the guide does not list only when it matches a specific interest;
 famous places (higher popularity) only when they fit or the user wants landmarks/photos,
 so different travellers do not all get the same postcard list. Never choose an avoided
 category. Include every must_see candidate. For each pick give a short reason tied to the
@@ -674,13 +700,37 @@ class TripPipeline:
             # bridges above Tower Bridge).
             key=lambda k: (relevance[k] // 5, -guided_fame(found[k])),
         )
-        # Unmatched places: those the travel guide lists come before mere fame.
+        # The travel guide decides what is worth a visit; Wikidata and Wikipedia verify
+        # and describe it. Places the guide does not list stay only when a specific
+        # interest found them (Roman sites, Dickens); general requests ("highlights",
+        # "famous landmarks", photos) and unmatched candidates come from the guide.
+        guided = any(f.get("guide") for f in found.values())
+        generic = {t for t in request.interests if generic_interest(t)}
+
+        def specific(key: str) -> bool:
+            return any(m not in generic for m in matches.get(key, []))
+
+        def allowed(key: str) -> bool:
+            return not guided or bool(found[key].get("guide")) or specific(key)
+
+        matched = [k for k in matched if allowed(k)]
         popular = sorted(
-            (k for k in found if k not in relevance and k not in pinned),
+            (
+                k
+                for k in found
+                if k not in relevance and k not in pinned and (not guided or found[k].get("guide"))
+            ),
             key=lambda k: -guided_fame(found[k]),
         )
         order = pinned + matched[:18]
         order += [k for k in popular if k not in order]
+        if len(order) < MIN_POOL:
+            # A thin guide pool (or none, as in tests) is topped up by fame as before.
+            rest = sorted(
+                (k for k in found if k not in order and k not in pinned),
+                key=lambda k: (k not in relevance, -guided_fame(found[k])),
+            )
+            order += rest[: MIN_POOL - len(order)]
         return [found[k] for k in order[:30]], must_see
 
     def famous(
@@ -755,7 +805,9 @@ class TripPipeline:
             (
                 r
                 for r in rows
-                if int(r["popularity"] or 0) >= FILL_MIN_POPULARITY or str(r["entity_id"]) in listed
+                # Spares are guide listings when the guide is loaded; fame otherwise.
+                if (str(r["entity_id"]) in listed)
+                or (not listed and int(r["popularity"] or 0) >= FILL_MIN_POPULARITY)
             ),
             key=lambda r: (
                 -(int(r["popularity"] or 0) + GUIDE_BONUS * (str(r["entity_id"]) in listed))

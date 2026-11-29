@@ -355,6 +355,7 @@ def test_destroyed_structure_is_withdrawn_even_when_listed(db, pipeline):
         (["Q33506", "Q708676"], True),  # a museum that is also a charity
         (["Q12280", "Q44665130"], False),  # a proposed (never built) bridge
         (["Q56242215", "Q1570262"], True),  # a cathedral whose interior is unfinished
+        (["Q40244", "Q18608583"], False),  # a marathon: an event, not a place
     ],
 )
 def test_places_without_a_site_to_visit_are_not_published(db, pipeline, types, kept):

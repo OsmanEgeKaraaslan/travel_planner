@@ -97,6 +97,23 @@ Seen in the plans: Roman historians now get London Stone, the amphitheatre, Lond
 
 Problems the guide run exposed, fixed before the recheck: ranking guide-listed places strictly first filled a "highlights" day with Richmond (now a bounded bonus worth 15 sitelinks); a one-day plan centred on the model's first pick (now on the densest picks); a must-see dropped when real legs pushed it past closing (now it displaces a lesser visit). Still weak: days end earlier on average (fewer fillers pass the stricter ranking); Downing Street, the BT Tower and the LSE appear as stops (guide-listed but barely visitable); "space and ships" still gets South Kensington rather than Greenwich.
 
+## Guide-first candidate pool (`results-guide-first.json`)
+
+Wikivoyage now decides what is worth a visit and Wikidata/Wikipedia verify and describe it: general wishes ("highlights", "famous landmarks", photos) and unmatched candidates come only from guide-listed places; places the guide does not list stay only when a specific interest found them; spares are guide listings; day fillers rank interest match, then guide listing, then fame. Wikidata checks (removed, non-site, scope), Wikipedia excerpts and Commons images are unchanged.
+
+| Measure | Guide as bonus | Guide first |
+| --- | --- | --- |
+| Plans / failed checks | 25 / 0 | 25 / 0 |
+| Real TfL/ORS legs | 0.77 | **0.91** |
+| Largest end-of-day gap (h) | 2.25 | 2.09 |
+| Idle time between stops (h) | 0.30 | 0.59 |
+| Visits with reported hours | 0.25 | 0.31 |
+| Visits per day | 5.0 | 4.85 |
+
+Differences in the plans were modest: the art lover gains the Southbank Centre and Whitechapel Gallery, the elderly music lovers His Majesty's Theatre; the Roman historians' third day falls back to South Kensington museums. The run exposed one bad seed: the **London Marathon** (an event, from a guide listing) was planned as a stop. Event types (event, sporting/recurring event, marathon, festival) are now non-site types; re-checking all 1,004 active places withdrew only that one.
+
+Still weak after both passes: Downing Street and the BT Tower appear in many plans (guide-listed, popular, barely visitable); "space and ships" still gets South Kensington; some last and arrival days are short; experiences (river cruises, shows) are not plannable.
+
 ## Conclusion
 
 Gemini alone writes more interesting, better-themed days and knows places the catalogue lacks; its days read well but contain errors a traveller would hit (wrong weekdays, closed venues, Christmas travel). The app's plans hold up (real transit times, reported hours, holiday closures, diet and access needs stated honestly, editable and saved) but are less personal and use popular fillers.

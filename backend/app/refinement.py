@@ -292,15 +292,18 @@ def _usable(entry: dict[str, Any]) -> bool:
 GUIDE_BONUS = 15  # a travel-guide listing counts like this many extra sitelinks
 
 
-def filler_rank(entry: dict[str, Any]) -> tuple[bool, int]:
-    """Fillers: matching an interest first, then fame with a bonus for guide listings.
+def filler_rank(entry: dict[str, Any]) -> tuple[bool, bool, int]:
+    """Fillers: matching an interest first, then listed in the travel guide, then fame.
 
-    Live: popularity alone added Oxford Street for Roman historians and Pimlico for a
-    WWII day; ranking guide-listed places strictly first flooded a day with Richmond.
+    Fillers are already limited to a day's surroundings, so the guide comes before fame
+    (live: popularity alone added Oxford Street for Roman historians and Pimlico for a
+    WWII day). Across London the guide is only a bounded bonus (GUIDE_BONUS), because
+    ranking it strictly first filled a "highlights" day with Richmond.
     """
     return (
         not entry.get("matches"),
-        -(int(entry.get("popularity") or 0) + GUIDE_BONUS * bool(entry.get("guide"))),
+        not entry.get("guide"),
+        -int(entry.get("popularity") or 0),
     )
 
 

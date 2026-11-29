@@ -106,6 +106,14 @@ NOT_A_SITE = frozenset(
         "Q3343298",  # non-departmental public body
         "Q589282",  # ward or electoral division of the United Kingdom
         "Q5162904",  # conservation area
+        # Events are not places to visit (live: the London Marathon, seeded from a
+        # travel-guide listing, was planned as a stop).
+        "Q1656682",  # event
+        "Q16510064",  # sporting event
+        "Q18608583",  # recurring sporting event
+        "Q40244",  # marathon
+        "Q15275719",  # recurring event
+        "Q132241",  # festival
     }
 )
 

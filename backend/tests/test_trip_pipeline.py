@@ -92,6 +92,42 @@ def test_named_category_adds_its_best_known_eligible_places(service, db):
     assert str(star) in [c["id"] for c in candidates][:18]
 
 
+def test_general_requests_draw_from_the_travel_guide(service, db, monkeypatch):
+    from datetime import UTC, datetime
+
+    import app.trip_pipeline as trip_module
+    from app.knowledge import GuideListing, SourceRecord
+    from app.trip_pipeline import generic_interest
+
+    assert generic_interest("famous landmarks") and generic_interest("photo spots")
+    assert not generic_interest("Roman history") and not generic_interest("bridges")
+    london = service.trip.london()
+    with db() as session:
+        records = session.execute(
+            select(SourceRecord.external_id, SourceRecord.place_id).where(
+                SourceRecord.provider == "wikidata", SourceRecord.place_id.is_not(None)
+            )
+        ).all()
+    qid, listed = records[0]
+    with db.begin() as session:
+        session.add(
+            GuideListing(
+                page="London/Synthetic",
+                revision="1",
+                kind="see",
+                name="Synthetic listing",
+                qid=qid,
+                category="museum",
+                licence="CC BY-SA 4.0",
+                retrieved_at=datetime.now(UTC),
+            )
+        )
+    monkeypatch.setattr(trip_module, "MIN_POOL", 1)
+    candidates, _ = service.trip.retrieve(request(interests=["famous landmarks"]), london)
+    assert candidates and all(c.get("guide") for c in candidates)
+    assert str(listed) in [c["id"] for c in candidates]
+
+
 def test_backstop_keeps_safety_needs_the_model_missed():
     message = "Muslim family, 2 days. Our son uses a wheelchair, and we only eat halal."
     missed = request(other_needs=[message], diet=["halal"])
