@@ -151,7 +151,7 @@ class Wikimedia:
         if category not in self.config.categories or (after and not QID.fullmatch(after)):
             raise ValueError("Invalid reviewed category/cursor")
         west, south, east, north = self.config.bbox
-        root = self.config.categories[category]
+        roots = " ".join(f"wd:{q}" for q in self.config.categories[category].split())
         heritage = "?item wdt:P1435 ?designation ." if category == "historic_building" else ""
         # Broad building/area hierarchies are deliberately shallow to keep public WDQS bounded.
         path = "wdt:P31/wdt:P279?" if category in SHALLOW_CATEGORIES else "wdt:P31/wdt:P279*"
@@ -168,7 +168,7 @@ class Wikimedia:
  SERVICE wikibase:box {{ ?item wdt:P625 ?coord .
  bd:serviceParam wikibase:cornerSouthWest "Point({west} {south})"^^geo:wktLiteral ;
  wikibase:cornerNorthEast "Point({east} {north})"^^geo:wktLiteral . }}
- {heritage} FILTER EXISTS {{ ?item {path} wd:{root} . }}
+ {heritage} FILTER EXISTS {{ VALUES ?root {{ {roots} }} ?item {path} ?root . }}
  BIND(xsd:integer(STRAFTER(STR(?item), "/Q")) AS ?ordinal) {cursor}
  OPTIONAL {{ ?item wikibase:sitelinks ?links . }}
  }} ORDER BY ?ordinal ?item LIMIT {DISCOVERY_PAGE_SIZE}"""

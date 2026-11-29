@@ -31,7 +31,7 @@ ASSUMPTIONS = [
     "Walking totals cover connecting legs only; walking inside venues is unknown.",
     "Meals are unbooked time blocks, not restaurant availability or dietary verification.",
     "No ticket inventory, purchase or reservation is implied. No currency conversion is performed.",
-    "At most 30 candidates, six visits/day and 200 evaluations/day; not globally optimal.",
+    "At most 30 candidates, eight visits/day and 200 evaluations/day; not globally optimal.",
 ]
 
 
@@ -62,26 +62,41 @@ DEFAULT_MINUTES = {
     "neighborhood": 75,
     "market": 60,
     "tourist_attraction": 60,
+    "street": 30,
+    "theatre": 45,
     "archaeological_site": 40,
     "monument": 25,
     "tower": 25,
     "square": 25,
     "bridge": 20,
 }
+# Short stops (bridges, squares) let a long day hold more than six visits (live: a
+# 07:00 photographer's six stops ended at 12:20 and the afternoon stayed empty).
+MAX_VISITS = 8
+
 # Seen from outside, so the evening rule (TripConstraints.indoor_until) does not apply.
-EVENING_OUTDOOR = frozenset({"bridge", "square", "monument", "neighborhood", "tower"})
+EVENING_OUTDOOR = frozenset({"bridge", "square", "monument", "neighborhood", "tower", "street"})
 EVENING_ASSUMPTION = (
     "Indoor visits with unchecked hours end by {time}; later stops are sights seen from outside."
 )
+MORNING_ASSUMPTION = "Indoor visits with unchecked hours start from {time}."
+
+CLOSED_ASSUMPTION = "On {dates} most indoor venues are closed; only outdoor sights are planned."
 
 
 def after_indoor_cutoff(
     item: Item, candidate: Candidate, windows: list[Any], c: TripConstraints, day: date
 ) -> bool:
-    """Whether an unchecked-hours indoor visit runs past the evening cutoff."""
-    if not c.indoor_until or windows or item.fixed or candidate.category in EVENING_OUTDOOR:
+    """Whether an indoor visit runs past the evening cutoff or falls on a closed date."""
+    if item.fixed or candidate.category in EVENING_OUTDOOR:
         return False
-    return item.end > instant(day, c.indoor_until, c.timezone)
+    if day in c.closed_dates and candidate.category != "park" and day not in candidate.hours.dated:
+        return True  # weekly hours do not cover holiday closures
+    if windows:
+        return False
+    if c.indoor_from and item.start < instant(day, c.indoor_from, c.timezone):
+        return True
+    return bool(c.indoor_until) and item.end > instant(day, c.indoor_until, c.timezone)
 
 
 # Bounds for model-suggested visit lengths, by category (minutes).
@@ -96,6 +111,8 @@ VISIT_BOUNDS = {
     "neighborhood": (30, 120),
     "market": (30, 90),
     "tourist_attraction": (20, 150),
+    "street": (15, 120),
+    "theatre": (15, 150),
     "archaeological_site": (15, 90),
     "monument": (10, 45),
     "tower": (10, 120),
@@ -184,6 +201,16 @@ def layout(
         item = original.model_copy(deep=True)
         duration = item.end - item.start
         leg: Leg | None = None
+        if item.kind == "break" and not item.locked:
+            # Meal breaks float inside their window, right after the previous stop (live:
+            # lunch fixed at 12:30 left 09:35-12:30 empty when a 3 h museum did not fit).
+            meal = c.dinner_window if item.id == uuid.uuid5(day.id, "dinner") else c.meal_window
+            if meal is not None:
+                begin, end, _ = interval(day.date, meal, c.timezone)
+                start = max(cursor, begin)
+                if start + duration > end:
+                    raise PlanningConflict("MEAL_WINDOW")
+                item.start, item.end = start, start + duration
         candidate = candidates.get(item.place_id) if item.place_id else None
         if candidate:
             if point is not None:
@@ -234,6 +261,9 @@ def layout(
                     if not fits:
                         raise PlanningConflict("OPENING_WINDOW")
                     start = min(fits)
+                elif c.indoor_from and candidate.category not in EVENING_OUTDOOR:
+                    # Unchecked indoor venues: wait for the usual opening time.
+                    start = max(start, instant(day.date, c.indoor_from, c.timezone))
                 item.start, item.end = start, start + duration
             if after_indoor_cutoff(item, candidate, windows, c, day.date):
                 raise PlanningConflict("INDOOR_EVENING")
@@ -283,6 +313,11 @@ def validate(snapshot: Snapshot, *, require_all: bool = True) -> ValidationRepor
     report = ValidationReport(status="validated", assumptions=list(ASSUMPTIONS))
     if c.indoor_until:
         report.assumptions.append(EVENING_ASSUMPTION.format(time=c.indoor_until.strftime("%H:%M")))
+    if c.indoor_from:
+        report.assumptions.append(MORNING_ASSUMPTION.format(time=c.indoor_from.strftime("%H:%M")))
+    if c.closed_dates:
+        dates = ", ".join(d.strftime("%d %b") for d in c.closed_dates)
+        report.assumptions.append(CLOSED_ASSUMPTION.format(dates=dates))
 
     def hard(code: str, ids: list[str], text: str) -> None:
         report.hard_violations.append(Issue(code=code, item_ids=ids, details=text))
@@ -398,8 +433,8 @@ def validate(snapshot: Snapshot, *, require_all: bool = True) -> ValidationRepor
             begin, end, _ = interval(day.date, meal, c.timezone)
             if sum(b.start >= begin and b.end <= end for b in breaks) != 1:
                 hard("MEAL_REQUIRED", [], "Exactly one meal block is required per meal window")
-        if visits > 6:
-            hard("VISIT_CAP", [], "At most six visits/day")
+        if visits > MAX_VISITS:
+            hard("VISIT_CAP", [], f"At most {MAX_VISITS} visits/day")
         for leg in day.legs:
             if (
                 leg.start < lower
@@ -628,7 +663,7 @@ def generate(
             if fixed_order:
                 keep_sequence(snapshot, day_index, fixed_order, used, c, candidates, matrix)
                 continue
-            while sum(i.kind == "visit" for i in day.items) < 6:
+            while sum(i.kind == "visit" for i in day.items) < MAX_VISITS:
                 best: tuple[float, Day, uuid.UUID] | None = None
                 for candidate in ordered:
                     if (

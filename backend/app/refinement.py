@@ -10,8 +10,10 @@ budgets and receipts apply exactly as for model-chosen calls.
 import math
 from typing import Any
 
+from app.planning import DEFAULT_MINUTES
+
 REFINED_DAYS = 3  # Keeps a full refinement inside the 12-step / 20-request run limits.
-MAX_ROUTE_POINTS = 6  # The planner schedules at most six visits a day.
+MAX_ROUTE_POINTS = 8  # The planner schedules at most eight visits a day.
 # TfL needs one request per leg and allows 12 per run (agent_policy.CALL_CAPS), so
 # legs are shared between the routed days: 5 each for one or two days, 4 for three.
 TRANSIT_LEGS = 12
@@ -263,23 +265,150 @@ def fill_groups(
     return filled
 
 
-def evening_first(
-    groups: list[list[str]], pool: list[dict[str, Any]], outdoor: frozenset[str]
+# Long indoor visits; about three fit a day (live: a day of six museums kept two
+# and ended at 16:00).
+HEAVY = frozenset({"museum", "castle", "palace", "garden"})
+MAX_HEAVY = 3
+THIN_RADIUS_M = 4000  # a day short of stops looks this far from its first stop
+TRAVEL_MINUTES = 25  # rough time between stops when estimating whether a day is full
+EVENING_GROUP = 3  # stops on an evening-only arrival day
+EVENING_RADIUS_M = 2000
+
+
+def _usable(entry: dict[str, Any]) -> bool:
+    return (
+        entry.get("latitude") is not None
+        and entry.get("longitude") is not None
+        and int(entry.get("popularity") or 0) >= FILL_MIN_POPULARITY
+    )
+
+
+def balance_groups(
+    groups: list[list[str]],
+    pool: list[dict[str, Any]],
+    per_day: int,
+    outdoor: frozenset[str],
+    evening_stops: int,
+    must: set[str] | None = None,
+    minutes: dict[str, int] | None = None,
+    capacity: int = 0,
 ) -> list[list[str]]:
-    """Put the area with the most sights seen from outside on an evening-only first day.
+    """Keep each day feasible, fill its time and give evenings something to see.
 
-    Live: a 16:00 landing gave the first evening an area of museums whose hours are
-    unknown, so nothing fitted after 17:00 and the evening held only dinner.
+    At most MAX_HEAVY long indoor visits stay per day (must-sees always stay). Days that
+    run past indoor closing time get up to `evening_stops` well-known sights seen from
+    outside (live: evenings after 17:00 were empty because a day held only museums).
+    A day whose estimated visits and travel do not fill `capacity` minutes is topped up
+    with well-known places near its first stop, within 2 km and then 4 km (live: a
+    family day at Crystal Palace ended at 13:15 with two stops).
     """
-    if len(groups) < 2:
-        return groups
-    category = {c["id"]: c.get("category") for c in pool}
+    must = must or set()
+    minutes = minutes or {}
+    entry = {c["id"]: c for c in pool}
+    used = {i for g in groups for i in g}
 
-    def count(group: list[str]) -> int:
-        return sum(category.get(i) in outdoor for i in group)
+    def length(i: str) -> int:
+        category = str(entry.get(i, {}).get("category"))
+        return minutes.get(i) or DEFAULT_MINUTES.get(category, 60)
 
-    best = max(range(len(groups)), key=lambda k: (count(groups[k]), -k))
-    return [groups[best], *groups[:best], *groups[best + 1 :]]
+    def nearby(
+        centre: tuple[float, float], radius: float, categories: frozenset[str] | None
+    ) -> list[dict[str, Any]]:
+        return sorted(
+            (
+                c
+                for c in pool
+                if c["id"] not in used
+                and (categories is None or c.get("category") in categories)
+                and c.get("category") not in FILL_SKIP
+                and _usable(c)
+                and _metres(centre, (float(c["latitude"]), float(c["longitude"]))) <= radius
+            ),
+            key=lambda c: -int(c.get("popularity") or 0),
+        )
+
+    balanced = []
+    for group in groups:
+        heavy = 0
+        kept = []
+        for i in group:
+            if entry.get(i, {}).get("category") in HEAVY:
+                if heavy >= MAX_HEAVY and i not in must:
+                    continue
+                heavy += 1
+            kept.append(i)
+        anchor = entry.get(kept[0]) if kept else None
+        if not anchor or anchor.get("latitude") is None or anchor.get("longitude") is None:
+            balanced.append(kept)
+            continue
+        centre = (float(anchor["latitude"]), float(anchor["longitude"]))
+
+        def add(kept: list[str], option: dict[str, Any], make_room: bool) -> bool:
+            if any(same_site(option, entry[i]) for i in kept if i in entry):
+                return False
+            if len(kept) >= per_day:
+                if not make_room:
+                    return False
+                # Make room: the last non-must long indoor visit gives way.
+                spare = [i for i in kept if entry.get(i, {}).get("category") in HEAVY]
+                spare = [i for i in spare if i not in must][-1:]
+                if not spare or len(kept) - 1 < 2:
+                    return False
+                kept.remove(spare[0])
+            kept.append(option["id"])
+            used.add(option["id"])
+            return True
+
+        have = sum(entry.get(i, {}).get("category") in outdoor for i in kept)
+        for option in nearby(centre, FILL_RADIUS_M, outdoor) if evening_stops else []:
+            if have >= evening_stops:
+                break
+            have += add(kept, option, make_room=True)
+        for radius in (FILL_RADIUS_M, THIN_RADIUS_M):
+            for option in nearby(centre, radius, None):
+                if sum(length(i) + TRAVEL_MINUTES for i in kept) >= capacity:
+                    break
+                add(kept, option, make_room=False)
+        balanced.append(kept)
+    return balanced
+
+
+def evening_group(
+    pool: list[dict[str, Any]], groups: list[list[str]], outdoor: frozenset[str]
+) -> list[str]:
+    """An arrival evening: the best-known nearby sights seen from outside.
+
+    Live: a 16:00 landing gave the first evening a whole area of museums, so nothing
+    fitted after 17:00, the evening held only dinner and the Tower of London was lost.
+    Full areas now go to full days; the evening gets its own few outdoor stops.
+    """
+    used = {i for g in groups for i in g}
+    options = sorted(
+        (
+            c
+            for c in pool
+            if c["id"] not in used
+            and c.get("category") in outdoor
+            and c.get("category") not in FILL_SKIP
+            and _usable(c)
+        ),
+        key=lambda c: -int(c.get("popularity") or 0),
+    )
+    if not options:
+        return []
+    anchor = options[0]
+    centre = (float(anchor["latitude"]), float(anchor["longitude"]))
+    chosen: list[dict[str, Any]] = []
+    for option in options:
+        if len(chosen) >= EVENING_GROUP:
+            break
+        where = (float(option["latitude"]), float(option["longitude"]))
+        if _metres(centre, where) > EVENING_RADIUS_M:
+            continue
+        if any(same_site(option, c) for c in chosen):
+            continue
+        chosen.append(option)
+    return [c["id"] for c in chosen]
 
 
 def settle_groups(

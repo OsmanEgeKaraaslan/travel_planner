@@ -75,7 +75,7 @@ test("real local discovery → proposal → save → narrow edit → reload", as
     page.getByRole("dialog").getByText("Unknown", { exact: true }).first(),
   ).toBeVisible();
   await page.keyboard.press("Escape");
-  await page.getByRole("button", { name: "Plan your days" }).click();
+  await page.getByRole("button", { name: "Plan these places" }).click();
   await page.getByLabel(/Allow estimated walking connections/).check();
   await page.getByRole("button", { name: "Build a London proposal" }).click();
   await expect(
@@ -409,7 +409,7 @@ test("quota and empty-result states stay explicit", async ({ page }, info) => {
   await page.route("**/api/v1/itinerary-proposals", (route) =>
     route.fulfill({ status: 429, json: { code: "PROPOSAL_LIMIT" } }),
   );
-  await page.getByRole("button", { name: "Plan your days" }).click();
+  await page.getByRole("button", { name: "Plan these places" }).click();
   await page.getByRole("button", { name: "Build a London proposal" }).click();
   await expect(page.getByRole("alert").first()).toContainText("limit");
   await page.keyboard.press("Escape");

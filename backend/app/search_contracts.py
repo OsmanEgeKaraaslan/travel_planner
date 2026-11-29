@@ -24,6 +24,8 @@ Category = Literal[
     "tower",
     "garden",
     "tourist_attraction",
+    "street",
+    "theatre",
 ]
 
 

@@ -1,0 +1,95 @@
+# Route quality: the app versus Gemini alone (29 Nov 2026)
+
+25 realistic, deliberately different requests (`scenarios.json`): history, art, family, wheelchair, late arrival, night owls, early photographer, elderly couple, students on a budget, shopping, WWII, science, literature, exclusions, must-sees, five days, a layover, summer with a toddler, Gothic architecture, Paris + London, a vague request, three in Turkish, music. Each went to:
+
+- **Gemini alone** (`baseline.json`): Gemini 2.5 Flash, temperature 0, one prompt: "Today is …. Plan this London trip as a day-by-day itinerary with times, travel between stops and food suggestions." ("London" was added after the first collection planned New York and Washington for two requests that did not name the city.)
+- **The app** (`results.json`, `summary.md`): the live pipeline (understand → retrieve → select → plan with TfL/ORS legs and reported hours → narrate), estimated-travel consent ticked.
+
+Commands: `scripts/trip_eval.py --baseline-only` and `scripts/trip_eval.py --scenarios …` inside the API container. The automatic checks are computed from the stored plans; the quality ratings below are one reviewer's reading (the coding agent), not a blind human study, which is still pending.
+
+## What changed between the first and the final run
+
+The first run exposed problems; each was fixed and covered by tests before the final run (601 backend tests).
+
+| Seen in the first run | Change |
+| --- | --- |
+| Lunch fixed at 12:30 left 09:35-12:30 empty when a 3 h museum did not fit | Meal breaks float inside their window after the previous stop |
+| A 07:00 photographer's six short stops ended at 12:20 | Up to eight visits a day; long days aim for up to seven stops |
+| Days of one area held two stops and ended at 13:15 | Each day is topped up until its estimated visits and travel fill its hours (2 km, then 4 km; more spares per day centre) |
+| Six museums on one day; empty evenings | At most three long indoor visits a day; evening sights scaled to the evening's length |
+| "Roman history" search returned the Secretum and the Queen's House; historians got no Roman site | Specific words of an interest are also searched alone; candidates carry the interests they matched and the model is asked to cover each |
+| Literature and music fans got Television Centre and Kew Bridge | New catalogue category: theatres, concert halls, opera houses (Globe, Royal Albert Hall, Royal Opera House, Wigmore Hall) |
+| Covent Garden, Soho, Notting Hill, Piccadilly Circus, Oxford Street missing | "Area of London", road junction and shopping street classes added to discovery |
+| "2 days from April 8" read as April 10 | A date the user wrote overrides a different model date |
+| "old bookshops" triggered the shopping need | Interest words match word starts only |
+| One Gemini 503 ended a plan | One retry for transient provider failures |
+| British Museum planned on Christmas Day | 24-26 Dec and 1 Jan: indoor venues without dated hours are not planned |
+| "I start at 7am" became 09:00; an unchecked Tower of London visit at 07:55 | An early first-day start opens the day earlier; unchecked indoor visits start from 10:00 |
+| "Back at Heathrow by 17:00" planned sightseeing until 17:00 | With an airport named, the end leaves 75 min for the transfer |
+| An elderly couple who "can't walk far" got seven stops a day | Limited walking or accessibility: four stops a day, days not filled to the window |
+
+## Automatic checks (first run → final run, 25 scenarios)
+
+| Measure | First | Final |
+| --- | --- | --- |
+| Plans produced | 24 | **25** |
+| Failed checks (dates, diet, accessibility, walking, exclusions, must-sees, budget, out of scope) | 3 | **0** |
+| Visits per day (mean) | 4.4 | 5.5 (4-5 for limited walking) |
+| Idle time between stops per plan (h) | 1.68 | **0.75** |
+| Largest gap at the end of a day (h, mean of plans) | 2.6 | **1.6** |
+| Legs with real TfL/ORS times | 0.83 | 0.84 |
+| Hard planner violations | 0 | 0 |
+| Widest same-day spread (km, mean) | 2.7 | 2.9 |
+
+## Gemini alone: verifiable errors
+
+- **Wrong weekdays: 19 in 6 of 25 answers** (e.g. "Friday, March 10, 2027" is a Wednesday; all five days of the five-day trip are mislabelled). Opening days follow from weekdays.
+- **Christmas Day:** Eurostar from Paris and the British Museum on 25 December (no Eurostar service; museum closed).
+- **Closing times:** Westminster Abbey 14:00-16:30 on a Saturday; Tower of London from 09:15 on a Sunday (opens 10:00).
+- **Stale facts:** "Big Ben (currently under renovation)" (finished 2022); the Museum of London at its closed London Wall site in the first collection.
+- Travel times, opening hours, diet and step-free access are asserted, never checked; nothing can be saved, edited or verified.
+
+## Quality reading (1-5; logic = fits the request, feasible = times/hours/transfers hold, flow = sensible order and geography)
+
+| Scenario | Gemini alone L/F/Fl | App L/F/Fl | Notes |
+| --- | --- | --- | --- |
+| Roman & medieval historians | 5/3/4 | 3/4/3 | App now finds the Roman baths, amphitheatre and Billingsgate house, but adds Oxford Street and leaves day 3 half empty |
+| Vegan art lover | 5/4/4 | 4/5/4 | Tate Modern, Barbican, Tate Britain, Saatchi; Big Ben filler |
+| Halal family, dinosaurs & castles | 5/4/4 | 4/5/4 | Tower, Natural History Museum; several bridges as fillers |
+| Wheelchair, royal palaces | 5/3/4 | 3/4/3 | App misses Kensington Palace; Gemini adds Queen's Gallery and Royal Mews |
+| Late arrival weekend | 5/3/5 | 4/4/3 | App's evening and checked hours are right; last day thin |
+| Night owls | 5/4/5 | 4/4/4 | App fills evenings until 21:44 |
+| Early photographer | 5/4/5 | 4/5/4 | App starts 07:00 with outdoor stops, indoor from 10:00 |
+| Elderly, low walking | 5/4/5 | 3/4/3 | Gemini: two stops, a drive, afternoon tea; app (after fix): four stops |
+| Budget students | 5/4/4 | 4/4/4 | Free museums in both |
+| Shopping, British/Chinese food | 5/4/5 | 4/5/4 | App now plans Covent Garden, Regent and Oxford Street |
+| WWII and Churchill | 5/3/4 | 3/4/3 | Gemini adds HMS Belfast; app adds Pimlico, Whitechapel |
+| Science, space and ships | 5/4/5 | 2/5/4 | Gemini: Greenwich, Cutty Sark, HMS Belfast; app: South Kensington only |
+| Literature | 5/3/4 | 3/4/3 | App: British Library, both Globes; misses Dickens Museum this run |
+| No churches | 4/4/4 | 4/5/4 | Exclusion held in both |
+| Must-see list | 4/4/4 | 5/5/4 | All three in both; app's times are checked |
+| Five days | 4/3/4 | 3/4/3 | App: two days end before 17:00 |
+| Layover | 4/4/5 | 4/4/4 | App ends 15:00 after the airport fix |
+| Summer, toddler | 5/3/4 | 3/4/3 | App sends a toddler to Oxford Street and Leicester Square |
+| Gothic architecture | 5/4/4 | 3/4/4 | Gemini adds St Pancras and the Royal Courts of Justice |
+| Paris + London | 3/2/3 | 3/5/3 | App states Paris is not planned; Gemini's Christmas-Day plan cannot work |
+| Vague weekend | 4/4/4 | 4/5/4 | |
+| TR: family, history, halal | 4/4/4 | 4/4/4 | Turkish understood; explanation in Turkish |
+| TR: solo art, evenings | 4/4/4 | 4/4/4 | |
+| TR: couple, landmarks, little walking | 4/4/5 | 3/4/3 | Gemini adds a river cruise; app (after fix): five stops |
+| Music fans | 5/4/4 | 3/4/3 | Gemini: Abbey Road, Handel & Hendrix, Denmark Street; app: Royal Albert Hall, Royal Opera House, Wigmore Hall, then fillers |
+| **Mean** | **4.7 / 3.6 / 4.3** | **3.5 / 4.4 / 3.5** | |
+
+## Conclusion
+
+Gemini alone writes more interesting, better-themed days and knows places the catalogue lacks; its days read well but contain errors a traveller would hit (wrong weekdays, closed venues, Christmas travel). The app's plans hold up (real transit times, reported hours, holiday closures, diet and access needs stated honestly, editable and saved) but are less personal and use popular fillers.
+
+## Remaining weaknesses of the app
+
+1. **Fillers dilute themed trips.** Top-ups choose by popularity, not by interest (Oxford Street for Roman historians, Pimlico for WWII).
+2. **Selection misses obvious matches** that are in the catalogue: Kensington Palace for royal palaces, Greenwich and the Cutty Sark for "space and ships".
+3. **Catalogue gaps:** HMS Belfast, Abbey Road crossing, Sky Garden, Leadenhall Market, Denmark Street, the Royal Mews and Queen's Gallery, bookshops; Carnaby Street, South Bank and Camden were not discovered.
+4. **Some days are still thin** (an East End day with one stop; Greenwich on a last day).
+5. **No experiences:** river cruises, shows, afternoon tea and Christmas lights are not plannable items; Gemini's days feel complete because of them.
+6. **Opening hours** are reported for about 28% of visits; the rest rely on the 10:00-17:00 assumption.
+7. **The elderly/limited-walking plans** are now shorter but still list sights rather than a relaxed day.

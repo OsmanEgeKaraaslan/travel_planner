@@ -77,6 +77,8 @@ class TripRequest(Contract):
     budget: Literal["low", "normal", "high"] | None = None
     with_children: bool = False
     other_needs: list[str] = Field(default_factory=list, max_length=6)
+    # ISO 639-1 code of the user's messages; explanations are written in it.
+    language: str = Field(default="en", pattern=r"^[a-z]{2}$")
 
     @field_validator("unsupported_places", "interests", "must_see", mode="before")
     @classmethod
@@ -87,6 +89,12 @@ class TripRequest(Contract):
     @classmethod
     def short_needs(cls, value: Any) -> list[str]:
         return _short(value or [], 120)[:6]
+
+    @field_validator("language", mode="before")
+    @classmethod
+    def language_code(cls, value: Any) -> str:
+        text = str(value or "en").strip().casefold()[:2]
+        return text if len(text) == 2 and text.isalpha() and text.isascii() else "en"
 
     @field_validator("cuisines", mode="before")
     @classmethod
@@ -122,6 +130,7 @@ UNDERSTAND_SCHEMA: dict[str, Any] = {
         "days": nullable("integer", minimum=1, maximum=5),
         "first_day_start": nullable("string", description="HH:MM local, or null"),
         "last_day_end": nullable("string", description="HH:MM local, or null"),
+        "language": {"type": "string", "description": "ISO 639-1 code, e.g. en, tr"},
         "day_start": nullable("string", description="HH:MM local, or null"),
         "day_end": nullable("string", description="HH:MM local, or null"),
         "interests": {"type": "array", "items": {"type": "string"}},

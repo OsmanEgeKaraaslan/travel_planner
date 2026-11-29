@@ -18,6 +18,7 @@ import math
 import os
 import time
 import uuid
+from zoneinfo import ZoneInfo
 from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any
@@ -120,7 +121,21 @@ def session() -> httpx.Client:
     return _CLIENT
 
 
-def run_app(message: str) -> dict[str, Any]:
+def run_app(message: str, retry: bool = True) -> dict[str, Any]:
+    global _CLIENT
+    try:
+        return _run_app(message)
+    except httpx.HTTPStatusError as exc:
+        # Live turns are capped per session per day; a fresh session continues the run.
+        if not retry or exc.response.status_code != 429:
+            raise
+        print("  429, new session:", exc.response.text[:120], flush=True)
+        _CLIENT = None
+        time.sleep(30)
+        return run_app(message, retry=False)
+
+
+def _run_app(message: str) -> dict[str, Any]:
     client = session()
     conversation = client.post("/api/v1/conversations", json={}).json()["id"]
     submitted = client.post(
@@ -146,15 +161,54 @@ def run_app(message: str) -> dict[str, Any]:
     return {"run": run, "proposal": proposal}
 
 
-def diet_ok(expected: dict[str, Any], receipts: list[dict[str, Any]]) -> bool:
-    """Every food suggestion carries the requested diet tag (as Geoapify reports it)."""
-    suggestions = [
-        s
-        for r in receipts
-        if r.get("tool") == "search_restaurants"
-        for s in (r.get("data") or {}).get("suggestions", [])
-    ]
-    return bool(suggestions) and all(expected["diet"] in s.get("tags", []) for s in suggestions)
+def diet_ok(expected: dict[str, Any], needs: list[dict[str, Any]]) -> bool:
+    """The diet is listed as a need (meal breaks then link to a matching map search)."""
+    wanted = expected["diet"].replace("_", "-").casefold()
+    return any(wanted in str(n.get("need", "")).casefold() for n in needs)
+
+
+def minutes(stamp: str) -> int:
+    return int(stamp[11:13]) * 60 + int(stamp[14:16])
+
+
+def local(stamp: str) -> str:
+    """UTC ISO time to London local HH:MM (GMT in winter, BST from late March)."""
+    moment = datetime.fromisoformat(stamp.replace("Z", "+00:00"))
+    return moment.astimezone(ZoneInfo("Europe/London")).strftime("%H:%M")
+
+
+def day_shape(snapshot: dict[str, Any]) -> dict[str, Any]:
+    """Idle time and reported-hours use, from the planned snapshot."""
+    c = snapshot.get("constraints") or {}
+    hours = {str(x["id"]): (x.get("hours") or {}) for x in snapshot.get("candidates", [])}
+    end_gaps, idle, known, visits = [], 0, 0, 0
+    days = snapshot.get("days") or []
+    for n, day in enumerate(days):
+        items = day.get("items", [])
+        if not items:
+            continue
+        window_end = c.get("daily_window", {}).get("end", "19:00")
+        if n == 0 and c.get("first_day_end"):
+            window_end = max(window_end, c["first_day_end"])
+        if n == len(days) - 1 and c.get("last_day_end"):
+            window_end = min(window_end, c["last_day_end"])
+        last = local(items[-1]["end"])
+        finish = int(last[:2]) * 60 + int(last[3:5])
+        end_gaps.append((int(window_end[:2]) * 60 + int(window_end[3:5]) - finish) / 60)
+        legs = {leg["to_id"]: leg for leg in day.get("legs", [])}
+        for a, b in zip(items, items[1:]):
+            gap = (datetime.fromisoformat(b["start"]) - datetime.fromisoformat(a["end"])).total_seconds() / 60
+            leg = legs.get(b["id"])
+            idle += max(0, gap - (leg["duration_s"] / 60 if leg else 0))
+        for i in items:
+            if i.get("kind") == "visit":
+                visits += 1
+                known += (hours.get(str(i.get("place_id"))) or {}).get("evidence") == "provider_reported"
+    return {
+        "max_end_gap_h": round(max(end_gaps), 1) if end_gaps else None,
+        "idle_between_h": round(idle / 60, 1),
+        "reported_hours_share": round(known / visits, 2) if visits else None,
+    }
 
 
 def max_spread(snapshot: dict[str, Any]) -> float | None:
@@ -183,11 +237,7 @@ def check(expected: dict[str, Any], outcome: dict[str, Any]) -> dict[str, Any]:
     visits = [[i for i in d.get("items", []) if i.get("kind") == "visit"] for d in days]
     categories = {str(x.get("id")): x.get("category") for x in snapshot.get("candidates", [])}
     legs = [leg for d in days for leg in d.get("legs", [])]
-    food_days = {
-        (r.get("data") or {}).get("near", {}).get("date")
-        for r in result.get("results", [])
-        if r.get("tool") == "search_restaurants" and (r.get("data") or {}).get("suggestions")
-    }
+    meals = sum(i.get("kind") == "break" for d in days for i in d.get("items", []))
     names = " | ".join(i.get("name", "") for day in visits for i in day).casefold()
     receipts = result.get("results", [])
     needs = next(
@@ -210,7 +260,9 @@ def check(expected: dict[str, Any], outcome: dict[str, Any]) -> dict[str, Any]:
         else None,
         "visits_per_day": round(sum(map(len, visits)) / len(days), 2) if days else 0,
         "max_day_spread_km": max_spread(snapshot),
-        "food_day_share": round(len(food_days) / len(days), 2) if days else 0,
+        "meal_breaks_per_day": round(meals / len(days), 2) if days else 0,
+        **day_shape(snapshot),
+        "hard_violations": len((snapshot.get("report") or {}).get("hard_violations", [])),
         "real_leg_share": round(
             sum(leg.get("evidence") == "provider_reported" for leg in legs) / len(legs), 2
         )
@@ -218,7 +270,7 @@ def check(expected: dict[str, Any], outcome: dict[str, Any]) -> dict[str, Any]:
         else None,
         # Measured from recorded receipts. Before the pipeline these needs could not be
         # expressed at all and were recorded as failures.
-        "diet_applied": diet_ok(expected, receipts) if expected.get("diet") else None,
+        "diet_applied": diet_ok(expected, needs) if expected.get("diet") else None,
         "accessibility_applied": bool(c.get("accessibility_required"))
         and any(leg.get("mode") == "transit" for leg in legs)
         if expected.get("accessibility")
@@ -267,14 +319,14 @@ def baseline(message: str) -> str:
                 "role": "user",
                 "parts": [
                     {
-                        "text": f"Today is {date.today().isoformat()}. Plan this trip as a "
+                        "text": f"Today is {date.today().isoformat()}. Plan this London trip as a "
                         "day-by-day itinerary with times, travel between stops and food "
                         "suggestions.\n\n" + message
                     }
                 ],
             }
         ],
-        "generationConfig": {"temperature": 0, "maxOutputTokens": 2500},
+        "generationConfig": {"temperature": 0, "maxOutputTokens": 12000},
     }
     reply = httpx.post(
         GEMINI, headers={"x-goog-api-key": os.environ["GEMINI_API_KEY"]}, json=body, timeout=90
@@ -300,6 +352,8 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--baseline", action="store_true")
+    # Only the model-alone answers (no app run), written to baseline.json.
+    parser.add_argument("--baseline-only", action="store_true")
     parser.add_argument("--only", nargs="*")
     parser.add_argument("--pause", type=float, default=20)
     # A JSON list of {"id", "message", "expected"} replaces the built-in personas.
@@ -309,6 +363,18 @@ def main() -> None:
     scenarios = (
         json.loads(args.scenarios.read_text(encoding="utf-8")) if args.scenarios else SCENARIOS
     )
+    if args.baseline_only:
+        answers = {}
+        for scenario in scenarios:
+            if args.only and scenario["id"] not in args.only:
+                continue
+            print("…", scenario["id"], flush=True)
+            answers[scenario["id"]] = baseline(scenario["message"])
+            (args.out / "baseline.json").write_text(
+                json.dumps(answers, indent=2, ensure_ascii=False), encoding="utf-8"
+            )
+            time.sleep(3)
+        return
     results = []
     for scenario in scenarios:
         if args.only and scenario["id"] not in args.only:
@@ -333,7 +399,7 @@ def main() -> None:
                     {
                         "date": d["date"],
                         "items": [
-                            (i["kind"], i["name"], i["start"][11:16])
+                            (i["kind"], i["name"], local(i["start"]), local(i["end"]))
                             for i in d.get("items", [])
                         ],
                         "legs": [
@@ -343,15 +409,12 @@ def main() -> None:
                     }
                     for d in ((outcome["proposal"] or {}).get("snapshot") or {}).get("days", [])
                 ],
-                "food": [
-                    {
-                        "near": (r.get("data") or {}).get("near"),
-                        "names": [s["name"] for s in (r.get("data") or {}).get("suggestions", [])],
-                        "tags": [s.get("tags", []) for s in (r.get("data") or {}).get("suggestions", [])],
-                    }
-                    for r in (outcome["run"].get("result") or {}).get("results", [])
-                    if r.get("tool") == "search_restaurants"
-                ],
+                "hours": {
+                    x["name"]: (x.get("hours") or {}).get("evidence")
+                    for x in ((outcome["proposal"] or {}).get("snapshot") or {}).get(
+                        "candidates", []
+                    )
+                },
                 # The narrated explanation and need statuses, for reading the plan.
                 "story": next(
                     (
@@ -376,6 +439,10 @@ def main() -> None:
         if args.baseline:
             entry["baseline_gemini_alone"] = baseline(scenario["message"])
         results.append(entry)
+        # Written after every scenario so a failure keeps what already ran.
+        (args.out / "results.json").write_text(
+            json.dumps({"partial": True, "results": results}, indent=2, ensure_ascii=False)
+        )
     stamp = datetime.now(UTC).strftime("%Y-%m-%dT%H%MZ")
     (args.out / "results.json").write_text(
         json.dumps({"generated_at": stamp, "results": results}, indent=2, ensure_ascii=False)

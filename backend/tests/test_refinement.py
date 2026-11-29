@@ -22,8 +22,9 @@ from app.planning_facts import apply_receipts
 from app.provider_http import ProviderFault
 from app.refinement import (
     area_groups,
+    balance_groups,
     distinct,
-    evening_first,
+    evening_group,
     fill_groups,
     regenerate_choice,
     route_choices,
@@ -485,21 +486,53 @@ def test_evening_days_top_up_with_sights_seen_from_outside_first():
     assert evening == [["tower", "bridge"]]
 
 
-def test_an_evening_first_day_gets_the_area_with_outdoor_sights():
+def test_days_keep_three_long_indoor_visits_and_evening_sights():
+    pool = [
+        stop("bm", 51.5194, -0.1270, category="museum"),
+        stop("library", 51.5300, -0.1276, category="museum"),
+        stop("gallery", 51.5089, -0.1283, category="museum"),
+        stop("museum4", 51.5180, -0.1250, category="museum"),
+        stop("museum5", 51.5170, -0.1240, category="museum"),
+        stop("square", 51.5120, -0.1230, popularity=60, category="square"),
+        stop("bridge", 51.5080, -0.1180, popularity=50, category="bridge"),
+        stop("far-bridge", 51.4700, -0.0500, popularity=99, category="bridge"),
+    ]
+    group = [["bm", "library", "gallery", "museum4", "museum5"]]
+    outdoor = frozenset({"square", "bridge"})
+    day = balance_groups(group, pool, 6, outdoor, 0)
+    assert day == [["bm", "library", "gallery"]]  # about three long visits fit a day
+    late = balance_groups(group, pool, 6, outdoor, 2)
+    assert late == [["bm", "library", "gallery", "square", "bridge"]]  # far one skipped
+    must = balance_groups(group, pool, 6, outdoor, 0, must={"museum5"})
+    assert must == [["bm", "library", "gallery", "museum5"]]
+    tight = balance_groups([["bm", "library", "gallery"]], pool, 3, outdoor, 2)
+    assert tight == [["bm", "square", "bridge"]]  # the last long visits give way
+
+
+def test_thin_days_are_topped_up_until_their_time_is_filled():
+    pool = [
+        stop("park", 51.4200, -0.0700, category="park"),
+        stop("dinos", 51.4210, -0.0690, category="monument"),
+        stop("near", 51.4300, -0.0600, popularity=40, category="museum"),
+        stop("further", 51.4450, -0.0500, popularity=30, category="church"),
+        stop("too-far", 51.5100, -0.0700, popularity=99, category="museum"),
+    ]
+    filled = balance_groups([["park", "dinos"]], pool, 6, frozenset(), 0, capacity=360)
+    assert filled == [["park", "dinos", "near", "further"]]  # 2 km, then 4 km; not 10 km
+    full = balance_groups([["park", "dinos"]], pool, 6, frozenset(), 0, capacity=60)
+    assert full == [["park", "dinos"]]  # already enough for a short day
+
+
+def test_an_arrival_evening_gets_its_own_outdoor_stops():
     pool = [
         stop("tower", 51.5081, -0.0759, category="museum"),
-        stop("bridge", 51.5055, -0.0754, category="bridge"),
-        stop("gallery", 51.5089, -0.1283, category="museum"),
-        stop("square", 51.5080, -0.1281, category="square"),
-        stop("abbey", 51.4993, -0.1273, category="church"),
+        stop("tower-bridge", 51.5055, -0.0754, popularity=90, category="bridge"),
+        stop("london-bridge", 51.5079, -0.0877, popularity=40, category="bridge"),
+        stop("far-square", 51.4700, -0.3000, popularity=80, category="square"),
     ]
-    groups = [["gallery", "abbey"], ["tower", "bridge"], ["square"]]
-    assert evening_first(groups, pool, frozenset({"bridge", "square"})) == [
-        ["tower", "bridge"],
-        ["gallery", "abbey"],
-        ["square"],
-    ]
-    assert evening_first([["tower"]], pool, frozenset({"bridge"})) == [["tower"]]
+    evening = evening_group(pool, [["tower"]], frozenset({"bridge", "square"}))
+    assert evening == ["tower-bridge", "london-bridge"]  # the far square is not nearby
+    assert evening_group(pool, [["tower"]], frozenset({"palace"})) == []
 
 
 def test_transit_legs_are_shared_between_routed_days():

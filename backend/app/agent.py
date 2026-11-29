@@ -39,15 +39,23 @@ from app.planning_models import PlanProposal
 from app.provider_http import PaidHTTP, ProviderFault
 from app.refinement import (
     area_groups,
+    balance_groups,
     distinct,
-    evening_first,
+    evening_group,
     regenerate_choice,
     route_choices,
     settle_groups,
 )
 from app.search import SearchService
 from app.telemetry import observed
-from app.trip_pipeline import TripPipeline, day_stops, runs_into_evening
+from app.trip_pipeline import (
+    INDOOR_UNTIL,
+    TripPipeline,
+    careful_pace,
+    daily_hours,
+    day_stops,
+    runs_into_evening,
+)
 from app.turnstile import Turnstile, TurnstileError
 
 log = logging.getLogger(__name__)
@@ -624,9 +632,12 @@ class AgentService:
             s["id"] for s in distinct([where[p["id"]] for p in picks if p["id"] in where], must_ids)
         }
         picks = [p for p in picks if p["id"] in unique or p["id"] not in where]
+        plan_days = int(constraints["days"])
+        # An evening-only arrival day gets its own outdoor stops; areas go to full days.
+        arrival_evening = bool(constraints.get("first_day_end")) and plan_days > 1
         groups = area_groups(
             [where[p["id"]] for p in picks if p["id"] in where],
-            int(constraints["days"]),
+            plan_days - arrival_evening,
             must_ids,
         )
         if groups:
@@ -639,7 +650,9 @@ class AgentService:
             ]
             avoid = [c for c in request.avoid_categories]
             evening = runs_into_evening(request)
-            spares = self.trip.spares(london, centres, set(where), avoid)
+            # Five per day centre: thin days are topped up from these (live: an East End
+            # day held one stop because nothing well-known nearby was in the pool).
+            spares = self.trip.spares(london, centres, set(where), avoid, per_centre=5)
             if evening:
                 # After indoor venues close only sights seen from outside can be planned
                 # (live: 16:47-18:30 and the time after dinner stayed empty).
@@ -653,18 +666,39 @@ class AgentService:
             # One spare nearby option per day; the planner keeps it only if time allows
             # (live single-day plans ended early, e.g. straight after the Tower of London).
             # A plan may hold at most 30 candidates.
-            days = int(constraints["days"])
-            per_day = min(day_stops(request) + 1, 30 // days)
+            # Candidates per day: enough to fill long days of short stops, at most 30.
+            stops = day_stops(request)
+            per_day = min(
+                stops + 1 if careful_pace(request) else max(stops + 1, 9), 30 // plan_days
+            )
             groups = settle_groups(
                 groups,
                 candidates,
                 per_day,
-                days,
+                plan_days - arrival_evening,
                 must_ids,
                 prefer=EVENING_OUTDOOR if evening else frozenset(),
             )
-            if constraints.get("first_day_end"):
-                groups = evening_first(groups, candidates, EVENING_OUTDOOR)
+            first, last, _ = daily_hours(request)
+            window = (last.hour * 60 + last.minute) - (first.hour * 60 + first.minute)
+            after = (last.hour * 60 + last.minute) - (INDOOR_UNTIL.hour * 60)
+            groups = balance_groups(
+                groups,
+                candidates,
+                per_day,
+                EVENING_OUTDOOR,
+                # One outdoor sight, plus one per 90 min of evening (at most four).
+                min(4, 1 + after // 90) if after > 0 else 0,
+                must_ids,
+                minutes={p["id"]: p["minutes"] for p in picks if p.get("minutes")},
+                # Meals take 45 min each; a dinner joins days past about 19:15.
+                # Careful days are not filled to the window: rest and slower transfers.
+                capacity=0
+                if careful_pace(request)
+                else window - 45 * (1 + (last.hour * 60 + last.minute >= 19 * 60 + 15)),
+            )
+            if arrival_evening:
+                groups = [evening_group(candidates, groups, EVENING_OUTDOOR), *groups]
             chosen = {p["id"] for p in picks}
             for pid in (i for g in groups for i in g if i not in chosen):
                 picks.append(

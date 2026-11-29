@@ -1188,9 +1188,9 @@ export interface components {
             /** Destination Id */
             destination_id?: string | null;
             /** Categories */
-            categories?: ("museum" | "church" | "park" | "monument" | "castle" | "archaeological_site" | "historic_building" | "neighborhood" | "bridge" | "palace" | "square" | "market" | "tower" | "garden" | "tourist_attraction")[];
+            categories?: ("museum" | "church" | "park" | "monument" | "castle" | "archaeological_site" | "historic_building" | "neighborhood" | "bridge" | "palace" | "square" | "market" | "tower" | "garden" | "tourist_attraction" | "street" | "theatre")[];
             /** Exclude Categories */
-            exclude_categories?: ("museum" | "church" | "park" | "monument" | "castle" | "archaeological_site" | "historic_building" | "neighborhood" | "bridge" | "palace" | "square" | "market" | "tower" | "garden" | "tourist_attraction")[];
+            exclude_categories?: ("museum" | "church" | "park" | "monument" | "castle" | "archaeological_site" | "historic_building" | "neighborhood" | "bridge" | "palace" | "square" | "market" | "tower" | "garden" | "tourist_attraction" | "street" | "theatre")[];
         };
         /** Point */
         Point: {
@@ -1666,6 +1666,10 @@ export interface components {
             first_day_end?: string | null;
             /** Indoor Until */
             indoor_until?: string | null;
+            /** Indoor From */
+            indoor_from?: string | null;
+            /** Closed Dates */
+            closed_dates?: string[];
         };
         /** TripDiff */
         TripDiff: {

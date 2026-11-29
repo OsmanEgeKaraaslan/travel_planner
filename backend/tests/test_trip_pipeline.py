@@ -113,6 +113,56 @@ def test_cuisines_are_known_values_and_reported_as_partly_covered():
     assert need.status == "partly" and "in turn" in need.detail
 
 
+def test_dates_the_user_wrote_override_a_misread_date():
+    from app.trip_pipeline import stated_dates
+
+    assert stated_dates("2 days from April 8, back on the 10th") == [(4, 8)]
+    assert stated_dates("18 Aralık'tan itibaren 3 gün") == [(12, 18)]
+    assert stated_dates("land on Friday December 18, fly home Dec 20th") == [(12, 18), (12, 20)]
+    assert stated_dates("we may visit 2 museums") == []
+    misread = request(date_from="2027-04-10", days=2)
+    assert backstop(misread, ["2 days from April 8"]).date_from.isoformat() == "2027-04-08"
+    kept = request(date_from="2026-12-01", days=2)
+    corrected = "November 30 2026... sorry, December 1"
+    assert backstop(kept, [corrected]).date_from == kept.date_from  # a written date stays
+
+
+def test_holiday_dates_are_passed_to_the_planner():
+    from datetime import date
+
+    from app.trip_pipeline import holiday_closures
+
+    assert holiday_closures(date(2026, 12, 24), 4) == [
+        date(2026, 12, 24),
+        date(2026, 12, 25),
+        date(2026, 12, 26),
+    ]
+    assert holiday_closures(date(2027, 3, 1), 3) == []
+
+
+def test_interest_words_match_word_starts_only():
+    assert interest_categories(["old bookshops"]) == []
+    assert interest_categories(["shopping"])[0] == "street"
+    _, needs = TripPipeline(service=None).constraints(
+        request(interests=["old bookshops"]), LONDON, True, {}
+    )
+    assert "Shopping" not in needs_by_name(needs)
+
+
+def test_airport_return_time_leaves_room_for_the_transfer():
+    copied = request(date_from="2027-01-05", days=1, last_day_end="17:00")
+    said = "I can leave Heathrow at 10:00 on January 5 and must be back by 17:00."
+    assert backstop(copied, [said]).last_day_end.isoformat() == "15:45:00"
+    city = "Back at our hotel by 17:00 please, January 5."
+    assert backstop(copied, [city]).last_day_end.isoformat() == "17:00:00"
+
+
+def test_language_is_a_two_letter_code_used_for_explanations():
+    assert request(language="TR").language == "tr"
+    assert request().language == "en"
+    assert request(language="1!").language == "en"
+
+
 def test_daily_hours_default_clamp_and_join_the_plan():
     from app.planning_contracts import TripConstraints
 
@@ -148,6 +198,9 @@ def test_long_days_aim_for_more_stops():
     assert day_stops(request(day_end="21:30")) == 6  # 12.5 hours; six visits a day at most
     assert day_stops(request(with_children=True, day_start="10:30", day_end="16:00")) == 4
     assert runs_into_evening(request()) and not runs_into_evening(request(day_end="16:30"))
+    # Limited walking or accessibility: four stops a day, however long the day.
+    assert day_stops(request(walking="low", day_end="21:30")) == 4
+    assert day_stops(request(accessibility="wheelchair")) == 4
 
 
 def test_late_arrival_becomes_an_evening_and_tiny_days_are_left_free():
@@ -175,6 +228,17 @@ def test_late_arrival_becomes_an_evening_and_tiny_days_are_left_free():
     # One day that cannot hold an hour is reported, not forced.
     none, need = arrival_departure(request(first_day_start="22:30"), day, 1, time(9), time(19))
     assert need.status == "not_applied" and none["days"] == 1
+    # An early first-day start opens the day earlier (live: "I start at 7am" became 09:00).
+    early, need = arrival_departure(request(first_day_start="07:00"), day, 1, time(9), time(19))
+    assert early["first_day_start"] == "07:00" and need.status == "applied"
+    start = (
+        TripConstraints.model_validate(
+            {"destination_id": str(LONDON), "date_from": day.isoformat(), "days": 1, **early}
+        )
+        .window(day)
+        .start
+    )
+    assert start == time(7)
     # Ordinary hints narrow the day as before.
     usual, _ = arrival_departure(
         request(first_day_start="11:00", last_day_end="16:00"), day, 2, time(9), time(19)
@@ -184,7 +248,7 @@ def test_late_arrival_becomes_an_evening_and_tiny_days_are_left_free():
 
 
 def test_shopping_is_reported_and_mapped_to_markets():
-    assert interest_categories(["shopping"]) == ["market"]
+    assert interest_categories(["shopping"]) == ["street", "market"]
     _, needs = TripPipeline(service=None).constraints(
         request(interests=["shopping", "famous landmarks"]), LONDON, True, {}
     )

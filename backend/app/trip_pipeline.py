@@ -6,6 +6,7 @@ meal breaks. Model output never becomes a place, time, price or permission by it
 """
 
 import re
+import time as time_module
 import uuid
 from collections.abc import Mapping
 from datetime import UTC, date, datetime, time, timedelta
@@ -32,6 +33,8 @@ from app.trip_contracts import (
 PACE_STOPS = {"slow": 4, "normal": 5, "fast": 6}
 CATEGORY_WORDS = {
     "tourist_attraction": "tourist attraction",
+    "street": "shopping street",
+    "theatre": "theatre",
     "monument": "monument",
     "palace": "palace",
     "bridge": "bridge",
@@ -59,7 +62,16 @@ INTEREST_CATEGORIES = {
     "cathedral": ("church",),
     "abbey": ("church",),
     "market": ("market",),
-    "shop": ("market",),  # shops are not catalogued; historic markets are
+    "shop": ("street", "market"),  # shopping streets and markets; single shops are not
+    "district": ("neighborhood",),
+    "theatre": ("theatre",),
+    "theater": ("theatre",),
+    "concert": ("theatre",),
+    "opera": ("theatre",),
+    "music": ("theatre",),
+    "shakespeare": ("theatre",),
+    "neighbourhood": ("neighborhood",),
+    "neighborhood": ("neighborhood",),
     "museum": ("museum",),
     "gallery": ("museum",),
     "park": ("park",),
@@ -116,6 +128,13 @@ VAGUE_WORDS = frozenset(
 )
 
 
+# Words too broad to search on their own ("Roman history" still searches "roman").
+GENERIC_WORDS = frozenset(
+    {"history", "historic", "historical", "culture", "cultural", "art", "arts", "architecture"}
+)
+MATCH_RANK = 8
+
+
 def stem(word: str) -> str:
     if word.endswith("ies") and len(word) > 4:
         return word[:-3] + "y"
@@ -151,6 +170,48 @@ CHILDREN = re.compile(
 )
 
 
+MONTH_NAMES = {
+    **{
+        name: n
+        for n, names in enumerate(
+            [
+                ("january", "jan", "ocak"),
+                ("february", "feb", "şubat", "subat"),
+                ("march", "mar", "mart"),
+                ("april", "apr", "nisan"),
+                ("may", "mayıs", "mayis"),
+                ("june", "jun", "haziran"),
+                ("july", "jul", "temmuz"),
+                ("august", "aug", "ağustos", "agustos"),
+                ("september", "sep", "sept", "eylül", "eylul"),
+                ("october", "oct", "ekim"),
+                ("november", "nov", "kasım", "kasim"),
+                ("december", "dec", "aralık", "aralik"),
+            ],
+            1,
+        )
+        for name in names
+    }
+}
+_MONTH = "|".join(sorted(MONTH_NAMES, key=len, reverse=True))
+DATE_TEXT = re.compile(
+    rf"\b(?:({_MONTH})\.?\s+(\d{{1,2}})(?:st|nd|rd|th)?\b"
+    rf"|(\d{{1,2}})(?:st|nd|rd|th|\.)?\s+(?:of\s+)?({_MONTH})(?=\b|['’]))",
+    re.IGNORECASE,
+)
+
+
+def stated_dates(text: str) -> list[tuple[int, int]]:
+    """(month, day) pairs written in a message, in order ("April 8", "18 Aralık'tan")."""
+    found = []
+    for match in DATE_TEXT.finditer(text):
+        month = MONTH_NAMES[(match[1] or match[4]).casefold()]
+        day = int(match[2] or match[3])
+        if 1 <= day <= 31 and (month, day) not in found:
+            found.append((month, day))
+    return found
+
+
 def backstop(request: TripRequest, texts: list[str]) -> TripRequest:
     """Server checks on the model's reading of safety-relevant needs.
 
@@ -161,6 +222,30 @@ def backstop(request: TripRequest, texts: list[str]) -> TripRequest:
     """
     said = " ".join(texts)
     changes: dict[str, Any] = {}
+    stated = stated_dates(texts[-1] if texts else "")
+    if (
+        request.date_from
+        and stated
+        and ((request.date_from.month, request.date_from.day) not in stated)
+    ):
+        # Live: "2 days from April 8" came back as April 10. A date the user wrote wins;
+        # the model's year is kept unless that date has passed.
+        month, day = stated[0]
+        try:
+            fixed = request.date_from.replace(month=month, day=day)
+        except ValueError:
+            fixed = None
+        today = datetime.now(UTC).date()
+        if fixed and fixed < today:
+            fixed = fixed.replace(year=today.year + (fixed.replace(year=today.year) < today))
+        if fixed:
+            changes["date_from"] = fixed
+    last = request.last_day_end
+    if last and AIRPORT.search(said) and re.search(rf"\b0?{last.hour}[:.]{last.minute:02d}", said):
+        # "Must be back at Heathrow by 17:00" came back as sightseeing until 17:00; the
+        # transfer to the airport comes first.
+        moment = datetime.combine(date.today(), last) - AIRPORT_TRANSFER
+        changes["last_day_end"] = moment.time()
     if request.accessibility == "none" and WHEELCHAIR.search(said):
         changes["accessibility"] = "wheelchair"
     if not request.with_children and CHILDREN.search(said):
@@ -177,7 +262,8 @@ def interest_categories(interests: list[str]) -> list[str]:
     for interest in interests:
         text = interest.casefold()
         for word, categories in INTEREST_CATEGORIES.items():
-            if word in text:
+            # Word starts only: "bookshops" is not shopping, "street food" not a street.
+            if re.search(rf"\b{word}", text):
                 found += [c for c in categories if c not in found]
     return found
 
@@ -196,6 +282,9 @@ MIN_VISIT = timedelta(hours=1)
 # Indoor visits with unchecked hours end by then (most museums and churches close
 # around 17:00-18:00); later stops are bridges, squares and other sights seen outside.
 INDOOR_UNTIL = time(17)
+INDOOR_FROM = time(10)  # most museums and galleries open at 10:00
+AIRPORT = re.compile(r"\b(heathrow|gatwick|stansted|luton|airport|havaliman)", re.IGNORECASE)
+AIRPORT_TRANSFER = timedelta(minutes=75)
 
 
 def _span(first: time, last: time) -> timedelta:
@@ -230,7 +319,7 @@ def arrival_departure(
                 done.append(f"arrival at {first:%H:%M} leaves the first day free")
             else:
                 skipped.append(f"arrival at {first:%H:%M} leaves no time to visit")
-        elif first > day_start:
+        elif first != day_start:
             changes["first_day_start"] = f"{first:%H:%M}"
             if _span(first, day_end) < MIN_DAY:
                 changes["first_day_end"] = f"{evening:%H:%M}"
@@ -314,15 +403,37 @@ def daily_hours(request: TripRequest) -> tuple[time, time, Need | None]:
     )
 
 
+# Most London museums, galleries and paid attractions close on these days.
+HOLIDAY_CLOSURES = ((12, 24), (12, 25), (12, 26), (1, 1))
+
+
+def holiday_closures(first: date, days: int) -> list[date]:
+    """Trip dates on which indoor visits without date-specific hours are not planned."""
+    dates = [first + timedelta(days=n) for n in range(days)]
+    return [d for d in dates if (d.month, d.day) in HOLIDAY_CLOSURES]
+
+
+CAREFUL_STOPS = 4
+
+
+def careful_pace(request: TripRequest) -> bool:
+    """Limited walking or accessibility needs: fewer stops, never scaled up."""
+    return request.walking in {"low", "very_low"} or request.accessibility != "none"
+
+
 def day_stops(request: TripRequest) -> int:
-    """Visits to aim for each day: the pace's count, more for long days (at most six).
+    """Visits to aim for each day: the pace's count, more for long days (at most seven).
 
     Live: a 09:00-21:30 day kept five stops and left 16:47-18:30 and the evening empty.
     """
+    if careful_pace(request):
+        # Live: a couple in their late seventies who "can't walk far" got seven stops a
+        # day; the model alone gave them two plus a drive and afternoon tea.
+        return CAREFUL_STOPS
     base = PACE_STOPS["slow" if request.with_children else request.pace]
     start, end, _ = daily_hours(request)
     hours = (end.hour * 60 + end.minute - start.hour * 60 - start.minute) / 60
-    return min(6, max(base, round(base * hours / 10)))
+    return min(7, max(base, round(base * hours / 10)))
 
 
 def runs_into_evening(request: TripRequest) -> bool:
@@ -336,19 +447,28 @@ questions; out_of_scope when nothing concerns London. Put non-London destination
 unsupported_places. Resolve relative dates against today; null when no date is given.
 days: sightseeing days (arrive Dec 10, leave Dec 12 -> 3). first_day_start/last_day_end:
 earliest/latest sightseeing time implied by arrival/departure (about 2 h after landing at a
-London airport, 3 h before a flight); null otherwise. day_start/day_end: daily sightseeing
+London airport, 3 h before a flight, 1 h before a time the user must be back at a
+London airport or station); null otherwise. day_start/day_end: daily sightseeing
 hours only when the user states or implies them ("we sleep in" -> 10:30, "early starts" ->
-08:00, "out until late"/"evenings too" -> 21:30); null otherwise. interests: short phrases such as
+08:00, "I start at 7am" -> 07:00, "out until late"/"evenings too" -> 21:30); null
+otherwise. interests: short phrases such as
 "royal history", "gothic churches", "famous landmarks", "gardens". must_see: place names the
 user insists on. avoid_categories only from the allowed values. accessibility wheelchair when
 anyone uses a wheelchair; walking keen when they want to walk a lot, low when the user or
 anyone travelling with them dislikes or struggles with long walks, very_low when barely able.
+Write interests, must_see and other_needs in English whatever language the user writes
+in (translate; use the usual English names of places, e.g. "Londra Kulesi" -> "Tower of
+London"), and set language to the ISO 639-1 code of the user's messages (tr, en, ...).
 cuisines: kinds of food the user wants to try ("British and Chinese food" -> british,
 chinese). Needs captured by these fields must not be repeated in other_needs.
 other_needs: every remaining need in the user's own words (e.g. "avoid crowds")."""
 
 SELECT = """Choose and order London stops from the numbered candidates only, as JSON.
-Pick about {count} stops in total for {days} day(s). Match the user's interests first;
+Pick about {count} stops in total for {days} day(s). Match the user's interests first:
+`matches` lists the interests a candidate was found for. Give every specific interest
+(e.g. Roman history, Gothic churches, modern art) at least one or two matching stops when
+any are listed, even if less famous, and prefer them to famous places that match nothing
+the user said;
 famous places (higher popularity) only when they fit or the user wants landmarks/photos,
 so different travellers do not all get the same postcard list. Never choose an avoided
 category. Include every must_see candidate. For each pick give a short reason tied to the
@@ -393,15 +513,24 @@ class TripPipeline:
     ) -> tuple[dict[str, Any], dict[str, int]]:
         from app.agent import RUN_INPUT_BOUND  # Local import: agent imports this module.
 
-        answer, used_in, used_out = self.service.model.structured(
-            guard,
-            instruction,
-            data,
-            schema,
-            RUN_INPUT_BOUND["gemini"] - state["input_tokens"],
-            6000 - state["output_tokens"],
-            max_output=max_output,
-        )
+        for attempt in range(2):
+            try:
+                answer, used_in, used_out = self.service.model.structured(
+                    guard,
+                    instruction,
+                    data,
+                    schema,
+                    RUN_INPUT_BOUND["gemini"] - state["input_tokens"],
+                    6000 - state["output_tokens"],
+                    max_output=max_output,
+                )
+                break
+            except ProviderFault as exc:
+                # One retry for a transient provider failure (live: a single Gemini 503
+                # ended a whole plan); budgets and call caps still apply to the retry.
+                if attempt or exc.code not in {"PROVIDER_UNAVAILABLE", "TIMEOUT"}:
+                    raise
+                time_module.sleep(1.5)
         return answer, {"input_tokens": used_in, "output_tokens": used_out}
 
     # ---- 1. understand --------------------------------------------------------------
@@ -448,12 +577,16 @@ class TripPipeline:
             except (ValueError, ValidationError):
                 return []
 
-        def keep(hit: Any, rank: int | None) -> None:
+        matches: dict[str, list[str]] = {}
+
+        def keep(hit: Any, rank: int | None, interest: str | None = None) -> None:
             key = str(hit.id)
             if key not in found:
                 found[key] = entry(hit)
             if rank is not None:
                 relevance[key] = min(relevance.get(key, 99), rank)
+            if interest and interest not in matches.setdefault(key, []):
+                matches[key].append(interest)
 
         must_see: dict[str, str | None] = {}
         for name in request.must_see:
@@ -471,7 +604,15 @@ class TripPipeline:
                 keep(match, 0)
         for term in request.interests or ["famous landmarks"]:
             for rank, hit in enumerate(run(term, 20)):
-                keep(hit, rank)
+                # The top hits of an interest's own search count as matching it.
+                keep(hit, rank, term if rank < MATCH_RANK else None)
+            words = mention_words(term)
+            if len(words) > 1:
+                # A specific word alone as well: live, "Roman history" found Secretum and
+                # the Queen's House, while "roman" finds the Roman baths and amphitheatre.
+                for word in [w for w in words if w not in GENERIC_WORDS][:2]:
+                    for rank, hit in enumerate(run(word, 10)):
+                        keep(hit, rank, term if rank < MATCH_RANK else None)
         for category, word in CATEGORY_WORDS.items():
             if category not in avoid:
                 for hit in run(word, 8, [category]):
@@ -481,13 +622,15 @@ class TripPipeline:
         # Also the best-known places whose sources mention the interest ("castles" finds
         # the Tower of London, catalogued as a museum; live, the castle category held
         # only minor castles).
-        lists = [self.famous(london, 6, category=c) for c in interest_categories(request.interests)]
-        lists += [
-            self.famous(london, 6, mention=words)
-            for words in map(mention_words, request.interests)
-            if words
+        lists: list[tuple[str | None, list[Any]]] = [
+            (None, self.famous(london, 6, category=c))
+            for c in interest_categories(request.interests)
         ]
-        for rows in lists:
+        for interest in request.interests:
+            words = mention_words(interest)
+            if words:
+                lists.append((interest, self.famous(london, 6, mention=words)))
+        for source, rows in lists:
             for rank, row in enumerate(r for r in rows if r["category"] not in avoid):
                 key = str(row["entity_id"])
                 if key not in found:
@@ -496,6 +639,8 @@ class TripPipeline:
                         continue
                     keep(hit, None)
                 relevance[key] = min(relevance.get(key, 99), rank)
+                if source and source not in matches.setdefault(key, []):
+                    matches[key].append(source)
         with self.service.sessions() as db:
             rows = db.execute(
                 select(Place.id, Place.popularity, Place.image).where(
@@ -505,6 +650,9 @@ class TripPipeline:
         for place_id, popularity, image in rows:
             found[str(place_id)]["popularity"] = popularity
             found[str(place_id)]["image"] = image
+        for key, interests in matches.items():
+            if key in found:
+                found[key]["matches"] = interests
         pinned = [i for i in must_see.values() if i]
         matched = sorted(
             (k for k in relevance if k not in pinned),
@@ -633,6 +781,7 @@ class TripPipeline:
                 "category": c["category"],
                 "popularity": c.get("popularity", 0),
                 "about": c["about"][:220],
+                "matches": c.get("matches", [])[:3],
                 "must_see": c["id"] in must_see.values(),
             }
             for n, c in enumerate(candidates, 1)
@@ -715,6 +864,8 @@ class TripPipeline:
             # Dinner joins days that run past about 19:15; most indoor venues close earlier.
             "dinner_window": {"start": "18:30", "end": "20:30"},
             "indoor_until": f"{INDOOR_UNTIL:%H:%M}",
+            "indoor_from": f"{INDOOR_FROM:%H:%M}",
+            "closed_dates": [d.isoformat() for d in holiday_closures(start, days)],
             # London stops are often 2+ km apart; public transport (TfL also returns
             # walk-only journeys for short hops) unless the user wants to walk.
             "mode": "walk" if request.walking == "keen" else "transit",
@@ -760,14 +911,15 @@ class TripPipeline:
                     "confirm with the restaurant.",
                 )
             )
-        if any("shop" in i.casefold() for i in request.interests):
+        if any(re.search(r"\bshop", i.casefold()) for i in request.interests):
             # Live: "shopping" was kept as an interest but no stop or need mentioned it.
             needs.append(
                 Need(
                     need="Shopping",
                     status="partly",
-                    detail="Shops, department stores and shopping streets are not in the "
-                    "cultural catalogue; historic markets are offered where they fit a day.",
+                    detail="Shopping streets (e.g. Oxford Street, Carnaby Street) and "
+                    "historic markets are offered where they fit a day; single shops and "
+                    "department stores are not in the catalogue.",
                 )
             )
         if request.cuisines:
@@ -863,7 +1015,8 @@ class TripPipeline:
         answer, usage = self.call(
             guard,
             state,
-            NARRATE,
+            NARRATE + f" Write overview, why, photo_tip and notes in the language with ISO 639-1 "
+            f"code '{request.language}'.",
             {
                 "user": {
                     "interests": request.interests,

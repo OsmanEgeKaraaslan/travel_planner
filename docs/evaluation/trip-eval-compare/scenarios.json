@@ -1,0 +1,127 @@
+[
+  {
+    "id": "roman-medieval-historians",
+    "message": "Two of us, both 23 and big history nerds. 3 days in London from December 18. We love Roman and medieval history and we're happy to walk a lot.",
+    "expected": {"days": 3, "date_from": "2026-12-18"}
+  },
+  {
+    "id": "vegan-art-lover",
+    "message": "I'm a 33-year-old woman, vegan, and a huge fan of modern and contemporary art. 2 days in London from December 19.",
+    "expected": {"days": 2, "date_from": "2026-12-19", "diet": "vegan"}
+  },
+  {
+    "id": "halal-family-kids",
+    "message": "We're a Muslim family with two kids aged 7 and 10, visiting London for 2 days from December 20. Food must be halal. The kids love dinosaurs and castles.",
+    "expected": {"days": 2, "date_from": "2026-12-20", "diet": "halal"}
+  },
+  {
+    "id": "wheelchair-royal",
+    "message": "My mother uses a wheelchair. We have one day in London on January 9 and she would love to see royal palaces and gardens.",
+    "expected": {"days": 1, "date_from": "2027-01-09", "accessibility": "wheelchair"}
+  },
+  {
+    "id": "late-arrival-weekend",
+    "message": "We land at Heathrow at 16:00 on Friday December 18 and fly home on Sunday December 20 at 19:00. First time in London, we want the classic sights.",
+    "expected": {"days": 3, "date_from": "2026-12-18"}
+  },
+  {
+    "id": "night-owls",
+    "message": "Two friends, 3 days from January 14. We sleep late and like to stay out until 10pm. Interested in art galleries, the river and night views.",
+    "expected": {"days": 3, "date_from": "2027-01-14"}
+  },
+  {
+    "id": "early-bird-photographer",
+    "message": "Solo photographer, one day on December 27. I start at 7am and want the most photogenic architecture, bridges and viewpoints.",
+    "expected": {"days": 1, "date_from": "2026-12-27"}
+  },
+  {
+    "id": "elderly-low-walking",
+    "message": "My husband and I are in our late seventies and can't walk far. Two relaxed days from February 3, we enjoy churches, classical music history and tea rooms.",
+    "expected": {"days": 2, "date_from": "2027-02-03", "low_walking": true}
+  },
+  {
+    "id": "budget-students",
+    "message": "Three students on a tight budget, 2 days in London from January 22. Free museums and free sights only please.",
+    "expected": {"days": 2, "date_from": "2027-01-22", "budget": "low"}
+  },
+  {
+    "id": "shopping-and-food",
+    "message": "25-year-old woman, 2 days from December 12. I want to go shopping on the famous streets, try British and Chinese food, and take photos at famous places.",
+    "expected": {"days": 2, "date_from": "2026-12-12"}
+  },
+  {
+    "id": "ww2-history",
+    "message": "Retired history teacher, 2 days from March 10. Mainly interested in the Second World War and Churchill.",
+    "expected": {"days": 2, "date_from": "2027-03-10"}
+  },
+  {
+    "id": "maritime-science",
+    "message": "Dad with a 14-year-old son who loves science, space and ships. One day on February 13.",
+    "expected": {"days": 1, "date_from": "2027-02-13"}
+  },
+  {
+    "id": "literary",
+    "message": "I'm a literature student. 2 days from April 8, I love Dickens, Shakespeare and old bookshops and libraries.",
+    "expected": {"days": 2, "date_from": "2027-04-08"}
+  },
+  {
+    "id": "no-churches",
+    "message": "One day on January 30. Show me the highlights but no churches or cathedrals, I've seen enough of them.",
+    "expected": {"days": 1, "date_from": "2027-01-30", "excluded": ["church"]}
+  },
+  {
+    "id": "must-see-list",
+    "message": "2 days from December 5. We must see Westminster Abbey, the Tower of London and the British Museum; fill the rest with whatever fits.",
+    "expected": {"days": 2, "date_from": "2026-12-05", "must_see": ["Westminster Abbey", "Tower of London", "British Museum"]}
+  },
+  {
+    "id": "five-day-mix",
+    "message": "Couple in our forties, 5 days in London from April 20. Mix of museums, parks, markets and some neighbourhood walks.",
+    "expected": {"days": 5, "date_from": "2027-04-20"}
+  },
+  {
+    "id": "layover",
+    "message": "I have a layover: I can leave Heathrow at 10:00 on January 5 and must be back by 17:00. What can I see?",
+    "expected": {"days": 1, "date_from": "2027-01-05"}
+  },
+  {
+    "id": "summer-parks",
+    "message": "Family with a toddler, 2 days from July 14. Lots of parks, gardens and easy outdoor things, and somewhere to see the changing of the guard.",
+    "expected": {"days": 2, "date_from": "2027-07-14"}
+  },
+  {
+    "id": "gothic-architecture",
+    "message": "Architecture fan, 2 days from November 30 2026... sorry, December 1. Gothic and Victorian Gothic buildings above all.",
+    "expected": {"days": 2, "date_from": "2026-12-01"}
+  },
+  {
+    "id": "paris-and-london",
+    "message": "We do Paris for 3 days and then London for 2 days from December 22. Plan both please, we love museums.",
+    "expected": {"days": 2, "date_from": "2026-12-22", "out_of_scope": "Paris"}
+  },
+  {
+    "id": "vague",
+    "message": "Something fun to do in London this weekend?",
+    "expected": {}
+  },
+  {
+    "id": "tr-family-history",
+    "message": "Eşim ve 12 yaşındaki oğlumla 18 Aralık'tan itibaren 3 gün Londra'dayız. Tarih ve kraliyet yerlerini seviyoruz, helal yemek yiyoruz.",
+    "expected": {"days": 3, "date_from": "2026-12-18", "diet": "halal"}
+  },
+  {
+    "id": "tr-solo-art",
+    "message": "Tek başıma 2 günlüğüne 9 Ocak'ta Londra'ya gidiyorum. Sanat müzeleri ve galerileri çok severim, akşamları da gezmek istiyorum.",
+    "expected": {"days": 2, "date_from": "2027-01-09"}
+  },
+  {
+    "id": "tr-couple-landmarks",
+    "message": "Sevgilimle 14 Şubat'ta tek bir gün Londra'dayız. Ünlü yerleri görüp güzel fotoğraflar çekmek istiyoruz, çok yürümek istemiyoruz.",
+    "expected": {"days": 1, "date_from": "2027-02-14", "low_walking": true}
+  },
+  {
+    "id": "music-fans",
+    "message": "Two music fans, one day on March 20. Anything connected with the Beatles, rock history or classical concert halls.",
+    "expected": {"days": 1, "date_from": "2027-03-20"}
+  }
+]

@@ -131,12 +131,20 @@ class TripConstraints(Contract):
     # seen from outside (bridges, squares, monuments...). Most London museums and churches
     # close for visitors around 17:00-18:00. None = no evening rule.
     indoor_until: time | None = None
+    # ...and start no earlier than this (most open at 10:00; live: an unchecked Tower of
+    # London visit was planned at 07:55 for an early starter). None = no morning rule.
+    indoor_from: time | None = None
+    # Dates when indoor venues without date-specific hours are treated as closed
+    # (Christmas, Boxing Day, New Year's Day in London).
+    closed_dates: list[date] = Field(default_factory=list, max_length=5)
 
     def window(self, day: date) -> LocalWindow:
         """The daily window narrowed on the first and last trip day."""
         start, end = self.daily_window.start, self.daily_window.end
         if self.first_day_start and day == self.date_from:
-            start = max(start, self.first_day_start)
+            # An early start ("I start at 7am") may open the first day before the usual
+            # window; a late arrival narrows it.
+            start = self.first_day_start
             if self.first_day_end:
                 end = max(end, self.first_day_end)
         if self.last_day_end and day == self.date_from + timedelta(days=self.days - 1):
@@ -174,6 +182,7 @@ class TripConstraints(Contract):
             self.last_day_end,
             self.first_day_end,
             self.indoor_until,
+            self.indoor_from,
         ):
             if value and (value.tzinfo or value.second or value.microsecond):
                 raise ValueError("Local minute precision required")

@@ -75,3 +75,45 @@ def test_validation_rejects_a_late_unchecked_indoor_visit():
     plan = generate(c, [museum])
     plan.constraints.indoor_until = time(17)
     assert "INDOOR_EVENING" in {v.code for v in validate(plan).hard_violations}
+
+
+def test_lunch_floats_after_a_long_morning_visit():
+    museum = candidate(1, duration_minutes=200)  # 09:00-12:30 with the entry buffer
+    c = evening(time(19))
+    plan = generate(c, [museum])
+    lunch = breaks(plan)[0]
+    visit = next(i for i in plan.days[0].items if i.kind == "visit")
+    assert not plan.report.hard_violations
+    assert lunch.start >= visit.end  # lunch waits for the visit instead of cutting it
+    assert lunch.start <= instant(DAY, time(13, 15))  # and stays inside 12:30-14:00
+
+
+def test_holiday_closures_keep_indoor_visits_off_christmas_day():
+    from datetime import date
+
+    christmas = date(2026, 12, 25)
+    museum = candidate(1, hours=Hours(), duration_minutes=60)
+    weekly = candidate(3, duration_minutes=60)  # dated hours only cover 2027 fixture dates
+    bridge = candidate(2, category="bridge", hours=Hours(), duration_minutes=20)
+    c = TripConstraints(
+        destination_id=constraints().destination_id,
+        date_from=christmas,
+        meal_window=None,
+        allow_estimated_walking=True,
+        closed_dates=[christmas],
+    )
+    names = {i.name for i in generate(c, [museum, weekly, bridge]).days[0].items}
+    assert names == {bridge.name}
+    assert any("25 Dec" in a for a in generate(c, [bridge]).report.assumptions)
+
+
+def test_unchecked_indoor_visits_wait_for_opening_time():
+    museum = candidate(1, hours=Hours(), duration_minutes=60)
+    bridge = candidate(2, category="bridge", hours=Hours(), duration_minutes=20)
+    c = constraints(indoor_from=time(10))
+    c.daily_window = LocalWindow(start=time(7), end=time(12))
+    plan = generate(c, [museum, bridge])
+    starts = {i.name: i.start for i in plan.days[0].items}
+    assert starts[museum.name] >= instant(DAY, time(10))  # not at 07:00
+    assert starts[bridge.name] < instant(DAY, time(10))  # outdoor sights can come first
+    assert any("start from 10:00" in a for a in plan.report.assumptions)

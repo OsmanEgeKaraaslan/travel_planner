@@ -17,18 +17,33 @@ CATEGORIES = {
     "castle": "Q23413",
     "archaeological_site": "Q839954",
     "historic_building": "Q41176",
-    "neighborhood": "Q123705",
+    # Named London districts (Covent Garden, Soho, Notting Hill, South Bank) are typed
+    # "area of London" (Q2755753), not neighbourhood; several roots are space-separated.
+    "neighborhood": "Q123705 Q2755753",
     "bridge": "Q12280",
     "palace": "Q16560",
-    "square": "Q174782",
+    "square": "Q174782 Q1788454",  # Piccadilly Circus is typed road junction
     "market": "Q132510",
     "tower": "Q12518",
     "garden": "Q1107656",
     "tourist_attraction": "Q570116",
+    "street": "Q21000333",  # shopping street: Oxford Street, Regent Street, Carnaby Street
+    # Theatre buildings, concert halls and opera houses (Shakespeare's Globe, Royal
+    # Albert Hall, Royal Opera House); live, literature and music fans got none.
+    "theatre": "Q24354 Q1060829 Q153562",
 }
 # Broad classes use one subclass step so public WDQS stays bounded.
 SHALLOW_CATEGORIES = frozenset(
-    {"historic_building", "neighborhood", "square", "market", "garden", "tourist_attraction"}
+    {
+        "historic_building",
+        "neighborhood",
+        "square",
+        "market",
+        "garden",
+        "tourist_attraction",
+        "street",
+        "theatre",
+    }
 )
 
 

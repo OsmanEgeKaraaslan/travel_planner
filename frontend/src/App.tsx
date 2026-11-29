@@ -887,7 +887,7 @@ export default function App() {
                 <p>
                   {demoMode
                     ? "Explore saved discoveries, view the two-day London example and play its recorded edit. Everything here works without the API."
-                    : "Tell me an interest, like military history or Gothic architecture. I’ll search the cultural catalogue. Use the trip form when you’re ready to plan."}
+                    : "Describe your trip with live AI on (dates, interests, who is coming, diet, pace) and I’ll plan it. Without AI, I search the catalogue; you can then plan those places yourself."}
                 </p>
               </div>
             </div>
@@ -1123,7 +1123,7 @@ export default function App() {
                     ? "View saved itinerary"
                     : kind === "destination"
                       ? "Plan London"
-                      : "Plan your days"}
+                      : "Plan these places"}
                   <Icon name="arrow" size={16} />
                 </button>
               </div>
@@ -1491,7 +1491,7 @@ export default function App() {
         <Drawer
           title={
             drawer.kind === "form"
-              ? "Make it your journey."
+              ? "Plan these places yourself."
               : drawer.kind === "report"
                 ? "Room for the unknown."
                 : drawer.kind === "diff"

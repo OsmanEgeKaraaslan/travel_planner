@@ -76,8 +76,9 @@ export function PlanForm({
   return (
     <form className="plan-form" onSubmit={submit}>
       <p>
-        Make space for what interests you. London is our first planning
-        destination.
+        Builds a day-by-day plan from the places in your current search, with
+        your own rules and no AI. To have a trip planned from a description,
+        turn on live AI and tell the chat about it.
       </p>
       <div className="form-grid">
         <label>

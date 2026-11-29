@@ -2918,7 +2918,9 @@
                 "market",
                 "tower",
                 "garden",
-                "tourist_attraction"
+                "tourist_attraction",
+                "street",
+                "theatre"
               ]
             },
             "type": "array",
@@ -2943,7 +2945,9 @@
                 "market",
                 "tower",
                 "garden",
-                "tourist_attraction"
+                "tourist_attraction",
+                "street",
+                "theatre"
               ]
             },
             "type": "array",
@@ -4227,6 +4231,27 @@
               }
             ],
             "title": "Indoor Until"
+          },
+          "indoor_from": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Indoor From"
+          },
+          "closed_dates": {
+            "items": {
+              "type": "string",
+              "format": "date"
+            },
+            "type": "array",
+            "maxItems": 5,
+            "title": "Closed Dates"
           }
         },
         "additionalProperties": false,
