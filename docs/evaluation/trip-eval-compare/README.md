@@ -130,6 +130,24 @@ Good ideas seen: Boating on the Serpentine beside Hyde Park, Regent's Park Open 
 
 Weak points: ideas lean to show venues (Globe 12 times, the Criterion 8, the Menier Chocolate Factory, which is a theatre, 8); the one-theatre rule misses venues named "Hall", "Square" or "Factory"; ideas ignore the season (boating and swimming in the Serpentine suggested in December); lecture venues (LSE, Gresham College) appear without event dates. The quick exterior stops did **not** go away: Downing Street 12, Charing Cross 6, BT Tower 4 across the 25 plans (the same as before); they now come from the model's selection rather than from day fillers.
 
+## The model proposes, the catalogue verifies (`results-propose.json`, 30 Nov)
+
+Design: [DESIGN_PROPOSE_GROUND.md](../../DESIGN_PROPOSE_GROUND.md). Gemini now names places from its own knowledge (given only verified catalogue finds for specific interests); code grounds each name in the catalogue (name search, Wikidata aliases, Wikivoyage listing name) and never plans a name it cannot ground. Same 25 scenarios; three model calls per plan as before.
+
+| Measure | Retrieve → select (with ideas) | Propose → ground |
+| --- | --- | --- |
+| Plans / failed checks | 25 / 0 | 25 / 0 |
+| Proposed names not grounded (never planned) | – | **5%** (0.7 per plan) |
+| Real TfL/ORS legs | 0.84 | **0.91** |
+| Largest end-of-day gap (h) | 2.24 | **1.85** |
+| Idle time between stops (h) | 0.39 | 0.48 |
+| Widest same-day spread (km) | 2.83 | 2.68 |
+| Downing Street / Charing Cross / BT Tower stops | 12 / 6 / 4 | **8 / 3 / 2** |
+
+What the ungrounded names were: places outside London (Bletchley Park, Duxford, Portsmouth Historic Dockyard), places the catalogue lacks (Sky Garden, Camden Market, Daunt Books, Cecil Court, the South Bank as an area), an event (Changing of the Guard), an excluded church (Westminster Abbey on the no-churches day) and, before an alias fix, catalogued places under another name ("Houses of Parliament", "Cabinet War Rooms"). The alias fix grounds names through Wikidata aliases; a recheck of the four affected scenarios (`results-propose-alias-recheck.json`) left only the Portsmouth museum unverified.
+
+Seen in the plans: HMS Belfast on the WWII day, Portobello Road Market, Notting Hill and Kensington Palace in the five-day trip, Borough Market on several days, 30 St Mary Axe and the Whitechapel Gallery for the art lover, Abbey Road Studios for music fans. Regressions: the Roman historians lost the less-known Roman sites the interest search had found (London Stone, Billingsgate Roman House, the Roman baths; the amphitheatre and London Wall remain), and "space and ships" still gets South Kensington, now by the model's own choice.
+
 ## Conclusion
 
 Gemini alone writes more interesting, better-themed days and knows places the catalogue lacks; its days read well but contain errors a traveller would hit (wrong weekdays, closed venues, Christmas travel). The app's plans hold up (real transit times, reported hours, holiday closures, diet and access needs stated honestly, editable and saved) but are less personal and use popular fillers.

@@ -62,6 +62,10 @@ Discovery now ranks each category by Wikidata sitelink count. Ranking inside WDQ
 - Gemini's read timeout is 20 s (5 of 36 calls exceeded 8 s in one evaluation run).
 - Commons thumbnails come from `thumb.wikimedia.org` as well as `upload.wikimedia.org`; rejected images are stored as SQL NULL.
 
+## Propose and ground (30 Nov 2026)
+
+The select step is replaced: the model proposes stops by name from its own knowledge and code grounds each name in the verified catalogue (see [DESIGN_PROPOSE_GROUND.md](DESIGN_PROPOSE_GROUND.md)). `TripPipeline.propose` builds the request with `catalogue_finds` (retrieved places matching a specific interest), `TripPipeline.ground` matches names by catalogue search with close-name rules (`best_name_match`: exact, contained with descriptive extra words only, or 75% word overlap), Wikidata aliases (`alias_match`) and Wikivoyage listing names. Ungrounded names are recorded on the `select_trip` receipt (`unverified`, `proposed`) and reported as a `not_applied` need; fewer than three grounded names complete from the retrieved pool. Results: [evaluation/trip-eval-compare](evaluation/trip-eval-compare/README.md).
+
 ## Wikivoyage travel guide (29 Nov 2026)
 
 Wikidata sitelinks measure fame, not whether visitors find a place worth the time (live fillers: Pimlico, Whitechapel), and type-based discovery misses places typed oddly. `ingest wikivoyage` reads the "see", "do" and "buy" listings of the English Wikivoyage London guide pages (CC BY-SA; one bounded read through the same rate-limited Wikimedia client) into `guide_listings` (migration `0009_travel_guide`): name, kind, Wikidata ID, coordinates inside the London scope, short description, hours and price text, page and revision. First read: 30 pages, 954 listings, 617 with a Wikidata ID; 227 matched catalogue places.

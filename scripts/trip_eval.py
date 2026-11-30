@@ -167,6 +167,19 @@ def diet_ok(expected: dict[str, Any], needs: list[dict[str, Any]]) -> bool:
     return any(wanted in str(n.get("need", "")).casefold() for n in needs)
 
 
+def grounding(receipts: list[dict[str, Any]]) -> dict[str, Any]:
+    """Proposed place names the verified catalogue could not hold (never planned)."""
+    data = next(
+        ((r.get("data") or {}) for r in receipts if r.get("tool") == "select_trip"), {}
+    )
+    proposed = data.get("proposed")
+    unverified = data.get("unverified") or []
+    return {
+        "unverified_names": len(unverified),
+        "unverified_share": round(len(unverified) / proposed, 2) if proposed else None,
+    }
+
+
 def minutes(stamp: str) -> int:
     return int(stamp[11:13]) * 60 + int(stamp[14:16])
 
@@ -261,6 +274,7 @@ def check(expected: dict[str, Any], outcome: dict[str, Any]) -> dict[str, Any]:
         "visits_per_day": round(sum(map(len, visits)) / len(days), 2) if days else 0,
         "max_day_spread_km": max_spread(snapshot),
         "meal_breaks_per_day": round(meals / len(days), 2) if days else 0,
+        **grounding(receipts),
         **day_shape(snapshot),
         "hard_violations": len((snapshot.get("report") or {}).get("hard_violations", [])),
         "real_leg_share": round(
@@ -415,6 +429,14 @@ def main() -> None:
                     if r.get("tool") == "suggest_experiences"
                     for x in (r.get("data") or {}).get("ideas", [])
                 ],
+                "unverified": next(
+                    (
+                        (r.get("data") or {}).get("unverified")
+                        for r in (outcome["run"].get("result") or {}).get("results", [])
+                        if r.get("tool") == "select_trip"
+                    ),
+                    None,
+                ),
                 "hours": {
                     x["name"]: (x.get("hours") or {}).get("evidence")
                     for x in ((outcome["proposal"] or {}).get("snapshot") or {}).get(

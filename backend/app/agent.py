@@ -594,6 +594,8 @@ class AgentService:
         return key
 
     def trip_start(self, run: AgentRun, guard: "RunGuard", state: State) -> dict[str, Any]:
+        from app.trip_contracts import Need
+
         london = self.trip.london()
         if london is None:
             return {"trip_stage": "loop"}
@@ -631,12 +633,25 @@ class AgentService:
         counted["llm_calls"] += 1
         counted["steps"] += 1
         try:
-            picks, usage = self.trip.select(guard, request, candidates, must_see, running)
+            picks, unverified, usage = self.trip.propose(
+                guard, request, candidates, must_see, london, running
+            )
+            proposed = len(picks) + len(unverified)
         except ProviderFault as exc:
             return counted | {"stop": exc.code, "next": None, "trip_stage": "failed"}
         counted["input_tokens"] += usage["input_tokens"]
         counted["output_tokens"] += usage["output_tokens"]
         constraints, needs = self.trip.constraints(request, london, consent, must_see)
+        if unverified:
+            # The model named places the verified catalogue does not hold: never planned.
+            needs.append(
+                Need(
+                    need="Suggestions not in the verified catalogue",
+                    status="not_applied",
+                    detail="Not planned because they could not be matched to a verified "
+                    "place: " + ", ".join(unverified[:6]) + ".",
+                )
+            )
         query = " ".join(request.interests)[:240] or "famous landmarks"
         where = {c["id"]: c for c in candidates}
         must_ids = set(constraints["must_see_ids"])
@@ -733,7 +748,13 @@ class AgentService:
                 run.id,
                 selected,
                 "select_trip",
-                {"picks": picks, "candidates": len(candidates), "day_groups": groups},
+                {
+                    "picks": picks,
+                    "candidates": len(candidates),
+                    "day_groups": groups,
+                    "unverified": unverified,
+                    "proposed": proposed,
+                },
             ),
         ]
         return counted | {

@@ -144,6 +144,58 @@ def test_a_timed_out_search_is_skipped_not_fatal(service, monkeypatch):
     assert candidates  # the other searches still supply candidates
 
 
+def test_proposed_names_match_catalogue_names_closely():
+    from types import SimpleNamespace
+
+    from app.trip_pipeline import best_name_match, name_key
+
+    names = ("Westminster Abbey", "St Paul's Cathedral", "Tate Modern")
+    hits = [SimpleNamespace(name=n) for n in names]
+    assert name_key("The Saint Paul's  Cathedral") == name_key("St Paul's Cathedral")
+    assert best_name_match("Saint Paul's Cathedral", hits).name == "St Paul's Cathedral"
+    assert best_name_match("Westminster", hits) is None  # not "Westminster Abbey"
+    assert best_name_match("Tate Modern gallery", hits).name == "Tate Modern"
+    assert best_name_match("Sky Garden", hits) is None
+
+
+def test_proposed_names_ground_through_wikidata_aliases(service, db):
+    from app.knowledge import SourceAssertion, SourceRecord
+
+    london = service.trip.london()
+    with db() as session:
+        record = session.scalar(
+            select(SourceRecord).where(
+                SourceRecord.provider == "wikidata", SourceRecord.external_id == "Q900001"
+            )
+        )
+        assertion = session.scalar(
+            select(SourceAssertion).where(
+                SourceAssertion.source_id == record.id,
+                SourceAssertion.key == "aliases",
+                SourceAssertion.revision == record.revision,
+            )
+        )
+    with db.begin() as session:
+        if assertion is None:
+            from datetime import UTC, datetime
+
+            session.add(
+                SourceAssertion(
+                    source_id=record.id,
+                    revision=record.revision,
+                    key="aliases",
+                    value=["Synthetic Hall of Wonders"],
+                    pointer="/aliases",
+                    observed_at=datetime.now(UTC),
+                )
+            )
+        else:
+            session.get(SourceAssertion, assertion.id).value = ["Synthetic Hall of Wonders"]
+    found = service.trip.ground("Synthetic Hall of Wonders", london, [])
+    assert found is not None and found["name"] == "Synthetic Museum"
+    assert service.trip.ground("Synthetic Hall", london, []) is None
+
+
 def test_backstop_keeps_safety_needs_the_model_missed():
     message = "Muslim family, 2 days. Our son uses a wheelchair, and we only eat halal."
     missed = request(other_needs=[message], diet=["halal"])
@@ -438,8 +490,8 @@ def test_plan_pipeline_uses_three_model_calls_and_validates_every_answer(service
             },
             "select": {
                 "stops": [
-                    {"n": 1, "reason": "Matches your museum interest."},
-                    {"n": 42, "reason": "invented"},
+                    {"name": "The Synthetic Museum", "reason": "Matches your museum interest."},
+                    {"name": "Invented Palace of Nowhere", "reason": "invented"},
                 ]
             },
             "narrate": {
@@ -469,7 +521,11 @@ def test_plan_pipeline_uses_three_model_calls_and_validates_every_answer(service
     ], json.dumps(run.result)[:500]
     assert len(calls["gemini"]) == 3 and run.result["counters"]["llm_calls"] == 3
     picks = rows[1].result["data"]["picks"]
-    assert len(picks) == 1  # The invented candidate number was discarded.
+    assert [p["name"] for p in picks] == ["Synthetic Museum"]  # grounded by name
+    # A name the catalogue does not hold is reported, never planned.
+    assert rows[1].result["data"]["unverified"] == ["Invented Palace of Nowhere"]
+    propose = calls["gemini"][1]
+    assert "own knowledge" in json.dumps(propose)
     assert calls["geoapify"] == []  # meal breaks link to a map search instead
     narrative = rows[-1].result["data"]
     assert [s["n"] for s in narrative["stops"]] == [1]  # Unknown stop number dropped.

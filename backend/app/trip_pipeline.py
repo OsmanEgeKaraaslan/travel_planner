@@ -13,10 +13,10 @@ from datetime import UTC, date, datetime, time, timedelta
 from typing import Any
 
 from pydantic import ValidationError
-from sqlalchemy import select, text
+from sqlalchemy import func, select, text
 from sqlalchemy.exc import OperationalError
 
-from app.knowledge import GuideListing, SourceRecord
+from app.knowledge import GuideListing, SourceAssertion, SourceRecord
 from app.models import Destination, Place
 from app.provider_http import Guard, ProviderFault
 from app.refinement import FILL_MIN_POPULARITY, FILL_RADIUS_M, FILL_SKIP, GUIDE_BONUS, _metres
@@ -25,6 +25,7 @@ from app.search_contracts import PlaceSearch
 from app.trip_contracts import (
     CATALOGUE,
     NARRATE_SCHEMA,
+    PROPOSE_SCHEMA,
     SELECT_SCHEMA,
     UNDERSTAND_SCHEMA,
     Need,
@@ -471,6 +472,49 @@ EXPERIENCE_EVENING = re.compile(
 )
 
 
+# Words a name may add without naming a different place.
+DESCRIPTOR_WORDS = frozenset(
+    {"gallery", "museum", "london", "gardens", "garden", "building", "of", "in", "and", "uk"}
+)
+PROPOSE_EXTRA = 4  # alternates beyond the stop count, used when names fail to ground
+MIN_GROUNDED = 3  # fewer grounded names than this: complete from the retrieved pool
+
+
+def name_key(name: str) -> str:
+    """A name for matching: case, punctuation, "the" and "St."/"Saint" folded."""
+    text = name.casefold().replace("&", " and ").replace("saint ", "st ")
+    text = re.sub(r"[^\w\s]", " ", text)
+    words = [w for w in text.split() if w != "the"]
+    return " ".join(words)
+
+
+def best_name_match(name: str, hits: list[Any]) -> Any | None:
+    """The hit whose name is the proposed name: exact, then contained, then most words.
+
+    Containment needs six characters and may only add descriptive words ("Tate Modern"
+    ~ "Tate Modern gallery", "Kew" ~ "Kew Gardens" is too short; "Westminster" never
+    becomes "Westminster Abbey").
+    """
+    key = name_key(name)
+    if not key:
+        return None
+    keys = [(h, name_key(h.name)) for h in hits]
+    for hit, other in keys:
+        if other == key:
+            return hit
+    for hit, other in keys:
+        short, long = sorted((key, other), key=len)
+        extra = set(long.split()) - set(short.split())
+        if len(short) >= 6 and short in long and extra <= DESCRIPTOR_WORDS:
+            return hit
+    words = set(key.split())
+    for hit, other in keys:
+        theirs = set(other.split())
+        if words and theirs and len(words & theirs) / len(words | theirs) >= 0.75:
+            return hit
+    return None
+
+
 def guided_fame(entry: dict[str, Any]) -> int:
     return int(entry.get("popularity") or 0) + GUIDE_BONUS * bool(entry.get("guide"))
 
@@ -534,6 +578,19 @@ large parks 45-60; palaces whose interiors are closed are photo stops). Skip pla
 visitor cannot enter or usefully see from outside when the `about` text says so (private
 homes, offices, government venues, places that no longer stand) unless the user asks for
 them. Do not add places that are not listed."""
+
+PROPOSE = """Suggest London stops for this trip as JSON, from your own knowledge of London.
+Give about {count} stops in total for {days} day(s) ({dates}), then up to {extra} alternates,
+in order of fit. Use each place's usual English name ("Tower of London", "Cutty Sark");
+never the same site twice. Match the user's interests first; for general wishes choose
+the places visitors value most, not merely the most famous names. Choose places a visitor
+can enter, or that are worth seeing from outside (bridges, squares, viewpoints, markets);
+avoid offices, private homes, stations and buildings closed to the public unless the user
+asks for them. Respect avoided categories, the user's pace and walking, and the season.
+`catalogue_finds` are verified places that match the user's specific interests; include
+those that fit. For each stop give a short `reason` tied to the user's words and realistic
+`minutes` on site for this traveller in this season (photo stops 15-25, large museums
+120-180, parks 45-60). Only place names are used: anything else in a name is ignored."""
 
 NARRATE = """Explain this London plan to the user as JSON. Be brief. For each numbered stop
 write `why` (at most 30 words linking the stop to the user's words, using only the selection reason
@@ -979,7 +1036,185 @@ class TripPipeline:
                 )
         return suggestions
 
-    # ---- 3. select ------------------------------------------------------------------
+    # ---- 3. propose and ground -------------------------------------------------------
+    def propose(
+        self,
+        guard: Guard,
+        request: TripRequest,
+        candidates: list[dict[str, Any]],
+        must_see: dict[str, str | None],
+        london: uuid.UUID,
+        state: Mapping[str, Any],
+    ) -> tuple[list[dict[str, Any]], list[str], dict[str, int]]:
+        """The model names places; only names grounded in the catalogue are planned.
+
+        See docs/DESIGN_PROPOSE_GROUND.md. Returns picks, the proposed names that could
+        not be verified (reported, never planned) and token usage. `candidates` gains the
+        grounded entries so the planner and narration can use them.
+        """
+        days = request.days or 1
+        count = min(20, day_stops(request) * days)
+        generic = {t for t in request.interests if generic_interest(t)}
+        finds = [
+            {"name": c["name"], "category": c["category"], "matches": c["matches"][:2]}
+            for c in candidates
+            if any(m not in generic for m in c.get("matches", []))
+        ][:15]
+        start = request.date_from
+        dates = (
+            f"{start:%d %b %Y} to {start + timedelta(days=days - 1):%d %b %Y}"
+            if start
+            else "dates not given"
+        )
+        answer, usage = self.call(
+            guard,
+            state,
+            PROPOSE.format(count=count, days=days, dates=dates, extra=PROPOSE_EXTRA),
+            {
+                "request": request.model_dump(mode="json", exclude={"intent"}),
+                "catalogue_finds": finds,
+            },
+            PROPOSE_SCHEMA,
+            1400,
+        )
+        avoid = [c for c in request.avoid_categories if c in CATALOGUE]
+        known = {name_key(c["name"]): c for c in candidates}
+        picks: list[dict[str, Any]] = []
+        unverified: list[str] = []
+        rows = answer.get("stops", []) if isinstance(answer.get("stops"), list) else []
+        for row in rows[: count + PROPOSE_EXTRA]:
+            if not isinstance(row, dict):
+                continue
+            name = " ".join(str(row.get("name", "")).split())[:80]
+            if not name:
+                continue
+            found = known.get(name_key(name)) or self.ground(name, london, avoid)
+            if found is None:
+                if name not in unverified:
+                    unverified.append(name)
+                continue
+            if found["category"] in avoid or found["id"] in {p["id"] for p in picks}:
+                continue
+            if found["id"] not in {c["id"] for c in candidates}:
+                candidates.append(found)
+            known.setdefault(name_key(found["name"]), found)
+            minutes = row.get("minutes")
+            picks.append(
+                {
+                    "id": found["id"],
+                    "name": found["name"],
+                    "reason": " ".join(str(row.get("reason", "")).split())[:200],
+                    "minutes": minutes if type(minutes) is int and 5 <= minutes <= 480 else None,
+                }
+            )
+        if len(picks) < MIN_GROUNDED:
+            # Too little verified: complete from the retrieved catalogue pool, in order.
+            for c in candidates:
+                if len(picks) >= count:
+                    break
+                if c["id"] not in {p["id"] for p in picks} and c["category"] not in avoid:
+                    picks.append(
+                        {
+                            "id": c["id"],
+                            "name": c["name"],
+                            "reason": "Matches your request in the verified catalogue.",
+                            "minutes": None,
+                        }
+                    )
+        for name, place_id in must_see.items():
+            if place_id and place_id not in {p["id"] for p in picks}:
+                chosen = next(c for c in candidates if c["id"] == place_id)
+                picks.insert(
+                    0, {"id": place_id, "name": chosen["name"], "reason": f"You asked for {name}."}
+                )
+        images = {c["id"]: c.get("image") for c in candidates}
+        for pick in picks:
+            pick["image"] = images.get(pick["id"])  # Attributed Commons thumbnail or None.
+        if not picks:
+            raise ProviderFault("INVALID_MODEL_ACTION")
+        return picks[:20], unverified[:10], usage
+
+    def ground(self, name: str, london: uuid.UUID, avoid: list[str]) -> dict[str, Any] | None:
+        """A proposed name as a catalogue entry, or None when it cannot be verified.
+
+        Catalogue name search first (eligibility filters apply); then a Wikivoyage
+        listing with that name, through its Wikidata ID. Names must match closely: a
+        proposed "Westminster" does not become "Westminster Abbey".
+        """
+        search = self.service.tools.search
+
+        def run(query: str) -> list[Any]:
+            try:
+                return list(
+                    search.search(
+                        PlaceSearch(
+                            query=query,
+                            destination_id=london,
+                            limit=6,
+                            exclude_categories=avoid,
+                        )
+                    ).results
+                )
+            except (ValueError, ValidationError, OperationalError):
+                return []
+
+        hits = run(name)
+        hit = best_name_match(name, hits) or self.alias_match(name, hits)
+        if hit is None:
+            with self.service.sessions() as db:
+                listed = db.execute(
+                    select(Place.name)
+                    .join(SourceRecord, SourceRecord.place_id == Place.id)
+                    .join(GuideListing, GuideListing.qid == SourceRecord.external_id)
+                    .where(
+                        SourceRecord.provider == "wikidata",
+                        Place.status == "active",
+                        func.lower(GuideListing.name) == name.casefold(),
+                    )
+                    .limit(1)
+                ).scalar()
+            if listed:
+                hit = next((h for h in run(listed) if h.name == listed), None)
+        if hit is None:
+            return None
+        found = entry(hit)
+        with self.service.sessions() as db:
+            row = db.execute(
+                select(Place.popularity, Place.image).where(Place.id == hit.id)
+            ).first()
+        if row:
+            found["popularity"], found["image"] = row
+        found["guide"] = bool(self.guide_notes([str(hit.id)]))
+        return found
+
+    def alias_match(self, name: str, hits: list[Any]) -> Any | None:
+        """A hit whose Wikidata alias is the proposed name.
+
+        Live: "Houses of Parliament" (Palace of Westminster) and "Cabinet War Rooms"
+        (Churchill War Rooms) were reported unverified although catalogued.
+        """
+        if not hits:
+            return None
+        key = name_key(name)
+        with self.service.sessions() as db:
+            rows = db.execute(
+                select(SourceRecord.place_id, SourceAssertion.value)
+                .join(SourceAssertion, SourceAssertion.source_id == SourceRecord.id)
+                .where(
+                    SourceRecord.provider == "wikidata",
+                    SourceRecord.place_id.in_([h.id for h in hits]),
+                    SourceAssertion.key == "aliases",
+                    SourceAssertion.revision == SourceRecord.revision,
+                )
+            ).all()
+        matched = {
+            place_id
+            for place_id, aliases in rows
+            if isinstance(aliases, list) and any(name_key(str(a)) == key for a in aliases)
+        }
+        return next((h for h in hits if h.id in matched), None)
+
+    # ---- 3b. select (no longer used by the live pipeline) ---------------------------
     def select(
         self,
         guard: Guard,

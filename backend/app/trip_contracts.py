@@ -175,6 +175,25 @@ SELECT_SCHEMA: dict[str, Any] = {
     },
 }
 
+PROPOSE_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "required": ["stops"],
+    "properties": {
+        "stops": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "required": ["name", "reason"],
+                "properties": {
+                    "name": {"type": "string"},
+                    "reason": {"type": "string"},
+                    "minutes": {"type": "integer"},
+                },
+            },
+        }
+    },
+}
+
 NARRATE_SCHEMA: dict[str, Any] = {
     "type": "object",
     "required": ["overview", "stops", "needs"],
