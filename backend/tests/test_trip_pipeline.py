@@ -526,6 +526,7 @@ def test_plan_pipeline_uses_three_model_calls_and_validates_every_answer(service
     assert rows[1].result["data"]["unverified"] == ["Invented Palace of Nowhere"]
     propose = calls["gemini"][1]
     assert "own knowledge" in json.dumps(propose)
+    assert "then 3 alternates" in json.dumps(propose)  # one day: three alternates
     assert calls["geoapify"] == []  # meal breaks link to a map search instead
     narrative = rows[-1].result["data"]
     assert [s["n"] for s in narrative["stops"]] == [1]  # Unknown stop number dropped.

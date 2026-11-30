@@ -148,6 +148,19 @@ What the ungrounded names were: places outside London (Bletchley Park, Duxford, 
 
 Seen in the plans: HMS Belfast on the WWII day, Portobello Road Market, Notting Hill and Kensington Palace in the five-day trip, Borough Market on several days, 30 St Mary Axe and the Whitechapel Gallery for the art lover, Abbey Road Studios for music fans. Regressions: the Roman historians lost the less-known Roman sites the interest search had found (London Stone, Billingsgate Roman House, the Roman baths; the amphitheatre and London Wall remain), and "space and ships" still gets South Kensington, now by the model's own choice.
 
+### More model alternates before fillers (`results-propose-alternates.json`)
+
+The model now gives three alternates per day (was four in total), so grounded model choices fill days before guide/fame fillers do. Six themed scenarios rerun:
+
+| Scenario | Model picks / fillers before | after |
+| --- | --- | --- |
+| Roman & medieval historians | 10 / 16 | **14 / 12** (London Stone and the Roman baths return) |
+| WWII | – | 11 / 4 (the Cenotaph added; Charing Cross gone) |
+| Literature | – | 11 / 7 (Dr Johnson's House, Daunt Books, Cecil Court proposed but not in the catalogue) |
+| Music | – | 8 / 1 (Abbey Road Studios, Royal Albert Hall, Handel Hendrix House; Madame Tussauds and London Zoo gone) |
+
+The Roman historians' third day still holds Piccadilly Circus, Charing Cross and Downing Street, and the music day is short (three stops): with fewer fillers, a day is only as full as the model's verified names make it.
+
 ## Conclusion
 
 Gemini alone writes more interesting, better-themed days and knows places the catalogue lacks; its days read well but contain errors a traveller would hit (wrong weekdays, closed venues, Christmas travel). The app's plans hold up (real transit times, reported hours, holiday closures, diet and access needs stated honestly, editable and saved) but are less personal and use popular fillers.

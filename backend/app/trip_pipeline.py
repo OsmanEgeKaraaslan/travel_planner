@@ -476,7 +476,11 @@ EXPERIENCE_EVENING = re.compile(
 DESCRIPTOR_WORDS = frozenset(
     {"gallery", "museum", "london", "gardens", "garden", "building", "of", "in", "and", "uk"}
 )
-PROPOSE_EXTRA = 4  # alternates beyond the stop count, used when names fail to ground
+# Alternates beyond the stop count, per day. Grounded alternates fill days before the
+# guide/fame fillers do (live: 10 proposed names for 3 days left 16 slots to fillers such
+# as Downing Street and the London Stock Exchange for two Roman-history fans).
+PROPOSE_EXTRA_PER_DAY = 3
+MAX_PICKS = 26
 MIN_GROUNDED = 3  # fewer grounded names than this: complete from the retrieved pool
 
 
@@ -580,11 +584,12 @@ homes, offices, government venues, places that no longer stand) unless the user 
 them. Do not add places that are not listed."""
 
 PROPOSE = """Suggest London stops for this trip as JSON, from your own knowledge of London.
-Give about {count} stops in total for {days} day(s) ({dates}), then up to {extra} alternates,
-in order of fit. Use each place's usual English name ("Tower of London", "Cutty Sark");
-never the same site twice. Match the user's interests first; for general wishes choose
-the places visitors value most, not merely the most famous names. Choose places a visitor
-can enter, or that are worth seeing from outside (bridges, squares, viewpoints, markets);
+Give about {count} stops in total for {days} day(s) ({dates}), then {extra} alternates that
+also suit this traveller, in order of fit. Use each place's usual English name ("Tower of
+London", "Cutty Sark"); never the same site twice. Match the user's interests first; for
+general wishes choose the places visitors value most, not merely the most famous names.
+Choose places a visitor can enter, or that are worth seeing from outside (bridges, squares,
+viewpoints, markets);
 avoid offices, private homes, stations and buildings closed to the public unless the user
 asks for them. Respect avoided categories, the user's pace and walking, and the season.
 `catalogue_finds` are verified places that match the user's specific interests; include
@@ -1054,6 +1059,7 @@ class TripPipeline:
         """
         days = request.days or 1
         count = min(20, day_stops(request) * days)
+        extra = PROPOSE_EXTRA_PER_DAY * days
         generic = {t for t in request.interests if generic_interest(t)}
         finds = [
             {"name": c["name"], "category": c["category"], "matches": c["matches"][:2]}
@@ -1069,20 +1075,21 @@ class TripPipeline:
         answer, usage = self.call(
             guard,
             state,
-            PROPOSE.format(count=count, days=days, dates=dates, extra=PROPOSE_EXTRA),
+            PROPOSE.format(count=count, days=days, dates=dates, extra=extra),
             {
                 "request": request.model_dump(mode="json", exclude={"intent"}),
                 "catalogue_finds": finds,
             },
             PROPOSE_SCHEMA,
-            1400,
+            # Up to 20 stops and 15 alternates with short reasons.
+            2200,
         )
         avoid = [c for c in request.avoid_categories if c in CATALOGUE]
         known = {name_key(c["name"]): c for c in candidates}
         picks: list[dict[str, Any]] = []
         unverified: list[str] = []
         rows = answer.get("stops", []) if isinstance(answer.get("stops"), list) else []
-        for row in rows[: count + PROPOSE_EXTRA]:
+        for row in rows[: count + extra]:
             if not isinstance(row, dict):
                 continue
             name = " ".join(str(row.get("name", "")).split())[:80]
@@ -1132,7 +1139,7 @@ class TripPipeline:
             pick["image"] = images.get(pick["id"])  # Attributed Commons thumbnail or None.
         if not picks:
             raise ProviderFault("INVALID_MODEL_ACTION")
-        return picks[:20], unverified[:10], usage
+        return picks[:MAX_PICKS], unverified[:10], usage
 
     def ground(self, name: str, london: uuid.UUID, avoid: list[str]) -> dict[str, Any] | None:
         """A proposed name as a catalogue entry, or None when it cannot be verified.
