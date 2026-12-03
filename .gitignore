@@ -49,3 +49,8 @@ frontend/.claude/
 frontend/.mcp.json
 frontend/specs/
 frontend/e2e/seed.spec.ts
+
+# Working notes, batch logs and evaluation runs stay local (results are summarised in README.md).
+docs/
+AGENTS.md
+frontend/README.md

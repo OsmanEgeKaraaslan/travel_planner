@@ -141,7 +141,7 @@ def main() -> None:
     parser.add_argument("--mode", choices=["run", "rebuild"], default="run")
     parser.add_argument("--model-dir", type=Path, default=Path("/models/bge-small"))
     parser.add_argument(
-        "--dataset", type=Path, default=Path("/app/data/evaluation/batch3-queries-v2.json")
+        "--dataset", type=Path, default=Path("/app/data/evaluation/retrieval-queries.json")
     )
     parser.add_argument("--reports", type=Path, default=Path("/reports"))
     args = parser.parse_args()

@@ -1,76 +1,129 @@
-# AI Cultural Travel Planner
+# Fieldtrip — a grounded AI trip planner for London
 
-Source-backed discovery, deterministic planning and local React/Leaflet workspace • 26 October 2026
+Describe a trip in your own words ("2 days from December 18, we love art museums, medieval history and the river, out until 9pm") and get a day-by-day London plan that a traveller can actually follow: real public-transport times, opening hours where they are known, meal breaks, evening programmes and the reasons each stop was chosen.
 
-Discover destinations by cultural interests, find relevant attractions, and build realistic, editable itineraries with sources and explicit uncertainty.
+The language model decides **what** is worth visiting. Code decides **what is true**: every place must exist in a verified catalogue, and times, routes, hours, holiday closures, diet and accessibility needs are enforced deterministically. A place the model invents, or one that no longer stands, cannot reach a plan.
 
-**Status: Phases 1–6 implemented; external APIs remain placeholders.** Open **[the local app](http://localhost:8000/)** or **[saved demo](http://localhost:8000/?demo=1)**. The English React/Leaflet workspace provides cultural discovery, source drawers, 1–5-day London proposals, owned saves/reload and narrow edits with conflict handling. Unknown hours/prices, opt-in estimated walking and source coverage stay visible. Search covers 422 London places and 20 destinations. No live provider integration is claimed. Public deployment has not started; Batch 5 release preparation was tested locally. See [Phase 6 usage, tests and screenshots](docs/PHASE_6.md), [frontend setup](frontend/README.md), [Phase 5 planning](docs/PHASE_5.md), [provider gates](docs/PHASE_4.md) and [query labels for later review](docs/evaluation/PHASE_3_QUERY_REVIEW.md). No commit or push is authorized for the current batch.
+![Plan view](assets/plan.png)
 
-## Proposed MVP
+| Day timeline with real TfL legs | Evening programme and dinner | Optional ideas from the travel guide |
+| --- | --- | --- |
+| ![Timeline](assets/timeline.png) | ![Evening](assets/evening.png) | ![Ideas](assets/ideas.png) |
 
-**Local-use update (23–24 November 2026):** live Gemini planning works end to end; the server adds real walking legs (ORS), London public transport legs (TfL, key needed) and restaurant suggestions near meal breaks (Geoapify). Tavily is selectable for web search, Turnstile can be disabled for localhost-only development, and two CI failures were fixed. Verification: 506 backend tests, 43 frontend tests, CI browser subset and release image builds. See [Tavily and CI fixes](docs/TAVILY.md).
+## Why not just ask an LLM?
 
-**Batch 6 preparation (no deployment)** adds legal pages with operator-identity gating, a "Delete my data" control plus an erasure job for saved trips, session/save rate limits, production-hidden API docs, host hardening templates and host/database monitoring with webhook alerts. Verification: 486 backend tests, 43 frontend tests and 7 monitor tests passed. Offsite backups (rclone upload with hash verification, 30-day retention, monitored age, restore drill) were then built and rehearsed locally: a restricted-role backup was pushed, fetched and restored into an empty database with all 37 tables matching. See [Batch 6 preparation](docs/BATCH_6_PREP.md), [Monitoring](docs/MONITORING.md) and [Backups](docs/BACKUPS.md).
+I ran the same 25 realistic requests (history buffs, a wheelchair user, a halal family, a late arrival, a layover, night owls, three in Turkish, …) through Gemini 2.5 Flash alone and through this app.
 
-**Batch 7 (local readiness)** adds a gated monthly catalogue refresh, fixes a search eligibility query that scanned every source record per document (hybrid p95 521 → 97 ms, identical rankings), restores two deployment templates `.gitignore` had excluded, fixes CI's Ruff steps, and adds release-stack browser journeys for the legal pages and data deletion. Verification: 493 backend tests, 4 HTTPS browser journeys, all retrieval gates. See [Batch 7](docs/BATCH_7.md). Nothing deployed. Nothing was deployed; no commit or push.
+| | Gemini alone | This app |
+| --- | --- | --- |
+| Choice of places (reviewer score, 1–5) | **4.7** | 3.5 → improved by the propose-and-ground design below |
+| Feasibility (reviewer score, 1–5) | 3.6 | **4.4** |
+| Wrong weekdays in the plan | 19 in 6 of 25 answers | 0 (dates are computed) |
+| Christmas Day travel and closed venues | Eurostar and the British Museum on 25 Dec | Indoor venues not planned on 24–26 Dec, 1 Jan |
+| Travel times | Guessed | TfL / openrouteservice, 84–91% of legs |
+| Model-suggested places that could not be verified | Not checked | **5%**, reported and never planned |
 
-The additionally approved **Gemini 2.5 Flash support** is implemented alongside Mistral, selected only by server configuration. All keys remain placeholders and live execution is off; Turnstile and existing spending/security limits remain enforced. Verification: 480 backend tests, 38 frontend tests and four desktop browser checks passed. See [Gemini setup and limits](docs/GEMINI.md). No commit, push or Batch 6 launch.
+Gemini alone picks great places but makes mistakes a traveller would hit; the app keeps the model's taste and adds verification. Scores in the first two rows are one reviewer's reading, not a blind study.
 
-The additionally approved **Turnstile live-AI guard** is implemented with placeholder keys and existing quotas unchanged. Verification: 448 backend tests, 38 frontend tests and four desktop browser checks passed. See [Turnstile setup and limits](docs/TURNSTILE.md). Live execution remains off; no commit, push or Batch 6 launch.
+## How it works
 
-Audit remediation **Batch 5 is complete locally**: portable HTTPS release images/Compose, restricted DB roles, encrypted backup/restore, secret/dependency checks and CI preparation. Verification: 421 backend tests, 34 frontend tests, two actual HTTPS browser checks, 37-table encrypted restore equivalence and local resource-cap tests passed. See [Batch 5](docs/BATCH_5.md) and the [release runbook](docs/RELEASE_RUNBOOK.md). **Stop before Batch 6.** APIs remain placeholders; no commit, push, cloud provisioning or public launch. Earlier batch boundaries below are historical.
+```mermaid
+flowchart LR
+    U[User message] --> A[Understand<br/>LLM, strict JSON]
+    A --> R[Retrieve<br/>catalogue search]
+    R --> P[Propose<br/>LLM names places]
+    P --> G[Ground<br/>match names to the<br/>verified catalogue]
+    G --> S[Schedule<br/>deterministic planner]
+    S --> T[Real legs<br/>TfL / ORS]
+    T --> N[Narrate<br/>LLM, cited excerpts]
+    G -. unverified names .-> X[Reported, never planned]
+```
 
-Audit remediation **Batch 4 is complete**: local privacy-safe OpenTelemetry spans/JSON diagnostics, separate reported token usage and conservative limits, and a bounded process-local query-vector cache. Verification: 413 backend tests, 27 packaged feature checks, 34 frontend tests, the actual browser journey and warmed single-client retrieval gates passed; the failed concurrent latency trial is retained. See [Batch 4](docs/BATCH_4.md). **Stop before Batch 5.** APIs remain placeholders; no commit, push, hosted telemetry or cloud provisioning was performed.
+1. **Understand** – the model turns the message into a typed request (dates, interests, diet, accessibility, pace, daily hours, cuisines). Code backs it up: a wheelchair or children mentioned anywhere are always applied, and a date the user wrote overrides a misread one.
+2. **Retrieve** – hybrid search (PostgreSQL full text + pgvector embeddings) finds catalogue places that match *specific* interests ("Roman history" → the Guildhall amphitheatre, London Wall).
+3. **Propose** – the model names stops and alternates from its own knowledge, given those verified finds as hints.
+4. **Ground** – each name is matched to the catalogue (close-name rules, Wikidata aliases, travel-guide listing names). Anything that cannot be matched is reported to the user and never planned.
+5. **Schedule** – a bounded deterministic planner places visits, floating meal breaks and evening stops inside the day's window, respecting reported opening hours, a 10:00–17:00 assumption for venues without hours, holiday closures, walking limits, must-sees and arrival/departure times.
+6. **Real legs** – TfL journey times (step-free when needed) or openrouteservice walking times replace estimates; the plan is re-laid in the same order.
+7. **Narrate** – the model explains each stop using only numbered, cited source excerpts, in the user's language.
 
-Audit remediation **Batch 3 is complete**: enforceable retrieval gates, positive/negative metric separation, MRR/precision, a frozen 56-query benchmark, and parent-prefixed chunks with narrower assertion/citation linkage. Verification: 386 backend tests, 34 frontend tests, the actual browser journey and all real-model benchmark gates passed. See [Batch 3](docs/BATCH_3.md) and the [label review table](docs/evaluation/BATCH_3_QUERY_REVIEW.md). **Stop before Batch 4.** APIs remain placeholders; no commit, push or cloud provisioning was performed by this batch.
+Three model calls per plan. Each step is stored as a run receipt, so plans can be replayed and audited.
 
-Earlier batch handoffs below are historical.
+## Data
 
-Audit remediation **Batch 2 is complete**: exact mutation permissions, repeated-action stops, persisted approve/reject reviews and tighter cancellation/deadline control. Verification: 354 backend tests, 34 frontend tests and all 16 distinct browser checks passed across the matrix and targeted rerun. [Batch 2 report](docs/BATCH_2.md). Stop before Batch 3; providers remain placeholders and no commit/push is authorized.
+All data comes from automated ingestion of openly licensed sources; nothing is scraped and no place list is hand-written.
 
-Audit remediation **Batch 1 is also complete**: strict request validation, generated model tool schemas, incremental typed results and refreshed frontend contracts. Verification: 324 backend tests and all 16 distinct browser checks passed (one Chrome startup failure passed on targeted rerun). See [Batch 1 details and limitations](docs/BATCH_1.md). Stop before Batch 2; live APIs remain disabled and no cloud deployment is configured.
+| Source | Used for | Licence |
+| --- | --- | --- |
+| Wikidata | Places, types, coordinates, aliases, "no longer standing" checks | CC0 |
+| Wikipedia | Descriptions and cited excerpts | CC BY-SA 4.0 |
+| Wikimedia Commons | Attributed photos | Per file |
+| Wikivoyage (London guide) | Which places visitors find worth it; nearby "things to do" ideas | CC BY-SA 4.0 |
+| OpenStreetMap (Overpass) | Opening hours | ODbL |
+| TfL Unified API, openrouteservice | Live travel times | Provider terms |
 
-English interface and discovery; London is the first city with supported itinerary planning. An automatically collected catalogue of approximately 20 European destinations supports destination recommendations with coverage badges. London attractions come from automated, provenance-aware ingestion, never manually entered production POIs.
+The catalogue holds about 1,000 active London places. Places that were destroyed, never built, or are not places to visit (organisations, events, wards) are withdrawn by type rules at ingestion.
 
-React + TypeScript + Vite + Tailwind + Leaflet communicate with one FastAPI application. PostgreSQL stores structured data, full-text indexes, pgvector embeddings, conversations, itinerary versions, execution records, and spending reservations. One LangGraph tool-calling agent handles intent and explanations; conventional algorithms handle routing inputs, scheduling and validation. Caddy serves the built frontend and proxies HTTPS API traffic on one Linux VPS through Docker Compose.
+## Guardrails
 
-No microservices, Redis, separate vector database, autonomous booking, or multi-agent orchestration. An ingestion command uses the backend package and database, scheduled through a host systemd timer. It is not an always-on service.
+- **Grounding** – plans only contain catalogue places from permitted sources.
+- **Deterministic facts** – times, routes, hours, budgets and authorisation never come from the model.
+- **Honest needs** – every request detail is listed as applied, partly applied, not applied or not verifiable (e.g. "halal food: meal breaks link to a map search; restaurants are not checked").
+- **Budgets and quotas** – per-run, per-user, daily and monthly spend caps, provider call caps, a circuit breaker, Turnstile bot checks and rate limits.
+- **Privacy** – no tracking, owned saves behind a browser cookie, a "Delete my data" control.
 
-## Read the plan
+## Tech stack
 
-| Document | Contents |
-| --- | --- |
-| [Local location and Git preparation](docs/LOCAL_DEVELOPMENT.md) | Windows folder, local Docker data, environment and Git exclusions |
-| [Product requirements](docs/PRODUCT_REQUIREMENTS.md) | Scope, user flows, UX and success criteria |
-| [Architecture](docs/ARCHITECTURE.md) | Components, API, persistence and repository layout |
-| [Database schema](docs/DATABASE_SCHEMA.md) | Entities, relationships, constraints and indexes |
-| [Data ingestion](docs/DATA_INGESTION.md) | Automated discovery, normalization, deduplication and refresh |
-| [Sources and licensing](docs/DATA_SOURCES_AND_LICENSING.md) | Researched providers, rights, accounts and decision gates |
-| [RAG design](docs/RAG_DESIGN.md) | Embeddings, hybrid retrieval and evaluation |
-| [Search setup and results](docs/PHASE_3.md) | Current APIs, filters, benchmark and limits |
-| [Agent backend and provider placeholders](docs/PHASE_4.md) | Owned runs, local tools, live gates, demos and verification |
-| [Agent and tools](docs/AGENT_AND_TOOLS.md) | Execution flow, typed contracts and tool limits |
-| [Itinerary planning](docs/ITINERARY_PLANNING.md) | Scheduling, feasibility and targeted edits |
-| [Planning API and results](docs/PHASE_5.md) | Local provisional plans, immutable saves, narrow edits and verification |
-| [Frontend/maps and results](docs/PHASE_6.md) | Local UI, responsive map/timeline, offline demo, accessibility and browser verification |
-| [Security and cost](docs/SECURITY_AND_COST.md) | Public access controls and atomic accounting |
-| [Deployment](docs/DEPLOYMENT.md) | VPS topology, operations and recovery |
-| [Roadmap](docs/ROADMAP.md) | Seven phases with tests and acceptance gates |
-| [Agent instructions](AGENTS.md) | Rules for incremental implementation |
+Python 3.12 · FastAPI · LangGraph · Pydantic · SQLAlchemy / Alembic · PostgreSQL 17 + pgvector · local BGE-small embeddings (ONNX) · Gemini 2.5 Flash (Mistral selectable) · React 19 · TypeScript · Vite · Tailwind · Leaflet · Docker Compose · pytest (615 tests) · Vitest · Playwright
 
-## Main decisions
+## Running locally
 
-- Automatically ingest Wikidata facts first; add permitted Wikipedia excerpts with revision-level attribution. Keep source evidence separate from rendered semantic documents.
-- Default to local English BGE small embeddings, 384 dimensions, to avoid embedding API charges. Benchmark CPU latency before release; hosted embeddings remain replaceable.
-- Start with exact vector search and PostgreSQL full-text search fused by reciprocal rank. Add an approximate index only after measured need.
-- Proposed integrations: Mistral Small for tool calling, Brave for search, Geoapify for supplementary places/hours and restaurants, openrouteservice for walking/driving. All remain conditional on access, rights and smoke tests. Ticket inventory is unsupported by default. TfL basic journey estimates are an optional London integration gate.
-- Save itinerary revisions with optimistic concurrency; apply narrow patches and validate the affected day and adjacent legs.
-- Anonymous sessions have very small live quotas. A versioned read-only demo remains available with AI and all paid network calls disabled.
+Requirements: Docker Desktop and Node.js 20+.
 
-## Costs and readiness
+```bash
+cp .env.example .env          # set DATABASE_PASSWORD, SESSION_SECRET, WIKIMEDIA_USER_AGENT (with a contact)
+mkdir -p .local && cp provider-policy.example.json .local/provider-policy.json
 
-Planning envelope: a modest 2-vCPU/4-GB VPS, domain and backup storage, plus an initially capped **USD 10/month variable API budget** and USD 1/day cap. These are operator limits and a sizing hypothesis, not provider quotes. Review real measurements before launch. No API account or infrastructure has been provisioned.
+cd frontend && npm ci && npm run build && cd ..
+docker compose up -d api      # http://localhost:8000
+```
 
-Phases 1–5 provide the backend, ingestion, search, bounded tools and deterministic planning. Phase 6 adds the local user interface; use [frontend setup](frontend/README.md) to build `frontend/dist` before starting the Compose API. `http://localhost:8000/docs` remains available. Live providers are disabled with placeholders. Stop here until explicit Phase 7 approval; no domain, VPS, HTTPS or public release is configured.
+Build the catalogue (Wikimedia rate limits apply; the run can be resumed with `--resume <run id>`):
 
-Provider research was performed against official sources on 24 October 2026; published documentation is evidence of possible capability, not proof of account access or a working integration. All quoted rates must be checked again when enabling billing.
+```bash
+docker compose --profile maintenance run --rm ingest download-model --model-dir /models/bge-small
+docker compose --profile maintenance run --rm ingest wikivoyage
+docker compose --profile maintenance run --rm ingest run --model-dir /models/bge-small --report /reports/latest.json
+docker compose --profile maintenance run --rm ingest hours
+```
+
+Live planning needs `ALLOW_LIVE=true`, `LLM_PROVIDER=gemini`, `GEMINI_API_KEY` and, for real travel times, `TFL_API_KEY` / `ORS_API_KEY`. For local use only, `TURNSTILE_DISABLED=true` and `LOCAL_LIVE_TURNS` skip the bot check and raise the daily turn allowance. Without keys, catalogue search and the manual planner still work, and `http://localhost:8000/?demo=1` shows a saved example.
+
+Tests:
+
+```bash
+docker compose --profile test run --rm test      # ruff, mypy and pytest against PostgreSQL + pgvector
+cd frontend && npm test && npm run build
+```
+
+`scripts/trip_eval.py` runs the scenario comparison against a running app.
+
+## Project layout
+
+```
+backend/app/          FastAPI app, agent, trip pipeline, planner, ingestion, search
+backend/tests/        pytest suite (real PostgreSQL + pgvector)
+backend/migrations/   Alembic migrations
+frontend/src/         React workspace (chat, plan timeline, map)
+deploy/               Production Compose, Caddy and backup/monitoring templates (not deployed)
+scripts/              Evaluation and release-check scripts
+```
+
+## Limitations
+
+- London only, and only places in the catalogue: some popular spots (Sky Garden, Camden Market, independent bookshops) are not covered yet; the app says so when the model suggests them.
+- Opening hours are known for about 30% of visits; the rest use a stated 10:00–17:00 assumption.
+- Restaurants are not recommended: meal breaks link to a map search, because open data on diets and quality is too sparse to stand behind.
+- "Things to do" ideas lean towards theatres and ignore the season.
+- Prices and ticket availability are never claimed.
+- Not deployed publicly; the `deploy/` templates were only rehearsed locally.

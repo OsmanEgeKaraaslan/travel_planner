@@ -196,6 +196,13 @@ def test_proposed_names_ground_through_wikidata_aliases(service, db):
     assert service.trip.ground("Synthetic Hall", london, []) is None
 
 
+def test_long_guide_text_is_cut_at_a_word():
+    from app.trip_pipeline import short_text
+
+    assert short_text("A tour of the theatre in winter months", 24) == "A tour of the theatre…"
+    assert short_text("Short text", 24) == "Short text"
+
+
 def test_backstop_keeps_safety_needs_the_model_missed():
     message = "Muslim family, 2 days. Our son uses a wheelchair, and we only eat halal."
     missed = request(other_needs=[message], diet=["halal"])

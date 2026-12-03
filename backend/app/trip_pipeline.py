@@ -519,6 +519,14 @@ def best_name_match(name: str, hits: list[Any]) -> Any | None:
     return None
 
 
+def short_text(text: str, limit: int) -> str:
+    """Text cut at a word boundary with an ellipsis (not mid-word)."""
+    text = " ".join(text.split())
+    if len(text) <= limit:
+        return text
+    return text[: limit - 1].rsplit(" ", 1)[0].rstrip(",;:.") + "…"
+
+
 def guided_fame(entry: dict[str, Any]) -> int:
     return int(entry.get("popularity") or 0) + GUIDE_BONUS * bool(entry.get("guide"))
 
@@ -1029,7 +1037,7 @@ class TripPipeline:
                     {
                         "date": day.get("date"),
                         "name": row.name,
-                        "about": (row.description or "")[:240] or None,
+                        "about": short_text(row.description or "", 240) or None,
                         "near": near,
                         "distance_m": int(metres),
                         "hours": row.hours,
@@ -1053,7 +1061,7 @@ class TripPipeline:
     ) -> tuple[list[dict[str, Any]], list[str], dict[str, int]]:
         """The model names places; only names grounded in the catalogue are planned.
 
-        See docs/DESIGN_PROPOSE_GROUND.md. Returns picks, the proposed names that could
+        See the README's architecture section. Returns picks, the proposed names that could
         not be verified (reported, never planned) and token usage. `candidates` gains the
         grounded entries so the planner and narration can use them.
         """

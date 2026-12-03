@@ -122,7 +122,7 @@ services:
       - ./docs/evaluation:/reports
     depends_on:
       db: {condition: service_healthy}
-    command: ["python", "-m", "app.search_evaluation", "--dataset", "/reports/batch3-queries-v2.json", "--model-dir", "/models/bge-small", "--report", "/reports/batch4-retrieval-results.json"]
+    command: ["python", "-m", "app.search_evaluation", "--dataset", "/app/data/evaluation/retrieval-queries.json", "--model-dir", "/models/bge-small", "--report", "/reports/batch4-retrieval-results.json"]
 volumes:
   postgres_data:
   ingestion_models:

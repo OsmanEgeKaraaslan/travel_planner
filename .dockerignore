@@ -13,9 +13,6 @@
 !frontend/
 !frontend/dist/
 !frontend/dist/**
-!docs/
-!docs/evaluation/
-!docs/evaluation/batch3-queries-v2.json
 !deploy/
 !deploy/Dockerfile
 !deploy/caddy/

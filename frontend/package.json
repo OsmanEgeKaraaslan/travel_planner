@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite --host 127.0.0.1 --port 5173 --strictPort",
     "sync": "node scripts/sync.mjs",
-    "generate:api": "openapi-typescript ../docs/evaluation/turnstile-openapi.json -o src/generated/api.d.ts",
+    "generate:api": "openapi-typescript openapi.json -o src/generated/api.d.ts",
     "typecheck": "tsc --noEmit",
     "build": "npm run sync && npm run check:api && npm run typecheck && vite build",
     "preview": "vite preview --host 127.0.0.1 --port 4173 --strictPort",

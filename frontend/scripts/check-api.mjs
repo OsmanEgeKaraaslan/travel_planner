@@ -10,7 +10,7 @@ const pkg = JSON.parse(
 const entry =
   typeof pkg.bin === "string" ? pkg.bin : pkg.bin["openapi-typescript"];
 const schema = new URL(
-  "../../docs/evaluation/turnstile-openapi.json",
+  "../openapi.json",
   import.meta.url,
 );
 const output = new URL("../../.local/current-api-check.d.ts", import.meta.url);
