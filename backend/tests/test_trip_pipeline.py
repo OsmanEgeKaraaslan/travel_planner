@@ -393,6 +393,20 @@ def test_mentions_and_spares_use_eligible_places_only(service, db):
     assert str(star["entity_id"]) in [c["id"] for c in spares]
     assert spares[0]["citations"]  # resolved through search, so evidence is kept
     assert not service.trip.spares(london, [centre], {str(star["entity_id"])}, [star["category"]])
+    # A place typed as a stock exchange, office or station is no filler (live: LSE and
+    # the London Stock Exchange got 70 minutes each "if time allows").
+    with db.begin() as session:
+        assertion = session.execute(text("SELECT id FROM source_assertions LIMIT 1")).scalar()
+        session.execute(
+            text(
+                "INSERT INTO entity_tags (id, place_id, kind, external_id, label, assertion_id) "
+                "VALUES (:id, :p, 'type', 'Q11691', 'stock exchange', :a)"
+            ),
+            {"id": uuid.uuid4(), "p": star["entity_id"], "a": assertion},
+        )
+    assert str(star["entity_id"]) not in [
+        c["id"] for c in service.trip.spares(london, [centre], set(), [])
+    ]
 
 
 def test_transit_by_default_and_walking_only_when_the_user_wants_it():
@@ -402,7 +416,52 @@ def test_transit_by_default_and_walking_only_when_the_user_wants_it():
     keen, _ = pipeline.constraints(request(walking="keen", days=2), LONDON, True, {})
     assert (low["mode"], low["max_walk_m_leg"]) == ("transit", 800)
     assert (normal["mode"], normal["max_walk_m_leg"]) == ("transit", 2000)
-    assert (keen["mode"], keen["max_walk_m_leg"]) == ("walk", 2000)
+    # Live: on foot with a 2 km leg cap, keen walkers' days ended at 16:00. They take
+    # transit (TfL walks short hops) with a larger daily walking allowance.
+    assert (keen["mode"], keen["max_walk_m_leg"]) == ("transit", 2000)
+    assert keen["max_walk_m_day"] > normal["max_walk_m_day"]
+    # Lunch has slack for real legs a few minutes longer than their estimates.
+    assert normal["meal_window"] == {"start": "12:00", "end": "14:30"}
+
+
+def test_interests_the_user_never_mentioned_are_dropped():
+    message = (
+        "I will visit london for 3 nights. I have visited before and went to big ben, "
+        "st paul and buckingham palace. I want to see other popular places."
+    )
+    invented = request(interests=["good food", "photography spots"], language="en")
+    assert backstop(invented, [message]).interests == ["famous landmarks"]
+    mixed = request(interests=["war history", "photography"], language="en")
+    assert backstop(mixed, ["War history please"]).interests == ["war history"]
+    plural = request(interests=["art galleries"], language="en")
+    assert backstop(plural, ["We love the gallery scene"]).interests == ["art galleries"]
+    turkish = request(interests=["war history"], language="tr")
+    assert backstop(turkish, ["Savaş tarihi seviyorum"]).interests == ["war history"]
+
+
+def test_places_already_seen_are_excluded_and_reported():
+    pipeline = TripPipeline(service=None)
+    seen = str(uuid.uuid4())
+    constraints, needs = pipeline.constraints(
+        request(visited=["St Paul's", "Atlantis"], days=2),
+        LONDON,
+        True,
+        {},
+        {"St Paul's": seen, "Atlantis": None},
+    )
+    assert constraints["excluded_place_ids"] == [seen]
+    named = needs_by_name(needs)
+    assert named["Places you have already seen"].status == "applied"
+    assert "St Paul's" in named["Places you have already seen"].detail
+    assert "Atlantis" in named["Other places you have seen"].detail
+
+
+def test_visited_names_resolve_to_catalogue_places(service):
+    london = service.trip.london()
+    every = service.trip.famous(london, 5)
+    star = every[0]
+    found = service.trip.visited(request(visited=[star["name"], "Nowhere Hall"]), london)
+    assert found == {star["name"]: str(star["entity_id"]), "Nowhere Hall": None}
 
 
 def gemini_reply(payload):

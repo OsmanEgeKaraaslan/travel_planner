@@ -67,6 +67,8 @@ class TripRequest(Contract):
     day_end: time | None = None
     interests: list[str] = Field(default_factory=list, max_length=6)
     must_see: list[str] = Field(default_factory=list, max_length=6)
+    # Places the user says they have already seen: never planned again.
+    visited: list[str] = Field(default_factory=list, max_length=10)
     avoid_categories: list[str] = Field(default_factory=list, max_length=15)
     accessibility: Literal["none", "wheelchair", "limited_mobility"] = "none"
     walking: Literal["keen", "normal", "low", "very_low"] = "normal"
@@ -84,6 +86,11 @@ class TripRequest(Contract):
     @classmethod
     def short_names(cls, value: Any) -> list[str]:
         return _short(value or [], 80)[:6]
+
+    @field_validator("visited", mode="before")
+    @classmethod
+    def visited_names(cls, value: Any) -> list[str]:
+        return _short(value or [], 80)[:10]
 
     @field_validator("other_needs", mode="before")
     @classmethod
@@ -135,6 +142,7 @@ UNDERSTAND_SCHEMA: dict[str, Any] = {
         "day_end": nullable("string", description="HH:MM local, or null"),
         "interests": {"type": "array", "items": {"type": "string"}},
         "must_see": {"type": "array", "items": {"type": "string"}},
+        "visited": {"type": "array", "items": {"type": "string"}},
         "avoid_categories": {
             "type": "array",
             "items": {"type": "string", "enum": list(CATALOGUE)},

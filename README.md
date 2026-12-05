@@ -39,7 +39,7 @@ flowchart LR
     G -. unverified names .-> X[Reported, never planned]
 ```
 
-1. **Understand** – the model turns the message into a typed request (dates, interests, diet, accessibility, pace, daily hours, cuisines). Code backs it up: a wheelchair or children mentioned anywhere are always applied, and a date the user wrote overrides a misread one.
+1. **Understand** – the model turns the message into a typed request (dates, interests, places already seen, diet, accessibility, pace, daily hours, cuisines). Code backs it up: a wheelchair or children mentioned anywhere are always applied, a date the user wrote overrides a misread one, an interest the user never mentioned is dropped, and places already seen are excluded from the plan.
 2. **Retrieve** – hybrid search (PostgreSQL full text + pgvector embeddings) finds catalogue places that match *specific* interests ("Roman history" → the Guildhall amphitheatre, London Wall).
 3. **Propose** – the model names stops and alternates from its own knowledge, given those verified finds as hints.
 4. **Ground** – each name is matched to the catalogue (close-name rules, Wikidata aliases, travel-guide listing names). Anything that cannot be matched is reported to the user and never planned.
@@ -64,6 +64,8 @@ All data comes from automated ingestion of openly licensed sources; nothing is s
 
 The catalogue holds about 1,000 active London places. Places that were destroyed, never built, or are not places to visit (organisations, events, wards) are withdrawn by type rules at ingestion.
 
+The catalogue learns from its gaps: `ingest gaps` collects the names the model proposed that could not be grounded, plus travel-guide listings without a Wikidata ID, and resolves them in Wikidata (the name must match, the place must be in London and, for a listing, within 500 m of it). `ingest run --extra` then checks them like any other place. Nothing a model says is published without a Wikidata record.
+
 ## Guardrails
 
 - **Grounding** – plans only contain catalogue places from permitted sources.
@@ -74,7 +76,7 @@ The catalogue holds about 1,000 active London places. Places that were destroyed
 
 ## Tech stack
 
-Python 3.12 · FastAPI · LangGraph · Pydantic · SQLAlchemy / Alembic · PostgreSQL 17 + pgvector · local BGE-small embeddings (ONNX) · Gemini 2.5 Flash (Mistral selectable) · React 19 · TypeScript · Vite · Tailwind · Leaflet · Docker Compose · pytest (615 tests) · Vitest · Playwright
+Python 3.12 · FastAPI · LangGraph · Pydantic · SQLAlchemy / Alembic · PostgreSQL 17 + pgvector · local BGE-small embeddings (ONNX) · Gemini 2.5 Flash (Mistral selectable) · React 19 · TypeScript · Vite · Tailwind · Leaflet · Docker Compose · pytest (620+ tests) · Vitest · Playwright
 
 ## Running locally
 
@@ -95,6 +97,9 @@ docker compose --profile maintenance run --rm ingest download-model --model-dir 
 docker compose --profile maintenance run --rm ingest wikivoyage
 docker compose --profile maintenance run --rm ingest run --model-dir /models/bge-small --report /reports/latest.json
 docker compose --profile maintenance run --rm ingest hours
+# Later: add places plans asked for that the catalogue lacked
+docker compose --profile maintenance run --rm ingest gaps --report /reports/gaps.json
+docker compose --profile maintenance run --rm ingest run --model-dir /models/bge-small --extra /reports/gaps.json --report /reports/latest.json
 ```
 
 Live planning needs `ALLOW_LIVE=true`, `LLM_PROVIDER=gemini`, `GEMINI_API_KEY` and, for real travel times, `TFL_API_KEY` / `ORS_API_KEY`. For local use only, `TURNSTILE_DISABLED=true` and `LOCAL_LIVE_TURNS` skip the bot check and raise the daily turn allowance. Without keys, catalogue search and the manual planner still work, and `http://localhost:8000/?demo=1` shows a saved example.

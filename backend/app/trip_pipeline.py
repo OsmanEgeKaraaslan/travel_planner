@@ -16,7 +16,7 @@ from pydantic import ValidationError
 from sqlalchemy import func, select, text
 from sqlalchemy.exc import OperationalError
 
-from app.knowledge import GuideListing, SourceAssertion, SourceRecord
+from app.knowledge import EntityTag, GuideListing, SourceAssertion, SourceRecord
 from app.models import Destination, Place
 from app.provider_http import Guard, ProviderFault
 from app.refinement import FILL_MIN_POPULARITY, FILL_RADIUS_M, FILL_SKIP, GUIDE_BONUS, _metres
@@ -140,6 +140,17 @@ GENERIC_WORDS = frozenset(
     {"history", "historic", "historical", "culture", "cultural", "art", "arts", "architecture"}
 )
 MATCH_RANK = 8
+# Wikidata types of places that are not worth a filler visit even when the travel guide
+# lists them (live: the London Stock Exchange and LSE got 70 minutes each, Aldwych tube
+# station and 30 St Mary Axe were offered "if time allows"). The model may still choose
+# such a place, e.g. The Shard, an office building with a viewing gallery.
+NOT_A_FILLER = re.compile(
+    r"universit|educational|higher education|research institute|stock exchange|station|"
+    r"office building|skyscraper|headquarters|government|ministry|embassy|business|"
+    r"television tower|telecommunications|"
+    r"company|organi[sz]ation",
+    re.IGNORECASE,
+)
 
 
 def stem(word: str) -> str:
@@ -257,6 +268,20 @@ def backstop(request: TripRequest, texts: list[str]) -> TripRequest:
         changes["accessibility"] = "wheelchair"
     if not request.with_children and CHILDREN.search(said):
         changes["with_children"] = True
+    if request.language == "en" and request.interests:
+        # Live: "I have been to Big Ben ... I want to see other popular places" came back
+        # as interests "good food" and "photography spots". An English interest none of
+        # whose words (by their first five letters) the user wrote is dropped; with none
+        # left, the trip is planned for famous landmarks.
+        written = {w[:5] for w in re.findall(r"[a-z]{4,}", said.casefold())}
+        grounded = [
+            i
+            for i in request.interests
+            if i.casefold() == "famous landmarks"
+            or any(w[:5] in written for w in re.findall(r"[a-z]{4,}", i.casefold()))
+        ]
+        if grounded != request.interests:
+            changes["interests"] = grounded or ["famous landmarks"]
     whole = {" ".join(t.split()).casefold() for t in texts if t}
     kept = [n for n in request.other_needs if n.casefold() not in whole and len(n) <= 100]
     if kept != request.other_needs:
@@ -561,12 +586,15 @@ London airport, 3 h before a flight, 1 h before a time the user must be back at 
 London airport or station); null otherwise. day_start/day_end: daily sightseeing
 hours only when the user states or implies them ("we sleep in" -> 10:30, "early starts" ->
 08:00, "I start at 7am" -> 07:00, "out until late"/"evenings too" -> 21:30); null
-otherwise. interests: short phrases such as
-"royal history", "gothic churches", "famous landmarks", "gardens". must_see: place names the
-user insists on. avoid_categories only from the allowed values. accessibility wheelchair when
-anyone uses a wheelchair; walking keen when they want to walk a lot, low when the user or
+otherwise. interests: short phrases in the user's own words, such as "royal history",
+"gothic churches", "gardens"; only what the user asked for (never add food, photography,
+shopping or other themes the user did not mention). A wish for popular, famous or main
+sights is the interest "famous landmarks". must_see: place names the user insists on.
+visited: places the user says they have already seen or been to (never in must_see).
+avoid_categories only from the allowed values. accessibility wheelchair when anyone uses a
+wheelchair; walking keen when they want to walk a lot, low when the user or
 anyone travelling with them dislikes or struggles with long walks, very_low when barely able.
-Write interests, must_see and other_needs in English whatever language the user writes
+Write interests, must_see, visited and other_needs in English whatever language the user writes
 in (translate; use the usual English names of places, e.g. "Londra Kulesi" -> "Tower of
 London"), and set language to the ISO 639-1 code of the user's messages (tr, en, ...).
 cuisines: kinds of food the user wants to try ("British and Chinese food" -> british,
@@ -594,8 +622,12 @@ them. Do not add places that are not listed."""
 PROPOSE = """Suggest London stops for this trip as JSON, from your own knowledge of London.
 Give about {count} stops in total for {days} day(s) ({dates}), then {extra} alternates that
 also suit this traveller, in order of fit. Use each place's usual English name ("Tower of
-London", "Cutty Sark"); never the same site twice. Match the user's interests first; for
-general wishes choose the places visitors value most, not merely the most famous names.
+London", "Cutty Sark"); never the same site twice. Match the user's interests first: for
+each specific interest (e.g. war history, Roman London, modern art) begin with the places
+most dedicated to it, and give it at least one stop per day where London has enough;
+general wishes ("famous landmarks") fill the rest with the places visitors value most,
+not merely the most famous names. Never suggest a place in `visited`: the user has seen
+it, so offer other places of the same appeal.
 Choose places a visitor can enter, or that are worth seeing from outside (bridges, squares,
 viewpoints, markets);
 avoid offices, private homes, stations and buildings closed to the public unless the user
@@ -825,6 +857,29 @@ class TripPipeline:
             order += rest[: MIN_POOL - len(order)]
         return [found[k] for k in order[:30]], must_see
 
+    def visited(self, request: TripRequest, london: uuid.UUID) -> dict[str, str | None]:
+        """Catalogue places the user has already seen, by name (None when not found).
+
+        A name matches a hit whose name contains it or is contained in it ("St Paul" ~
+        "St Paul's Cathedral"); the Wikidata aliases are tried as well ("Big Ben").
+        """
+        search = self.service.tools.search
+        found: dict[str, str | None] = {}
+        for name in request.visited:
+            try:
+                hits = list(
+                    search.search(PlaceSearch(query=name, destination_id=london, limit=5)).results
+                )
+            except (ValueError, ValidationError, OperationalError):
+                hits = []
+            key = name_key(name)
+            match = next(
+                (h for h in hits if key and (key in name_key(h.name) or name_key(h.name) in key)),
+                None,
+            ) or self.alias_match(name, hits)
+            found[name] = str(match.id) if match else None
+        return found
+
     def famous(
         self,
         london: uuid.UUID,
@@ -893,6 +948,8 @@ class TripPipeline:
             and (categories is None or r["category"] in categories)
         ]
         listed = set(self.guide_notes([str(r["entity_id"]) for r in rows]))
+        weak = self.unvisitable([str(r["entity_id"]) for r in rows])
+        rows = [r for r in rows if str(r["entity_id"]) not in weak]
         rows = sorted(
             (
                 r
@@ -935,6 +992,22 @@ class TripPipeline:
                         {**entry(hit), "popularity": row["popularity"], "guide": key in listed}
                     )
         return chosen
+
+    def unvisitable(self, place_ids: list[str]) -> set[str]:
+        """Places whose Wikidata type makes them no filler (offices, stations, LSE)."""
+        if not place_ids:
+            return set()
+        with self.service.sessions() as db:
+            return {
+                str(place_id)
+                for place_id, label in db.execute(
+                    select(EntityTag.place_id, EntityTag.label).where(
+                        EntityTag.kind == "type",
+                        EntityTag.place_id.in_([uuid.UUID(i) for i in place_ids]),
+                    )
+                ).all()
+                if NOT_A_FILLER.search(label)
+            }
 
     def guide_notes(self, place_ids: list[str]) -> dict[str, str]:
         """Places listed in the Wikivoyage London guide, with the listing's kind."""
@@ -1058,6 +1131,7 @@ class TripPipeline:
         must_see: dict[str, str | None],
         london: uuid.UUID,
         state: Mapping[str, Any],
+        exclude: frozenset[str] = frozenset(),
     ) -> tuple[list[dict[str, Any]], list[str], dict[str, int]]:
         """The model names places; only names grounded in the catalogue are planned.
 
@@ -1108,7 +1182,11 @@ class TripPipeline:
                 if name not in unverified:
                     unverified.append(name)
                 continue
-            if found["category"] in avoid or found["id"] in {p["id"] for p in picks}:
+            if (
+                found["category"] in avoid
+                or found["id"] in exclude
+                or found["id"] in {p["id"] for p in picks}
+            ):
                 continue
             if found["id"] not in {c["id"] for c in candidates}:
                 candidates.append(found)
@@ -1127,7 +1205,11 @@ class TripPipeline:
             for c in candidates:
                 if len(picks) >= count:
                     break
-                if c["id"] not in {p["id"] for p in picks} and c["category"] not in avoid:
+                if (
+                    c["id"] not in {p["id"] for p in picks}
+                    and c["id"] not in exclude
+                    and c["category"] not in avoid
+                ):
                     picks.append(
                         {
                             "id": c["id"],
@@ -1302,6 +1384,7 @@ class TripPipeline:
         london: uuid.UUID,
         consent: bool,
         must_see: dict[str, str | None],
+        visited: dict[str, str | None] | None = None,
     ) -> tuple[dict[str, Any], list[Need]]:
         today = datetime.now(UTC).date()
         needs: list[Need] = []
@@ -1328,20 +1411,33 @@ class TripPipeline:
             "date_from": start.isoformat(),
             "days": days,
             "daily_window": {"start": f"{day_start:%H:%M}", "end": f"{day_end:%H:%M}"},
+            # Lunch may start 12:00-13:45. Live, a real TfL leg five minutes longer than its
+            # estimate pushed lunch one minute past a 12:30-14:00 window: the museum moved
+            # after lunch and the morning kept a two-hour gap.
+            "meal_window": {"start": "12:00", "end": "14:30"},
             # Dinner joins days that run past about 19:15; most indoor venues close earlier.
             "dinner_window": {"start": "18:30", "end": "20:30"},
             "indoor_until": f"{INDOOR_UNTIL:%H:%M}",
             "indoor_from": f"{INDOOR_FROM:%H:%M}",
             "closed_dates": [d.isoformat() for d in holiday_closures(start, days)],
-            # London stops are often 2+ km apart; public transport (TfL also returns
-            # walk-only journeys for short hops) unless the user wants to walk.
-            "mode": "walk" if request.walking == "keen" else "transit",
+            # London stops are often 2+ km apart: public transport, and TfL returns
+            # walk-only journeys for short hops. Live, keen walkers were planned on foot
+            # with a 2 km leg cap, which left whole areas unreachable and days ending
+            # at 16:00; they now get a larger daily walking allowance instead.
+            "mode": "transit",
             "allow_estimated_walking": consent,
             "pace": "slow" if request.with_children else request.pace,
             "excluded_categories": list(request.avoid_categories),
             "must_see_ids": [i for i in must_see.values() if i],
+            "excluded_place_ids": [i for i in (visited or {}).values() if i],
             "accessibility_required": request.accessibility != "none",
-            "max_walk_m_day": 1500 if very else 3000 if careful else 8000,
+            "max_walk_m_day": 1500
+            if very
+            else 3000
+            if careful
+            else 12000
+            if request.walking == "keen"
+            else 8000,
             "max_walk_m_leg": 400 if very else 800 if careful else 2000,
         }
         if not consent:
@@ -1420,6 +1516,27 @@ class TripPipeline:
                         need=f"Must see: {name}",
                         status="not_applied",
                         detail="Not found in the London catalogue.",
+                    )
+                )
+        if visited:
+            seen = [n for n, i in visited.items() if i]
+            missing = [n for n, i in visited.items() if not i]
+            if seen:
+                needs.append(
+                    Need(
+                        need="Places you have already seen",
+                        status="applied",
+                        detail="Not planned again: " + ", ".join(seen)[:250] + ".",
+                    )
+                )
+            if missing:
+                needs.append(
+                    Need(
+                        need="Other places you have seen",
+                        status="partly",
+                        detail="Not found in the catalogue, so not excluded by name: "
+                        + ", ".join(missing)[:220]
+                        + ".",
                     )
                 )
         for place in request.unsupported_places:

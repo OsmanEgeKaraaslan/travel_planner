@@ -6,7 +6,7 @@ from collections import Counter
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from sqlalchemy import delete, select, text
+from sqlalchemy import and_, delete, or_, select, text
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.ingestion.chunking import sourced_chunks
@@ -35,6 +35,13 @@ from app.knowledge import (
 from app.models import Destination, DestinationPlace, Place
 
 LOCK_ID = 4284042026
+QID = re.compile(r"Q[1-9][0-9]{0,11}")
+# Guide listings that mark a place worth visiting: sights and activities, and markets
+# (Brick Lane Market and Borough Market are "buy" listings).
+GUIDE_WORTH = or_(
+    GuideListing.kind.in_(("see", "do")),
+    and_(GuideListing.kind == "buy", GuideListing.category == "market"),
+)
 
 
 def chunks(text_value: str) -> list[str]:
@@ -74,10 +81,32 @@ class Pipeline:
         config: IngestionConfig,
         source: Wikimedia,
         encoder: Embeddings,
+        extra: list[dict[str, str]] | None = None,
     ):
         self.sessions, self.config, self.source, self.encoder = sessions, config, source, encoder
+        # Requested places from `ingest gaps` ({"qid", "category"}); they pass every
+        # check a discovered place passes.
+        self.extra = [
+            e for e in extra or [] if QID.fullmatch(e.get("qid", "")) and e.get("category")
+        ]
+        self._vouched: set[str] | None = None
         if encoder.name != config.embedding_profile or encoder.revision != config.model_revision:
             raise ValueError("Embedding profile does not match run configuration")
+
+    def vouched(self) -> set[str]:
+        """Places a visitor source vouches for: travel-guide listings and requested gaps.
+
+        They skip the cultural-depth floor (live: Chinatown and Brick Lane Market, both
+        in the Wikivoyage guide, were withheld for short Wikipedia excerpts). Licence,
+        boundary, still-standing and type rules apply as usual.
+        """
+        if self._vouched is None:
+            with self.sessions() as db:
+                listed = db.scalars(
+                    select(GuideListing.qid).where(GuideListing.qid.is_not(None), GUIDE_WORTH)
+                ).all()
+            self._vouched = {q for q in listed if q} | {e["qid"] for e in self.extra}
+        return self._vouched
 
     def issue(self, run_id: uuid.UUID, external_id: str, kind: str, details: str) -> None:
         with self.sessions.begin() as db:
@@ -194,7 +223,7 @@ class Pipeline:
                         .where(
                             GuideListing.qid.is_not(None),
                             GuideListing.latitude.is_not(None),
-                            GuideListing.kind.in_(("see", "do")),
+                            GUIDE_WORTH,
                         )
                         .order_by(GuideListing.qid)
                     ).all():
@@ -203,6 +232,16 @@ class Pipeline:
                         cp["tasks"].append({"qid": qid, "kind": "place", "category": category})
                         seen.add(qid)
                 cp["guide_appended"] = True
+                self.checkpoint(run_id, cp)
+            if not cp.get("extra_appended"):
+                seen = {task["qid"] for task in cp["tasks"]}
+                for row in self.extra:
+                    if row["qid"] not in seen and row["category"] in self.config.categories:
+                        cp["tasks"].append(
+                            {"qid": row["qid"], "kind": "place", "category": row["category"]}
+                        )
+                        seen.add(row["qid"])
+                cp["extra_appended"] = True
                 self.checkpoint(run_id, cp)
             if not cp.get("known_appended"):
                 # Due known IDs refresh even if removed from a later discovery result.
@@ -362,7 +401,11 @@ class Pipeline:
             ),
             "",
         )
-        if candidate.kind == "place" and not cultural_support(candidate.sources[0].claims, excerpt):
+        if (
+            candidate.kind == "place"
+            and candidate.qid not in self.vouched()
+            and not cultural_support(candidate.sources[0].claims, excerpt)
+        ):
             self.quarantine_existing(candidate.qid)
             raise ValueError("Insufficient supported cultural depth; not published")
         prepared = sourced_chunks(candidate, getattr(self.encoder, "token_count", None))

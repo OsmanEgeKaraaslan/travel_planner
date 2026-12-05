@@ -138,6 +138,25 @@ def test_thin_findspot_does_not_become_a_cultural_recommendation(db, pipeline):
     assert count(db, Place) == 0
 
 
+def test_places_a_visitor_source_vouches_for_skip_the_depth_floor(db):
+    # Live: Chinatown and Brick Lane Market, both in the travel guide, were withheld for
+    # short Wikipedia excerpts. Other checks still apply.
+    config = IngestionConfig(user_agent="SyntheticIngestionTests/1.0 (offline fixtures)")
+    vouched = Pipeline(
+        db,
+        config,
+        FixtureSource(config),
+        FixtureEncoder(),
+        extra=[{"qid": "Q900001", "category": "archaeological_site"}, {"qid": "bad"}],
+    )
+    assert vouched.extra == [{"qid": "Q900001", "category": "archaeological_site"}]
+    thin = entity()
+    thin["claims"].pop("P149")
+    thin["claims"].pop("P571")
+    vouched.publish(normalize(thin, "place", "archaeological_site", {}, None))
+    assert count(db, Place) == 1
+
+
 def test_revalidation_unpublishes_thin_legacy_records(db, pipeline):
     pipeline.execute(force_refresh=True)
     with db.begin() as session:

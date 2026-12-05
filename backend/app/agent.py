@@ -627,6 +627,9 @@ class AgentService:
         if request.intent == "out_of_scope":
             return counted | {"trip_stage": "done", "finish": {"result_indices": [understood]}}
         candidates, must_see = self.trip.retrieve(request, london)
+        visited = self.trip.visited(request, london)
+        seen = frozenset(i for i in visited.values() if i)
+        candidates = [c for c in candidates if c["id"] not in seen]
         if not candidates:
             return counted | {"trip_stage": "done", "finish": {"result_indices": [understood]}}
         running = {**state, **counted}
@@ -634,14 +637,14 @@ class AgentService:
         counted["steps"] += 1
         try:
             picks, unverified, usage = self.trip.propose(
-                guard, request, candidates, must_see, london, running
+                guard, request, candidates, must_see, london, running, exclude=seen
             )
             proposed = len(picks) + len(unverified)
         except ProviderFault as exc:
             return counted | {"stop": exc.code, "next": None, "trip_stage": "failed"}
         counted["input_tokens"] += usage["input_tokens"]
         counted["output_tokens"] += usage["output_tokens"]
-        constraints, needs = self.trip.constraints(request, london, consent, must_see)
+        constraints, needs = self.trip.constraints(request, london, consent, must_see, visited)
         if unverified:
             # The model named places the verified catalogue does not hold: never planned.
             needs.append(
@@ -679,17 +682,23 @@ class AgentService:
             evening = runs_into_evening(request)
             # Five per day centre: thin days are topped up from these (live: an East End
             # day held one stop because nothing well-known nearby was in the pool).
-            spares = self.trip.spares(london, centres, set(where), avoid, per_centre=5)
+            spares = self.trip.spares(london, centres, set(where) | seen, avoid, per_centre=5)
             if evening:
                 # After indoor venues close only sights seen from outside can be planned
                 # (live: 16:47-18:30 and the time after dinner stayed empty).
-                known = set(where) | {s["id"] for s in spares}
+                known = set(where) | seen | {s["id"] for s in spares}
                 spares += self.trip.spares(
                     london, centres, known, avoid, per_centre=2, categories=EVENING_OUTDOOR
                 )
             for spare in spares:
                 candidates.append(spare)
                 where[spare["id"]] = spare
+            # Retrieved places fill days too: those typed as offices, stations or
+            # universities are left out unless the model chose them (second live run:
+            # the London Stock Exchange and LSE came back from the search pool).
+            chosen_ids = {p["id"] for p in picks}
+            weak = self.trip.unvisitable([c["id"] for c in candidates if c["id"] not in chosen_ids])
+            pool = [c for c in candidates if c["id"] not in weak]
             # One spare nearby option per day; the planner keeps it only if time allows
             # (live single-day plans ended early, e.g. straight after the Tower of London).
             # A plan may hold at most 30 candidates.
@@ -700,7 +709,7 @@ class AgentService:
             )
             groups = settle_groups(
                 groups,
-                candidates,
+                pool,
                 per_day,
                 plan_days - arrival_evening,
                 must_ids,
@@ -711,7 +720,7 @@ class AgentService:
             after = (last.hour * 60 + last.minute) - (INDOOR_UNTIL.hour * 60)
             groups = balance_groups(
                 groups,
-                candidates,
+                pool,
                 per_day,
                 EVENING_OUTDOOR,
                 # One outdoor sight, plus one per 90 min of evening (at most four).
@@ -725,7 +734,7 @@ class AgentService:
                 else window - 45 * (1 + (last.hour * 60 + last.minute >= 19 * 60 + 15)),
             )
             if arrival_evening:
-                groups = [evening_group(candidates, groups, EVENING_OUTDOOR), *groups]
+                groups = [evening_group(pool, groups, EVENING_OUTDOOR), *groups]
             chosen = {p["id"] for p in picks}
             for pid in (i for g in groups for i in g if i not in chosen):
                 picks.append(

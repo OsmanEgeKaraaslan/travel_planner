@@ -127,7 +127,8 @@ def test_listed_places_seed_ingestion_and_mark_catalogue_places(service, db):
     # In scope, see/do, with a Wikidata ID: checked like any discovered place.
     assert "Q1584451" in requested
     assert "Q123" not in requested  # outside London
-    assert "Q1573035" not in requested  # buy listings only mark places, never seed them
+    # Markets are "buy" listings (Leadenhall, Brick Lane): they seed ingestion too.
+    assert "Q1573035" in requested
 
 
 def test_things_to_do_are_suggested_near_each_days_stops(service, db):
