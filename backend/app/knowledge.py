@@ -182,3 +182,25 @@ class GuideListing(Identity, Base):
         UniqueConstraint("page", "name", name="guide_listing_identity"),
         CheckConstraint("kind IN ('see','do','buy')", name="guide_listing_kind"),
     )
+
+
+class Area(Identity, Base):
+    """A London district, borough or the City (Wikidata, CC0); never a catalogue place.
+
+    Used to read where a traveller stays and which parts of London to keep to or avoid.
+    """
+
+    __tablename__ = "areas"
+    qid: Mapped[str] = mapped_column(String(16), unique=True)
+    name: Mapped[str] = mapped_column(String(200))
+    aliases: Mapped[list[str]] = mapped_column(JSONB)
+    kind: Mapped[str] = mapped_column(String(16))
+    latitude: Mapped[float] = mapped_column()
+    longitude: Mapped[float] = mapped_column()
+    radius_m: Mapped[int] = mapped_column(Integer)
+    licence: Mapped[str] = mapped_column(String(32))
+    retrieved_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    __table_args__ = (
+        CheckConstraint("kind IN ('area','borough','city')", name="area_kind"),
+        CheckConstraint("radius_m BETWEEN 300 AND 8000", name="area_radius"),
+    )

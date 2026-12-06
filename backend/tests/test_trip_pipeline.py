@@ -1,6 +1,7 @@
 """Understand -> retrieve -> select -> plan -> narrate with synthetic model replies only."""
 
 import json
+import re
 import uuid
 from datetime import UTC, datetime, timedelta
 from urllib.parse import parse_qs, urlsplit
@@ -13,7 +14,13 @@ from sqlalchemy import select, text
 from app.agent_contracts import TurnInput
 from app.agent_models import AgentRun, ToolExecution
 from app.trip_contracts import TripRequest
-from app.trip_pipeline import TripPipeline, backstop, interest_categories, mention_words
+from app.trip_pipeline import (
+    NOT_A_FILLER,
+    TripPipeline,
+    backstop,
+    interest_categories,
+    mention_words,
+)
 
 pytestmark = pytest.mark.integration
 
@@ -90,6 +97,29 @@ def test_named_category_adds_its_best_known_eligible_places(service, db):
     assert found[0]["entity_id"] == star  # popularity order, eligibility kept
     candidates, _ = service.trip.retrieve(request(interests=["museums"]), london)
     assert str(star) in [c["id"] for c in candidates][:18]
+
+
+def test_a_must_see_matches_a_close_wording_of_its_catalogue_name(service, monkeypatch):
+    london = service.trip.london()
+    assert london is not None
+    real = service.trip.famous(london, 1)[0]
+    search = service.tools.search.search
+
+    def renamed(request):
+        found = search(request)
+        if request.query == "Synthetic Tennis Museum":
+            # The catalogue's name has a word more than the user wrote.
+            hits = list(search(request.model_copy(update={"query": real["name"]})).results)
+            hit = next(h for h in hits if h.id == real["entity_id"])
+            hit = hit.model_copy(update={"name": "Synthetic Lawn Tennis Museum"})
+            found = found.model_copy(update={"results": [hit]})
+        return found
+
+    monkeypatch.setattr(service.tools.search, "search", renamed)
+    _, must_see = service.trip.retrieve(
+        request(interests=[], must_see=["Synthetic Tennis Museum"]), london
+    )
+    assert must_see == {"Synthetic Tennis Museum": str(real["entity_id"])}
 
 
 def test_general_requests_draw_from_the_travel_guide(service, db, monkeypatch):
@@ -462,6 +492,152 @@ def test_visited_names_resolve_to_catalogue_places(service):
     star = every[0]
     found = service.trip.visited(request(visited=[star["name"], "Nowhere Hall"]), london)
     assert found == {star["name"]: str(star["entity_id"]), "Nowhere Hall": None}
+
+
+def test_places_to_skip_and_disliked_themes_are_reported():
+    pipeline = TripPipeline(service=None)
+    skip = str(uuid.uuid4())
+    constraints, needs = pipeline.constraints(
+        request(avoid_places=["London Eye", "Atlantis"], avoid_themes=["modern art"]),
+        LONDON,
+        True,
+        {},
+        {},
+        {"London Eye": skip, "Atlantis": None},
+    )
+    assert constraints["excluded_place_ids"] == [skip]
+    named = needs_by_name(needs)
+    assert named["Places you asked to skip"].status == "applied"
+    assert "Atlantis" in named["Other places to skip"].detail
+    assert named["Things you dislike: modern art"].status == "partly"
+
+
+def test_base_and_areas_are_reported_with_what_was_applied():
+    from app.trip_bounds import Bounds, Zone
+
+    croydon = Zone(said="Croydon", label="Croydon", latitude=51.37, longitude=-0.11, radius_m=1200)
+    city = Zone(said="the City", label="City of London", latitude=51.5, longitude=-0.09)
+    bounds = Bounds(avoid=[city], base=croydon, reach_m=14_500, unknown=["Narnia"])
+    _, needs = TripPipeline(service=None).constraints(
+        request(base="Croydon", max_travel_minutes=60, avoid_areas=["the City", "Narnia"]),
+        LONDON,
+        True,
+        {},
+        bounds=bounds,
+    )
+    named = needs_by_name(needs)
+    assert "about 14 km of Croydon" in named["Within 60 minutes of Croydon"].detail
+    assert named["Areas to avoid"].status == "applied"
+    assert "City of London" in named["Areas to avoid"].detail
+    assert "Narnia" in named["Areas not recognised"].detail
+    loose = Bounds(base=croydon)
+    _, needs = TripPipeline(service=None).constraints(
+        request(base="Croydon"), LONDON, True, {}, bounds=loose
+    )
+    assert needs_by_name(needs)["Staying in Croydon"].status == "partly"
+
+
+def test_christmas_day_warns_that_transport_does_not_run():
+    pipeline = TripPipeline(service=None)
+    year = datetime.now(UTC).year + 1
+    _, needs = pipeline.constraints(request(date_from=f"{year}-12-24", days=3), LONDON, True, {})
+    assert needs_by_name(needs)["Christmas Day"].status == "partly"
+
+
+def test_new_request_fields_are_bounded():
+    trip = request(
+        base="  my friend's flat in   Walthamstow ",
+        max_travel_minutes=600,
+        areas=["Camden", "camden", "Soho", "Brixton", "Kew", "Hackney"],
+        avoid_themes=["royal"] * 2 + ["modern art"],
+    )
+    assert trip.base == "my friend's flat in Walthamstow"
+    assert trip.max_travel_minutes is None
+    assert trip.areas == ["Camden", "Soho", "Brixton", "Kew"]
+    assert trip.avoid_themes == ["royal", "modern art"]
+
+
+def test_areas_resolve_from_the_stored_wikidata_areas(service, db):
+    from app.ingestion import areas
+
+    areas.store(
+        db,
+        [
+            {
+                "qid": "Q900311",
+                "name": "Synthetic Walthamstow",
+                "aliases": ["Walthamstow"],
+                "kind": "area",
+                "latitude": 51.583,
+                "longitude": -0.02,
+                "radius_m": 1200,
+            },
+            {
+                "qid": "Q900312",
+                "name": "City of London",
+                "aliases": ["the City"],
+                "kind": "city",
+                "latitude": 51.5155,
+                "longitude": -0.0922,
+                "radius_m": 960,
+            },
+        ],
+    )
+    pipeline = TripPipeline(service)
+    bounds = pipeline.bounds(
+        request(
+            base="Walthamstow",
+            max_travel_minutes=45,
+            avoid_areas=["the City"],
+            areas=["Atlantis"],
+        )
+    )
+    assert bounds.base.label == "Synthetic Walthamstow"
+    assert bounds.reach_m == pytest.approx(9167, abs=1)
+    assert [z.label for z in bounds.avoid] == ["City of London"]
+    assert bounds.unknown == ["Atlantis"]
+    assert not bounds.allows(51.5138, -0.0984)  # in the City
+    assert not bounds.allows(51.4787, -0.2956)  # Kew, far from the base
+
+
+def test_disliked_themes_types_and_interest_mentions_use_place_descriptions(service, db):
+    from app.models import Place
+
+    with db.begin() as session:
+        extra = Place(
+            name="SYNTHETIC burial ground", primary_category="park", latitude=51.5, longitude=-0.1
+        )
+        session.add(extra)
+        session.flush()
+        first = session.execute(
+            text("SELECT id FROM places WHERE id != :e LIMIT 1"), {"e": extra.id}
+        )
+        ids = [str(first.scalar()), str(extra.id)]
+        assertion = session.execute(text("SELECT id FROM source_assertions LIMIT 1")).scalar()
+        for place_id, label in [(ids[0], "gentlemen's club"), (ids[1], "cemetery")]:
+            session.execute(
+                text(
+                    "INSERT INTO entity_tags (id, place_id, kind, external_id, label, "
+                    "assertion_id) VALUES (:id, :p, 'type', 'Q1', :l, :a)"
+                ),
+                {"id": uuid.uuid4(), "p": place_id, "l": label, "a": assertion},
+            )
+    pipeline = service.trip
+    assert pipeline.not_stops(ids) == {ids[0]}
+    assert pipeline.unvisitable(ids) == {ids[0]}  # a club is no filler either
+    assert re.search(NOT_A_FILLER, "wax museum") and re.search(NOT_A_FILLER, "cricket field")
+    candidates = [
+        {"id": ids[0], "name": "Tate Modern", "about": "A gallery of modern and contemporary art."},
+        {"id": ids[1], "name": "Highgate", "about": "Victorian burial ground in north London."},
+    ]
+    assert pipeline.clashing(candidates, ["modern art"]) == {ids[0]}
+    assert pipeline.clashing(candidates, ["tourist traps"]) == set()  # no describing word
+    assert pipeline.clashing(candidates, ["royal"]) == set()
+    contemporary = [{"id": ids[1], "name": "Saatchi", "about": "Contemporary art gallery."}]
+    assert pipeline.clashing(contemporary, ["modern art"]) == {ids[1]}
+    pipeline.relate(candidates, ["cemeteries", "famous landmarks"])
+    assert candidates[1]["matches"] == ["cemeteries"]  # from its Wikidata type
+    assert "matches" not in candidates[0]
 
 
 def gemini_reply(payload):

@@ -26,6 +26,7 @@ def main() -> int:
             "hours",
             "wikivoyage",
             "gaps",
+            "areas",
         ],
     )
     parser.add_argument("--model-dir", type=Path, default=Path(".models/bge-small-en-v1.5"))
@@ -101,6 +102,26 @@ def main() -> int:
             args.report.parent.mkdir(parents=True, exist_ok=True)
             args.report.write_text(json.dumps(found, indent=2, ensure_ascii=False), "utf-8")
             print(json.dumps({k: len(v) for k, v in found.items()}))
+            return 0
+        except SourceFailure as exc:
+            print(str(exc), file=sys.stderr)
+            return 1
+        finally:
+            source.close()
+            engine.dispose()
+    if args.command == "areas":
+        # London districts and boroughs (Wikidata, CC0) for reading where travellers
+        # stay and which parts of London to keep to or avoid; never places to visit.
+        from app.ingestion import areas
+
+        config = IngestionConfig(user_agent=args.user_agent, maxlag=args.maxlag)
+        try:
+            source = Wikimedia(config)
+        except ValueError as exc:
+            parser.error(str(exc))
+        engine, sessions = create_database(os.environ["DATABASE_URL"])
+        try:
+            print(json.dumps(areas.store(sessions, areas.fetch(source))))
             return 0
         except SourceFailure as exc:
             print(str(exc), file=sys.stderr)

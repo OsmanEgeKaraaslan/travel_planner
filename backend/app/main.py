@@ -36,7 +36,7 @@ from app.search_limits import SearchAdmission
 from app.telemetry import Telemetry
 
 log = logging.getLogger(__name__)
-SCHEMA_REVISION = "0009_travel_guide"
+SCHEMA_REVISION = "0010_areas"
 
 
 class DraftInput(BaseModel):

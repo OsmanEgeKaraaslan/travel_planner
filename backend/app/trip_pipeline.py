@@ -16,12 +16,13 @@ from pydantic import ValidationError
 from sqlalchemy import func, select, text
 from sqlalchemy.exc import OperationalError
 
-from app.knowledge import EntityTag, GuideListing, SourceAssertion, SourceRecord
+from app.knowledge import Area, EntityTag, GuideListing, SourceAssertion, SourceRecord
 from app.models import Destination, Place
 from app.provider_http import Guard, ProviderFault
 from app.refinement import FILL_MIN_POPULARITY, FILL_RADIUS_M, FILL_SKIP, GUIDE_BONUS, _metres
 from app.search import eligible_sql
 from app.search_contracts import PlaceSearch
+from app.trip_bounds import Bounds, reach_metres, resolve
 from app.trip_contracts import (
     CATALOGUE,
     NARRATE_SCHEMA,
@@ -32,6 +33,8 @@ from app.trip_contracts import (
     TripRequest,
 )
 
+# Places scanned for spares: more than the eligible catalogue holds (about 1,100).
+SPARE_SCAN = 5000
 # Picks per day offered to the planner; it keeps what fits (at most six visits a day).
 PACE_STOPS = {"slow": 4, "normal": 5, "fast": 6}
 CATEGORY_WORDS = {
@@ -148,8 +151,22 @@ NOT_A_FILLER = re.compile(
     r"universit|educational|higher education|research institute|stock exchange|station|"
     r"office building|skyscraper|headquarters|government|ministry|embassy|business|"
     r"television tower|telecommunications|"
-    r"company|organi[sz]ation",
+    r"company|organi[sz]ation|team|club|society|publisher|wax museum|stadium|"
+    r"cricket field|sports venue|arena|cinema|movie theat",
     re.IGNORECASE,
+)
+# Types of places that are no visit even when the model proposes them (scenario runs:
+# the London Stock Exchange for Jewish heritage, the LSE as literary London, the Reform
+# Club). Stadiums and team grounds stay possible picks for sports fans.
+NOT_A_STOP = re.compile(
+    r"stock exchange|universit|higher education|research institute|learned society|"
+    r"mathematical society|gentlemen's club|private members|publisher|headquarters|"
+    r"government|ministry|embassy",
+    re.IGNORECASE,
+)
+# Words of a disliked theme that say nothing about a place on their own.
+THEME_STOP_WORDS = frozenset(
+    {"tourist", "trap", "anything", "everything", "boring", "crowd", "busy", "loud", "big"}
 )
 
 
@@ -165,6 +182,34 @@ def mention_words(interest: str) -> list[str]:
     """Content words of an interest (letters only, so they are safe in ILIKE patterns)."""
     words = re.findall(r"[a-z]{4,}", interest.casefold())
     return [stem(w) for w in words if w not in VAGUE_WORDS][:3]
+
+
+def theme_words(theme: str) -> list[str]:
+    """Words that must all describe a place for it to fit a theme ("modern art")."""
+    words = re.findall(r"[a-z]{3,}", theme.casefold())
+    return [
+        stem(w)
+        for w in words
+        if w not in VAGUE_WORDS and stem(w) not in THEME_STOP_WORDS and w != "the"
+    ][:3]
+
+
+# Words a description may use for the same dislike (scenario runs: "not modern art"
+# still planned the Saatchi Gallery, described as contemporary art).
+THEME_SYNONYMS = {"modern": ("modern", "contemporary"), "contemporary": ("contemporary", "modern")}
+
+
+def describes(text: str, words: list[str]) -> bool:
+    """Every word starts some word of the text ("cemetery" ~ "cemeteries")."""
+    tokens = re.findall(r"[a-z]+", text.casefold())
+    return bool(words) and all(
+        any(t.startswith(s) for t in tokens for s in THEME_SYNONYMS.get(w, (w,))) for w in words
+    )
+
+
+def place_text(candidate: dict[str, Any], types: list[str]) -> str:
+    """What a place is: its name, Wikidata types and the start of its description."""
+    return " ".join([str(candidate.get("name", "")), *types, str(candidate.get("about", ""))[:160]])
 
 
 def entry(hit: Any) -> dict[str, Any]:
@@ -582,19 +627,33 @@ questions; out_of_scope when nothing concerns London. Put non-London destination
 unsupported_places. Resolve relative dates against today; null when no date is given.
 days: sightseeing days (arrive Dec 10, leave Dec 12 -> 3). first_day_start/last_day_end:
 earliest/latest sightseeing time implied by arrival/departure (about 2 h after landing at a
-London airport, 3 h before a flight, 1 h before a time the user must be back at a
-London airport or station); null otherwise. day_start/day_end: daily sightseeing
-hours only when the user states or implies them ("we sleep in" -> 10:30, "early starts" ->
-08:00, "I start at 7am" -> 07:00, "out until late"/"evenings too" -> 21:30); null
+London airport, 3 h before a flight (2 h at London City Airport), 1 h before a time the
+user must be back at a London airport or station); null otherwise. day_start/day_end:
+daily sightseeing hours only when the user states or implies them ("we sleep in" -> 10:30,
+"early starts" -> 08:00, "I start at 7am" -> 07:00, "out until late"/"evenings too" -> 21:30); null
 otherwise. interests: short phrases in the user's own words, such as "royal history",
 "gothic churches", "gardens"; only what the user asked for (never add food, photography,
 shopping or other themes the user did not mention). A wish for popular, famous or main
 sights is the interest "famous landmarks". must_see: place names the user insists on.
-visited: places the user says they have already seen or been to (never in must_see).
-avoid_categories only from the allowed values. accessibility wheelchair when anyone uses a
-wheelchair; walking keen when they want to walk a lot, low when the user or
+visited: places the user says they have already seen or been to (never in must_see); a
+part of London they have seen ("I've seen Westminster", "the West End") goes to
+avoid_areas instead. A sports team the user supports is an interest ("Arsenal fan" ->
+"Arsenal football club"). avoid_places: specific places the user does not want,
+including examples they give ("no tourist traps like Madame Tussauds" -> "Madame
+Tussauds"). avoid_themes: kinds of places or subjects the user dislikes, in their words
+("modern art leaves me cold" -> "modern art", "skip anything royal" -> "royal").
+avoid_categories only from the allowed values, and only when the user rejects the whole
+category ("no museums"); a narrower dislike ("history museums") is an avoid_theme.
+base: the London area where the user stays ("my friend's flat in Walthamstow" ->
+"Walthamstow"), null otherwise; max_travel_minutes: the longest journey from there they
+accept ("no more than an hour" -> 60), null otherwise. areas: parts of London to keep the
+whole trip within ("only West London" -> "West London", "I want to see Camden" is a
+must_see, not an area); avoid_areas: parts of London not to visit ("nothing in the City
+or around Westminster" -> "City of London", "Westminster"). accessibility wheelchair when
+anyone uses a wheelchair; walking keen when they want to walk a lot, low when the user or
 anyone travelling with them dislikes or struggles with long walks, very_low when barely able.
-Write interests, must_see, visited and other_needs in English whatever language the user writes
+Write interests, must_see, visited, avoid_places, avoid_themes, base, areas, avoid_areas
+and other_needs in English whatever language the user writes
 in (translate; use the usual English names of places, e.g. "Londra Kulesi" -> "Tower of
 London"), and set language to the ISO 639-1 code of the user's messages (tr, en, ...).
 cuisines: kinds of food the user wants to try ("British and Chinese food" -> british,
@@ -627,7 +686,12 @@ each specific interest (e.g. war history, Roman London, modern art) begin with t
 most dedicated to it, and give it at least one stop per day where London has enough;
 general wishes ("famous landmarks") fill the rest with the places visitors value most,
 not merely the most famous names. Never suggest a place in `visited`: the user has seen
-it, so offer other places of the same appeal.
+it, so offer other places of the same appeal. Never suggest a place in `avoid_places` or
+one that fits `avoid_themes`. Keep every stop within `areas` when given, away from
+`avoid_areas`, and within `max_travel_minutes` by public transport of `base`. A reason must
+be true of the place itself: when nothing in London fits a wish, leave the wish out rather
+than stretch a reason (a church is not a Hindu temple; Chelsea Bridge is not Chelsea
+Football Club).
 Choose places a visitor can enter, or that are worth seeing from outside (bridges, squares,
 viewpoints, markets);
 avoid offices, private homes, stations and buildings closed to the public unless the user
@@ -649,6 +713,7 @@ status; for not_verifiable needs give honest advice instead of a promise."""
 class TripPipeline:
     def __init__(self, service: Any):
         self.service = service
+        self._areas: list[dict[str, Any]] | None = None
 
     # ---- shared helpers -------------------------------------------------------------
     def london(self) -> uuid.UUID | None:
@@ -750,14 +815,21 @@ class TripPipeline:
 
         must_see: dict[str, str | None] = {}
         for name in request.must_see:
-            hits = run(name, 3)
-            match = next(
-                (
-                    h
-                    for h in hits
-                    if name.casefold() in h.name.casefold() or h.name.casefold() in name.casefold()
-                ),
-                None,
+            hits = run(name, 5)
+            # Close wordings count as well (scenario runs: "Wimbledon Tennis Museum" for
+            # the Wimbledon Lawn Tennis Museum went unmatched and the day left Wimbledon).
+            match = (
+                next(
+                    (
+                        h
+                        for h in hits
+                        if name.casefold() in h.name.casefold()
+                        or h.name.casefold() in name.casefold()
+                    ),
+                    None,
+                )
+                or best_name_match(name, hits)
+                or self.alias_match(name, hits)
             )
             must_see[name] = str(match.id) if match else None
             if match:
@@ -858,14 +930,22 @@ class TripPipeline:
         return [found[k] for k in order[:30]], must_see
 
     def visited(self, request: TripRequest, london: uuid.UUID) -> dict[str, str | None]:
-        """Catalogue places the user has already seen, by name (None when not found).
+        """Catalogue places the user has already seen, by name (None when not found)."""
+        return self.named_places(request.visited, london)
+
+    def avoided(self, request: TripRequest, london: uuid.UUID) -> dict[str, str | None]:
+        """Catalogue places the user does not want, by name (None when not found)."""
+        return self.named_places(request.avoid_places, london)
+
+    def named_places(self, names: list[str], london: uuid.UUID) -> dict[str, str | None]:
+        """Catalogue places by the names a user wrote (None when not found).
 
         A name matches a hit whose name contains it or is contained in it ("St Paul" ~
         "St Paul's Cathedral"); the Wikidata aliases are tried as well ("Big Ben").
         """
         search = self.service.tools.search
         found: dict[str, str | None] = {}
-        for name in request.visited:
+        for name in names:
             try:
                 hits = list(
                     search.search(PlaceSearch(query=name, destination_id=london, limit=5)).results
@@ -879,6 +959,101 @@ class TripPipeline:
             ) or self.alias_match(name, hits)
             found[name] = str(match.id) if match else None
         return found
+
+    def area_rows(self) -> list[dict[str, Any]]:
+        """Wikidata London areas (loaded once per pipeline; about 750 rows)."""
+        if self._areas is None:
+            with self.service.sessions() as db:
+                self._areas = [
+                    {
+                        "name": a.name,
+                        "aliases": list(a.aliases or []),
+                        "kind": a.kind,
+                        "latitude": a.latitude,
+                        "longitude": a.longitude,
+                        "radius_m": a.radius_m,
+                    }
+                    for a in db.scalars(select(Area))
+                ]
+        return self._areas
+
+    def bounds(self, request: TripRequest) -> Bounds:
+        """The user's base, areas to keep to and areas to avoid, resolved to geometry."""
+        areas = self.area_rows()
+        found = Bounds()
+        for name in request.areas:
+            zone = resolve(name, areas)
+            found.keep.append(zone) if zone else found.unknown.append(name)
+        for name in request.avoid_areas:
+            zone = resolve(name, areas)
+            found.avoid.append(zone) if zone else found.unknown.append(name)
+        if request.base:
+            zone = resolve(request.base, areas)
+            if zone is None:
+                found.unknown.append(request.base)
+            else:
+                found.base = zone
+                if request.max_travel_minutes and zone.centre:
+                    found.reach_m = reach_metres(request.max_travel_minutes)
+        return found
+
+    def types(self, place_ids: list[str]) -> dict[str, list[str]]:
+        """Wikidata type labels of catalogue places."""
+        if not place_ids:
+            return {}
+        with self.service.sessions() as db:
+            rows = db.execute(
+                select(EntityTag.place_id, EntityTag.label).where(
+                    EntityTag.kind == "type",
+                    EntityTag.place_id.in_([uuid.UUID(i) for i in place_ids]),
+                )
+            ).all()
+        found: dict[str, list[str]] = {}
+        for place_id, label in rows:
+            found.setdefault(str(place_id), []).append(label)
+        return found
+
+    def not_stops(self, place_ids: list[str]) -> set[str]:
+        """Places whose Wikidata type makes them no visit at all (exchanges, clubs)."""
+        return {
+            i
+            for i, labels in self.types(place_ids).items()
+            if any(NOT_A_STOP.search(label) for label in labels)
+        }
+
+    def clashing(self, candidates: list[dict[str, Any]], themes: list[str]) -> set[str]:
+        """Candidates a disliked theme describes ("modern art": Tate Modern)."""
+        wanted = [w for w in (theme_words(t) for t in themes) if w]
+        if not wanted or not candidates:
+            return set()
+        types = self.types([c["id"] for c in candidates])
+        return {
+            c["id"]
+            for c in candidates
+            if any(describes(place_text(c, types.get(c["id"], [])), w) for w in wanted)
+        }
+
+    def relate(self, candidates: list[dict[str, Any]], interests: list[str]) -> None:
+        """Candidates without an interest match gain one their description names.
+
+        Fillers are ranked by interest match; live, a cemetery lover's days were filled
+        with squares while Highgate Cemetery, typed "cemetery", sat unmatched in the pool.
+        """
+        wanted = [
+            (interest, [w for w in mention_words(interest) if w not in GENERIC_WORDS])
+            for interest in interests
+            if not generic_interest(interest)
+        ]
+        wanted = [(interest, words) for interest, words in wanted if words]
+        bare = [c for c in candidates if not c.get("matches")]
+        if not wanted or not bare:
+            return
+        types = self.types([c["id"] for c in bare])
+        for candidate in bare:
+            text_ = place_text(candidate, types.get(candidate["id"], []))
+            hits = [interest for interest, words in wanted if describes(text_, words)]
+            if hits:
+                candidate["matches"] = hits[:2]
 
     def famous(
         self,
@@ -933,6 +1108,8 @@ class TripPipeline:
         avoid: list[str],
         per_centre: int = 3,
         categories: frozenset[str] | None = None,
+        radius: float = FILL_RADIUS_M,
+        within: Bounds | None = None,
     ) -> list[dict[str, Any]]:
         """Well-known eligible places near each day's centre, as extra candidates.
 
@@ -941,11 +1118,14 @@ class TripPipeline:
         """
         rows = [
             r
-            for r in self.famous(london, 800)
+            # The whole eligible catalogue (about 1,100 places): a cut at the best-known
+            # 800 left outer districts without spares (Wimbledon's Cannizaro Park).
+            for r in self.famous(london, SPARE_SCAN)
             if str(r["entity_id"]) not in known
             and r["category"] not in avoid
             and r["category"] not in FILL_SKIP
             and (categories is None or r["category"] in categories)
+            and (within is None or within.allows(float(r["latitude"]), float(r["longitude"])))
         ]
         listed = set(self.guide_notes([str(r["entity_id"]) for r in rows]))
         weak = self.unvisitable([str(r["entity_id"]) for r in rows])
@@ -980,7 +1160,7 @@ class TripPipeline:
             near = [
                 r
                 for r in rows
-                if _metres(centre, (float(r["latitude"]), float(r["longitude"]))) <= FILL_RADIUS_M
+                if _metres(centre, (float(r["latitude"]), float(r["longitude"]))) <= radius
             ][:per_centre]
             for row in near:
                 if any(c["id"] == str(row["entity_id"]) for c in chosen):
@@ -995,19 +1175,11 @@ class TripPipeline:
 
     def unvisitable(self, place_ids: list[str]) -> set[str]:
         """Places whose Wikidata type makes them no filler (offices, stations, LSE)."""
-        if not place_ids:
-            return set()
-        with self.service.sessions() as db:
-            return {
-                str(place_id)
-                for place_id, label in db.execute(
-                    select(EntityTag.place_id, EntityTag.label).where(
-                        EntityTag.kind == "type",
-                        EntityTag.place_id.in_([uuid.UUID(i) for i in place_ids]),
-                    )
-                ).all()
-                if NOT_A_FILLER.search(label)
-            }
+        return {
+            i
+            for i, labels in self.types(place_ids).items()
+            if any(NOT_A_FILLER.search(label) for label in labels)
+        }
 
     def guide_notes(self, place_ids: list[str]) -> dict[str, str]:
         """Places listed in the Wikivoyage London guide, with the listing's kind."""
@@ -1132,6 +1304,7 @@ class TripPipeline:
         london: uuid.UUID,
         state: Mapping[str, Any],
         exclude: frozenset[str] = frozenset(),
+        within: Bounds | None = None,
     ) -> tuple[list[dict[str, Any]], list[str], dict[str, int]]:
         """The model names places; only names grounded in the catalogue are planned.
 
@@ -1186,6 +1359,7 @@ class TripPipeline:
                 found["category"] in avoid
                 or found["id"] in exclude
                 or found["id"] in {p["id"] for p in picks}
+                or (within is not None and not within.allows_entry(found))
             ):
                 continue
             if found["id"] not in {c["id"] for c in candidates}:
@@ -1209,6 +1383,7 @@ class TripPipeline:
                     c["id"] not in {p["id"] for p in picks}
                     and c["id"] not in exclude
                     and c["category"] not in avoid
+                    and (within is None or within.allows_entry(c))
                 ):
                     picks.append(
                         {
@@ -1385,6 +1560,8 @@ class TripPipeline:
         consent: bool,
         must_see: dict[str, str | None],
         visited: dict[str, str | None] | None = None,
+        avoided: dict[str, str | None] | None = None,
+        bounds: Bounds | None = None,
     ) -> tuple[dict[str, Any], list[Need]]:
         today = datetime.now(UTC).date()
         needs: list[Need] = []
@@ -1429,7 +1606,9 @@ class TripPipeline:
             "pace": "slow" if request.with_children else request.pace,
             "excluded_categories": list(request.avoid_categories),
             "must_see_ids": [i for i in must_see.values() if i],
-            "excluded_place_ids": [i for i in (visited or {}).values() if i],
+            "excluded_place_ids": [
+                i for i in [*(visited or {}).values(), *(avoided or {}).values()] if i
+            ],
             "accessibility_required": request.accessibility != "none",
             "max_walk_m_day": 1500
             if very
@@ -1539,6 +1718,47 @@ class TripPipeline:
                         + ".",
                     )
                 )
+        if avoided:
+            skipped = [n for n, i in avoided.items() if i]
+            unknown = [n for n, i in avoided.items() if not i]
+            if skipped:
+                needs.append(
+                    Need(
+                        need="Places you asked to skip",
+                        status="applied",
+                        detail="Not planned: " + ", ".join(skipped)[:250] + ".",
+                    )
+                )
+            if unknown:
+                needs.append(
+                    Need(
+                        need="Other places to skip",
+                        status="partly",
+                        detail="Not found in the catalogue, so not excluded by name: "
+                        + ", ".join(unknown)[:220]
+                        + ".",
+                    )
+                )
+        if request.avoid_themes:
+            needs.append(
+                Need(
+                    need="Things you dislike: " + ", ".join(request.avoid_themes)[:120],
+                    status="partly",
+                    detail="Places whose catalogue description matches are left out; "
+                    "others are judged from their descriptions and may still slip through.",
+                )
+            )
+        needs += self.bound_needs(request, bounds)
+        if any((d.month, d.day) == (12, 25) for d in (start + timedelta(n) for n in range(days))):
+            needs.append(
+                Need(
+                    need="Christmas Day",
+                    status="partly",
+                    detail="London's buses, Tube and trains do not run on 25 December and "
+                    "most sights are closed; travel times that day assume normal service, "
+                    "so plan to walk or book a taxi.",
+                )
+            )
         for place in request.unsupported_places:
             needs.append(
                 Need(
@@ -1556,6 +1776,61 @@ class TripPipeline:
                 )
             )
         return constraints, needs
+
+    @staticmethod
+    def bound_needs(request: TripRequest, bounds: Bounds | None) -> list[Need]:
+        """What the planner did with the user's base and areas, stated honestly."""
+        if bounds is None:
+            return []
+        needs: list[Need] = []
+        if bounds.base and bounds.reach_m:
+            needs.append(
+                Need(
+                    need=f"Within {request.max_travel_minutes} minutes of {request.base}",
+                    status="partly",
+                    detail=f"Stops are kept within about {bounds.reach_m / 1000:.0f} km of "
+                    f"{bounds.base.label}, an estimate of that journey by public transport; "
+                    "journeys from your base are not checked with TfL.",
+                )
+            )
+        elif bounds.base:
+            needs.append(
+                Need(
+                    need=f"Staying in {request.base}",
+                    status="partly",
+                    detail="Noted; without a travel-time limit stops are not restricted by "
+                    "distance from your base.",
+                )
+            )
+        if bounds.keep:
+            needs.append(
+                Need(
+                    need="Areas to keep to",
+                    status="applied",
+                    detail="Stops are kept within "
+                    + ", ".join(z.label for z in bounds.keep)[:200]
+                    + " (places you insisted on excepted).",
+                )
+            )
+        if bounds.avoid:
+            needs.append(
+                Need(
+                    need="Areas to avoid",
+                    status="applied",
+                    detail="No stops in " + ", ".join(z.label for z in bounds.avoid)[:200] + ".",
+                )
+            )
+        if bounds.unknown:
+            needs.append(
+                Need(
+                    need="Areas not recognised",
+                    status="not_applied",
+                    detail="Not found among London's districts and boroughs: "
+                    + ", ".join(bounds.unknown)[:200]
+                    + ".",
+                )
+            )
+        return needs
 
     # ---- 5. narrate -----------------------------------------------------------------
     def narrate(

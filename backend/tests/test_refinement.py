@@ -462,6 +462,20 @@ def test_parts_of_one_site_are_one_visit():
     assert filled == [["Tower of London", "Tower Bridge"]]
 
 
+def test_a_district_name_does_not_hide_the_places_named_after_it():
+    district = {**named("Wimbledon", 51.4235, -0.2171), "category": "neighborhood"}
+    museum = {**named("Wimbledon Lawn Tennis Museum", 51.4343, -0.2149), "category": "museum"}
+    common = {**named("Wimbledon Common", 51.4340, -0.2350), "category": "park"}
+    kept = distinct([district, museum, common])
+    assert [s["id"] for s in kept] == [
+        "Wimbledon",
+        "Wimbledon Lawn Tennis Museum",
+        "Wimbledon Common",
+    ]
+    twice = {**named("Wimbledon", 51.4236, -0.2172), "category": "neighborhood"}
+    assert len(distinct([district, twice])) == 1  # the same district twice is one visit
+
+
 def test_fill_prefers_well_known_places_and_skips_weak_spares():
     pool = [
         stop("tower", 51.5081, -0.0759),
@@ -531,6 +545,22 @@ def test_thin_days_are_topped_up_until_their_time_is_filled():
     assert filled == [["park", "dinos", "near", "further"]]  # 2 km, then 4 km; not 10 km
     full = balance_groups([["park", "dinos"]], pool, 6, frozenset(), 0, capacity=60)
     assert full == [["park", "dinos"]]  # already enough for a short day
+
+
+def test_paid_attractions_fill_days_only_when_they_match_an_interest():
+    # Scenario runs: theatre buildings "if time allows" for visitors who never
+    # mentioned shows.
+    pool = [
+        stop("park", 51.4200, -0.0700, category="park"),
+        stop("wheel", 51.4240, -0.0700, popularity=99, category="theatre"),
+        stop("theatre", 51.4200, -0.0640, popularity=99, category="theatre"),
+        stop("church", 51.4170, -0.0660, popularity=10, category="church"),
+    ]
+    filled = balance_groups([["park"]], pool, 6, frozenset(), 0, capacity=600)
+    assert filled == [["park", "church"]]
+    pool[1]["matches"] = ["views"]
+    filled = balance_groups([["park"]], pool, 6, frozenset(), 0, capacity=600)
+    assert filled == [["park", "wheel", "church"]]
 
 
 def test_an_arrival_evening_gets_its_own_outdoor_stops():

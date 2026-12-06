@@ -38,6 +38,7 @@ from app.planning import EVENING_OUTDOOR
 from app.planning_models import PlanProposal
 from app.provider_http import PaidHTTP, ProviderFault
 from app.refinement import (
+    THIN_RADIUS_M,
     area_groups,
     balance_groups,
     distinct,
@@ -628,8 +629,38 @@ class AgentService:
             return counted | {"trip_stage": "done", "finish": {"result_indices": [understood]}}
         candidates, must_see = self.trip.retrieve(request, london)
         visited = self.trip.visited(request, london)
-        seen = frozenset(i for i in visited.values() if i)
-        candidates = [c for c in candidates if c["id"] not in seen]
+        avoided = self.trip.avoided(request, london)
+        bounds = self.trip.bounds(request)
+        # Places seen or unwanted are never planned; must-sees stay wherever they are.
+        seen = frozenset(i for i in [*visited.values(), *avoided.values()] if i)
+        pinned = {i for i in must_see.values() if i}
+        candidates = [
+            c
+            for c in candidates
+            if c["id"] not in seen and (c["id"] in pinned or bounds.allows_entry(c))
+        ]
+        if bounds.narrowing:
+            # The interest search ranks all of London; a trip confined to an area or to
+            # a base's reach also gets the well-known places there (scenario runs: a
+            # Croydon stay was planned in Kew, 18 km away).
+            known = {c["id"] for c in candidates} | seen
+            for centre, radius in bounds.search_centres():
+                for spare in self.trip.spares(
+                    london,
+                    [centre],
+                    known,
+                    list(request.avoid_categories),
+                    per_centre=12,
+                    radius=radius,
+                    within=bounds,
+                ):
+                    candidates.append(spare)
+                    known.add(spare["id"])
+        disliked = self.trip.clashing(
+            [c for c in candidates if c["id"] not in pinned], request.avoid_themes
+        )
+        candidates = [c for c in candidates if c["id"] not in disliked]
+        self.trip.relate(candidates, request.interests)
         if not candidates:
             return counted | {"trip_stage": "done", "finish": {"result_indices": [understood]}}
         running = {**state, **counted}
@@ -637,14 +668,33 @@ class AgentService:
         counted["steps"] += 1
         try:
             picks, unverified, usage = self.trip.propose(
-                guard, request, candidates, must_see, london, running, exclude=seen
+                guard,
+                request,
+                candidates,
+                must_see,
+                london,
+                running,
+                exclude=seen | disliked,
+                within=bounds,
             )
             proposed = len(picks) + len(unverified)
         except ProviderFault as exc:
             return counted | {"stop": exc.code, "next": None, "trip_stage": "failed"}
         counted["input_tokens"] += usage["input_tokens"]
         counted["output_tokens"] += usage["output_tokens"]
-        constraints, needs = self.trip.constraints(request, london, consent, must_see, visited)
+        # The model's own choices pass the same checks: no exchanges or private clubs
+        # (scenario runs: the Stock Exchange for Jewish heritage), nothing disliked.
+        entries = {c["id"]: c for c in candidates}
+        optional = [p["id"] for p in picks if p["id"] not in pinned]
+        rejected = self.trip.not_stops(optional) | self.trip.clashing(
+            [entries[i] for i in optional if i in entries], request.avoid_themes
+        )
+        if rejected and any(p["id"] not in rejected for p in picks):
+            picks = [p for p in picks if p["id"] not in rejected]
+        self.trip.relate(candidates, request.interests)
+        constraints, needs = self.trip.constraints(
+            request, london, consent, must_see, visited, avoided, bounds
+        )
         if unverified:
             # The model named places the verified catalogue does not hold: never planned.
             needs.append(
@@ -682,14 +732,36 @@ class AgentService:
             evening = runs_into_evening(request)
             # Five per day centre: thin days are topped up from these (live: an East End
             # day held one stop because nothing well-known nearby was in the pool).
-            spares = self.trip.spares(london, centres, set(where) | seen, avoid, per_centre=5)
+            spares = self.trip.spares(
+                london, centres, set(where) | seen, avoid, per_centre=5, within=bounds
+            )
+            # Thin days look up to 4 km out; outer districts have little within 2 km
+            # (scenario runs: Crystal Palace and Olympic Park days kept one or two stops).
+            spares += self.trip.spares(
+                london,
+                centres,
+                set(where) | seen | {s["id"] for s in spares},
+                avoid,
+                per_centre=3,
+                radius=THIN_RADIUS_M,
+                within=bounds,
+            )
             if evening:
                 # After indoor venues close only sights seen from outside can be planned
                 # (live: 16:47-18:30 and the time after dinner stayed empty).
                 known = set(where) | seen | {s["id"] for s in spares}
                 spares += self.trip.spares(
-                    london, centres, known, avoid, per_centre=2, categories=EVENING_OUTDOOR
+                    london,
+                    centres,
+                    known,
+                    avoid,
+                    per_centre=2,
+                    categories=EVENING_OUTDOOR,
+                    within=bounds,
                 )
+            unwanted = self.trip.clashing(spares, request.avoid_themes)
+            spares = [s for s in spares if s["id"] not in unwanted]
+            self.trip.relate(spares, request.interests)
             for spare in spares:
                 candidates.append(spare)
                 where[spare["id"]] = spare

@@ -39,7 +39,7 @@ flowchart LR
     G -. unverified names .-> X[Reported, never planned]
 ```
 
-1. **Understand** – the model turns the message into a typed request (dates, interests, places already seen, diet, accessibility, pace, daily hours, cuisines). Code backs it up: a wheelchair or children mentioned anywhere are always applied, a date the user wrote overrides a misread one, an interest the user never mentioned is dropped, and places already seen are excluded from the plan.
+1. **Understand** – the model turns the message into a typed request (dates, interests, places already seen or unwanted, disliked themes, where the user stays and how far they will travel, areas to keep to or avoid, diet, accessibility, pace, daily hours, cuisines). Code backs it up: a wheelchair or children mentioned anywhere are always applied, a date the user wrote overrides a misread one, an interest the user never mentioned is dropped, and places already seen or unwanted are excluded from the plan. Area names are resolved against Wikidata's London districts and compass regions ("West London", "south of the river"), and every candidate is then kept or dropped by code, not by the model.
 2. **Retrieve** – hybrid search (PostgreSQL full text + pgvector embeddings) finds catalogue places that match *specific* interests ("Roman history" → the Guildhall amphitheatre, London Wall).
 3. **Propose** – the model names stops and alternates from its own knowledge, given those verified finds as hints.
 4. **Ground** – each name is matched to the catalogue (close-name rules, Wikidata aliases, travel-guide listing names). Anything that cannot be matched is reported to the user and never planned.
@@ -59,6 +59,7 @@ All data comes from automated ingestion of openly licensed sources; nothing is s
 | Wikipedia | Descriptions and cited excerpts | CC BY-SA 4.0 |
 | Wikimedia Commons | Attributed photos | Per file |
 | Wikivoyage (London guide) | Which places visitors find worth it; nearby "things to do" ideas | CC BY-SA 4.0 |
+| Wikidata areas of London | Districts and boroughs for "staying in…", "keep to…", "avoid…" | CC0 |
 | OpenStreetMap (Overpass) | Opening hours | ODbL |
 | TfL Unified API, openrouteservice | Live travel times | Provider terms |
 
@@ -76,7 +77,7 @@ The catalogue learns from its gaps: `ingest gaps` collects the names the model p
 
 ## Tech stack
 
-Python 3.12 · FastAPI · LangGraph · Pydantic · SQLAlchemy / Alembic · PostgreSQL 17 + pgvector · local BGE-small embeddings (ONNX) · Gemini 2.5 Flash (Mistral selectable) · React 19 · TypeScript · Vite · Tailwind · Leaflet · Docker Compose · pytest (620+ tests) · Vitest · Playwright
+Python 3.12 · FastAPI · LangGraph · Pydantic · SQLAlchemy / Alembic · PostgreSQL 17 + pgvector · local BGE-small embeddings (ONNX) · Gemini 2.5 Flash (Mistral selectable) · React 19 · TypeScript · Vite · Tailwind · Leaflet · Docker Compose · pytest (644 tests) · Vitest · Playwright
 
 ## Running locally
 
@@ -97,6 +98,7 @@ docker compose --profile maintenance run --rm ingest download-model --model-dir 
 docker compose --profile maintenance run --rm ingest wikivoyage
 docker compose --profile maintenance run --rm ingest run --model-dir /models/bge-small --report /reports/latest.json
 docker compose --profile maintenance run --rm ingest hours
+docker compose --profile maintenance run --rm ingest areas
 # Later: add places plans asked for that the catalogue lacked
 docker compose --profile maintenance run --rm ingest gaps --report /reports/gaps.json
 docker compose --profile maintenance run --rm ingest run --model-dir /models/bge-small --extra /reports/gaps.json --report /reports/latest.json

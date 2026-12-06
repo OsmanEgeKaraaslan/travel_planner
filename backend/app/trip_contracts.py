@@ -70,6 +70,15 @@ class TripRequest(Contract):
     # Places the user says they have already seen: never planned again.
     visited: list[str] = Field(default_factory=list, max_length=10)
     avoid_categories: list[str] = Field(default_factory=list, max_length=15)
+    # Places and kinds of places the user does not want ("Madame Tussauds", "modern art").
+    avoid_places: list[str] = Field(default_factory=list, max_length=10)
+    avoid_themes: list[str] = Field(default_factory=list, max_length=6)
+    # Where the user stays and the longest journey from there they accept.
+    base: str | None = Field(default=None, max_length=80)
+    max_travel_minutes: int | None = Field(default=None, ge=10, le=180)
+    # Parts of London to keep the trip within, and parts not to visit.
+    areas: list[str] = Field(default_factory=list, max_length=4)
+    avoid_areas: list[str] = Field(default_factory=list, max_length=4)
     accessibility: Literal["none", "wheelchair", "limited_mobility"] = "none"
     walking: Literal["keen", "normal", "low", "very_low"] = "normal"
     pace: Literal["slow", "normal", "fast"] = "normal"
@@ -91,6 +100,33 @@ class TripRequest(Contract):
     @classmethod
     def visited_names(cls, value: Any) -> list[str]:
         return _short(value or [], 80)[:10]
+
+    @field_validator("avoid_places", mode="before")
+    @classmethod
+    def avoided_names(cls, value: Any) -> list[str]:
+        return _short(value or [], 80)[:10]
+
+    @field_validator("avoid_themes", mode="before")
+    @classmethod
+    def avoided_themes(cls, value: Any) -> list[str]:
+        return _short(value or [], 60)[:6]
+
+    @field_validator("areas", "avoid_areas", mode="before")
+    @classmethod
+    def area_names(cls, value: Any) -> list[str]:
+        return _short(value or [], 80)[:4]
+
+    @field_validator("base", mode="before")
+    @classmethod
+    def base_name(cls, value: Any) -> str | None:
+        text = " ".join(str(value or "").split())[:80]
+        return text or None
+
+    @field_validator("max_travel_minutes", mode="before")
+    @classmethod
+    def travel_minutes(cls, value: Any) -> int | None:
+        # An impossible limit is dropped rather than trusted.
+        return value if type(value) is int and 10 <= value <= 180 else None
 
     @field_validator("other_needs", mode="before")
     @classmethod
@@ -143,6 +179,12 @@ UNDERSTAND_SCHEMA: dict[str, Any] = {
         "interests": {"type": "array", "items": {"type": "string"}},
         "must_see": {"type": "array", "items": {"type": "string"}},
         "visited": {"type": "array", "items": {"type": "string"}},
+        "avoid_places": {"type": "array", "items": {"type": "string"}},
+        "avoid_themes": {"type": "array", "items": {"type": "string"}},
+        "base": nullable("string"),
+        "max_travel_minutes": nullable("integer", minimum=10, maximum=180),
+        "areas": {"type": "array", "items": {"type": "string"}},
+        "avoid_areas": {"type": "array", "items": {"type": "string"}},
         "avoid_categories": {
             "type": "array",
             "items": {"type": "string", "enum": list(CATALOGUE)},

@@ -117,7 +117,12 @@ def _metres(a: tuple[float, float], b: tuple[float, float]) -> float:
 def same_site(a: dict[str, Any], b: dict[str, Any]) -> bool:
     """Two catalogue entries for one visit: a part of a site, or the site twice."""
     first, second = str(a.get("name", "")).casefold(), str(b.get("name", "")).casefold()
-    if min(len(first), len(second)) >= 6 and (first in second or second in first):
+    if first and first == second:
+        return True
+    # A district's name inside a place's name is not the same visit (scenario runs: the
+    # "Wimbledon" district hid the Wimbledon Lawn Tennis Museum, Common and Windmill).
+    district = "neighborhood" in {a.get("category"), b.get("category")}
+    if not district and min(len(first), len(second)) >= 6 and (first in second or second in first):
         return True  # e.g. "Buckingham Palace Garden" next to "Buckingham Palace"
     try:
         here = (float(a["latitude"]), float(a["longitude"]))
@@ -281,11 +286,20 @@ EVENING_GROUP = 3  # stops on an evening-only arrival day
 EVENING_RADIUS_M = 2000
 
 
+# Venues that fill a day only when they match an interest: a theatre building is no
+# visit outside a show (scenario runs: the Almeida and the Old Vic "if time allows").
+# Wax museums, stadiums, cricket grounds and teams are excluded by type upstream
+# (`trip_pipeline.NOT_A_FILLER`). Excluding every unmatched museum and attraction as
+# well shortened days (a Wembley day kept one stop without the nearby Hindu temple).
+WANTED_ONLY = frozenset({"theatre"})
+
+
 def _usable(entry: dict[str, Any]) -> bool:
     return (
         entry.get("latitude") is not None
         and entry.get("longitude") is not None
         and (int(entry.get("popularity") or 0) >= FILL_MIN_POPULARITY or bool(entry.get("guide")))
+        and (bool(entry.get("matches")) or entry.get("category") not in WANTED_ONLY)
     )
 
 
