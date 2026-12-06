@@ -46,6 +46,7 @@ from app.refinement import (
     regenerate_choice,
     route_choices,
     settle_groups,
+    usual_minutes,
 )
 from app.search import SearchService
 from app.telemetry import observed
@@ -815,6 +816,11 @@ class AgentService:
                         "name": where[pid]["name"],
                         "reason": "Close to your other stops that day, if time allows.",
                         "image": where[pid].get("image"),
+                        **(
+                            {"minutes": usual}
+                            if (usual := usual_minutes(where[pid])) is not None
+                            else {}
+                        ),
                     }
                 )
             # Picks left out of every area are not offered to the planner either

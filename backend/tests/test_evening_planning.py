@@ -1,13 +1,13 @@
 """Dinner blocks and the evening rule for unchecked-hours indoor visits. Synthetic facts only."""
 
-from datetime import time
+from datetime import UTC, date, datetime, time
 
 import pytest
 from planning_fixtures import DAY, candidate, constraints
 
 from app.planning import generate, validate
 from app.planning_contracts import Hours, LocalWindow, TripConstraints
-from app.planning_time import instant
+from app.planning_time import instant, sunset
 
 
 def evening(end, **overrides):
@@ -75,6 +75,34 @@ def test_validation_rejects_a_late_unchecked_indoor_visit():
     plan = generate(c, [museum])
     plan.constraints.indoor_until = time(17)
     assert "INDOOR_EVENING" in {v.code for v in validate(plan).hard_violations}
+
+
+def test_sunset_is_computed_for_the_date_and_place():
+    london = (51.5074, -0.1278)
+    june, december = sunset(date(2027, 6, 21), *london), sunset(date(2027, 12, 21), *london)
+    assert abs(june - datetime(2027, 6, 21, 20, 21, tzinfo=UTC)).total_seconds() < 300
+    assert abs(december - datetime(2027, 12, 21, 15, 53, tzinfo=UTC)).total_seconds() < 300
+
+
+def test_unchecked_parks_stay_open_until_dusk_not_the_indoor_cutoff():
+    park = candidate(1, category="park", hours=Hours(), duration_minutes=60)
+    museum = candidate(2, hours=Hours(), duration_minutes=60)
+
+    def late(day, start):
+        c = constraints(indoor_until=time(17), indoor_from=time(10))
+        c.date_from = day
+        c.daily_window = LocalWindow(start=start, end=time(19, 30))
+        return c
+
+    may = generate(late(DAY, time(16, 30)), [park, museum])
+    names = {i.name for i in may.days[0].items}
+    assert park.name in names and museum.name not in names  # May sunset is after 20:00
+    assert not may.report.hard_violations
+    assert any("sunset" in a for a in may.report.assumptions)
+    winter = generate(late(date(2027, 12, 10), time(15)), [park])
+    assert park.name not in {i.name for i in winter.days[0].items}  # dark by about 15:50
+    early = generate(late(DAY, time(9)), [park])
+    assert early.days[0].items[0].start == instant(DAY, time(9))  # no wait for 10:00
 
 
 def test_lunch_floats_after_a_long_morning_visit():

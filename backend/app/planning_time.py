@@ -1,5 +1,6 @@
 """Timezone arithmetic independent of the host clock. Dated closures override spillover."""
 
+import math
 from datetime import UTC, date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
@@ -56,3 +57,35 @@ def opening_intervals(
             windows.append(interval(previous, w, zone))
     # Weekly hours cannot verify holiday/date-specific access, even on an ordinary date.
     return sorted(windows), False
+
+
+def sunset(day: date, latitude: float, longitude: float) -> datetime:
+    """Sunset in UTC (NOAA's simplified solar equations; within a few minutes).
+
+    Parks without published hours close "at dusk"; this bounds visits to them by
+    daylight rather than by the indoor-venue cutoff.
+    """
+    gamma = 2 * math.pi / 365 * (day.timetuple().tm_yday - 1)
+    eqtime = 229.18 * (
+        0.000075
+        + 0.001868 * math.cos(gamma)
+        - 0.032077 * math.sin(gamma)
+        - 0.014615 * math.cos(2 * gamma)
+        - 0.040849 * math.sin(2 * gamma)
+    )
+    decl = (
+        0.006918
+        - 0.399912 * math.cos(gamma)
+        + 0.070257 * math.sin(gamma)
+        - 0.006758 * math.cos(2 * gamma)
+        + 0.000907 * math.sin(2 * gamma)
+        - 0.002697 * math.cos(3 * gamma)
+        + 0.00148 * math.sin(3 * gamma)
+    )
+    lat = math.radians(latitude)
+    cos_hour = math.cos(math.radians(90.833)) / (math.cos(lat) * math.cos(decl)) - math.tan(
+        lat
+    ) * math.tan(decl)
+    hour = math.degrees(math.acos(max(-1.0, min(1.0, cos_hour))))
+    minutes = 720 - 4 * (longitude - hour) - eqtime
+    return datetime.combine(day, datetime.min.time(), tzinfo=UTC) + timedelta(minutes=minutes)

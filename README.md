@@ -77,7 +77,7 @@ The catalogue learns from its gaps: `ingest gaps` collects the names the model p
 
 ## Tech stack
 
-Python 3.12 · FastAPI · LangGraph · Pydantic · SQLAlchemy / Alembic · PostgreSQL 17 + pgvector · local BGE-small embeddings (ONNX) · Gemini 2.5 Flash (Mistral selectable) · React 19 · TypeScript · Vite · Tailwind · Leaflet · Docker Compose · pytest (644 tests) · Vitest · Playwright
+Python 3.12 · FastAPI · LangGraph · Pydantic · SQLAlchemy / Alembic · PostgreSQL 17 + pgvector · local BGE-small embeddings (ONNX) · Gemini 2.5 Flash (Mistral selectable) · React 19 · TypeScript · Vite · Tailwind · Leaflet · Docker Compose · pytest (647 tests) · Vitest · Playwright
 
 ## Running locally
 

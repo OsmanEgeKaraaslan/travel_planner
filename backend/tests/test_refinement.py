@@ -29,6 +29,7 @@ from app.refinement import (
     regenerate_choice,
     route_choices,
     settle_groups,
+    usual_minutes,
 )
 
 pytestmark = pytest.mark.integration
@@ -601,3 +602,9 @@ def test_transit_legs_are_shared_between_routed_days():
     assert [len(c["arguments"]["points"]) for c in route_choices(plan(1), True)] == [6]
     assert [len(c["arguments"]["points"]) for c in route_choices(plan(2), True)] == [6, 6]
     assert [len(c["arguments"]["points"]) for c in route_choices(plan(3), True)] == [5, 5, 5]
+
+
+def test_little_known_museums_get_a_shorter_visit_estimate():
+    assert usual_minutes({"category": "museum", "popularity": 4}) == 60
+    assert usual_minutes({"category": "museum", "popularity": 40}) is None
+    assert usual_minutes({"category": "park", "popularity": 1}) is None

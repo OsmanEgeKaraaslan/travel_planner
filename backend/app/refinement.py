@@ -294,6 +294,21 @@ EVENING_RADIUS_M = 2000
 WANTED_ONLY = frozenset({"theatre"})
 
 
+# Little-known museums are small (a windmill, a local history room): two hours each
+# (the museum default) left one-stop afternoons in scenario runs.
+SMALL_MUSEUM_MINUTES = 60
+
+
+def usual_minutes(entry: dict[str, Any]) -> int | None:
+    """A shorter visit estimate for little-known museums; None keeps the default."""
+    if (
+        entry.get("category") == "museum"
+        and int(entry.get("popularity") or 0) < FILL_MIN_POPULARITY
+    ):
+        return SMALL_MUSEUM_MINUTES
+    return None
+
+
 def _usable(entry: dict[str, Any]) -> bool:
     return (
         entry.get("latitude") is not None
@@ -365,7 +380,9 @@ def balance_groups(
 
     def length(i: str) -> int:
         category = str(entry.get(i, {}).get("category"))
-        return minutes.get(i) or DEFAULT_MINUTES.get(category, 60)
+        return (
+            minutes.get(i) or usual_minutes(entry.get(i, {})) or DEFAULT_MINUTES.get(category, 60)
+        )
 
     def nearby(
         centre: tuple[float, float], radius: float, categories: frozenset[str] | None

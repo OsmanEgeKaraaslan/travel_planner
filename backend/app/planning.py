@@ -22,7 +22,7 @@ from app.planning_contracts import (
     TripDiff,
     ValidationReport,
 )
-from app.planning_time import TimeClarification, instant, interval, opening_intervals
+from app.planning_time import TimeClarification, instant, interval, opening_intervals, sunset
 
 RouteMatrix = dict[tuple[str, str], RouteFact]
 ASSUMPTIONS = [
@@ -80,6 +80,10 @@ EVENING_ASSUMPTION = (
     "Indoor visits with unchecked hours end by {time}; later stops are sights seen from outside."
 )
 MORNING_ASSUMPTION = "Indoor visits with unchecked hours start from {time}."
+# Parks without published hours are open from the day's start until dusk, not until the
+# indoor cutoff (scenario runs: a June afternoon in Cannizaro Park was refused at 17:00).
+DUSK_CLOSING = frozenset({"park"})
+DUSK_ASSUMPTION = "Parks with unchecked hours are planned to end by sunset."
 
 CLOSED_ASSUMPTION = "On {dates} most indoor venues are closed; only outdoor sights are planned."
 
@@ -94,6 +98,8 @@ def after_indoor_cutoff(
         return True  # weekly hours do not cover holiday closures
     if windows:
         return False
+    if candidate.category in DUSK_CLOSING:
+        return item.end > sunset(day, candidate.latitude, candidate.longitude)
     if c.indoor_from and item.start < instant(day, c.indoor_from, c.timezone):
         return True
     return bool(c.indoor_until) and item.end > instant(day, c.indoor_until, c.timezone)
@@ -261,7 +267,11 @@ def layout(
                     if not fits:
                         raise PlanningConflict("OPENING_WINDOW")
                     start = min(fits)
-                elif c.indoor_from and candidate.category not in EVENING_OUTDOOR:
+                elif (
+                    c.indoor_from
+                    and candidate.category not in EVENING_OUTDOOR
+                    and candidate.category not in DUSK_CLOSING
+                ):
                     # Unchecked indoor venues: wait for the usual opening time.
                     start = max(start, instant(day.date, c.indoor_from, c.timezone))
                 item.start, item.end = start, start + duration
@@ -315,6 +325,8 @@ def validate(snapshot: Snapshot, *, require_all: bool = True) -> ValidationRepor
         report.assumptions.append(EVENING_ASSUMPTION.format(time=c.indoor_until.strftime("%H:%M")))
     if c.indoor_from:
         report.assumptions.append(MORNING_ASSUMPTION.format(time=c.indoor_from.strftime("%H:%M")))
+    if c.indoor_until or c.indoor_from:
+        report.assumptions.append(DUSK_ASSUMPTION)
     if c.closed_dates:
         dates = ", ".join(d.strftime("%d %b") for d in c.closed_dates)
         report.assumptions.append(CLOSED_ASSUMPTION.format(dates=dates))
