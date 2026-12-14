@@ -301,8 +301,9 @@ def fill_groups(
             ),
             key=lambda i: (
                 entry[i].get("category") not in prefer,
-                *filler_rank(entry[i]),
+                *filler_rank(entry[i])[:3],
                 _metres(point[i], point[group[0]]),
+                filler_rank(entry[i])[3],
             ),
         )
         for extra in near:
@@ -436,7 +437,11 @@ def balance_groups(
                 and _usable(c)
                 and _metres(centre, (float(c["latitude"]), float(c["longitude"]))) <= radius
             ),
-            key=filler_rank,
+            key=lambda option: (
+                *filler_rank(option)[:3],
+                _metres(centre, (float(option["latitude"]), float(option["longitude"]))),
+                filler_rank(option)[3],
+            ),
         )
 
     balanced = []

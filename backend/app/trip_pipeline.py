@@ -591,6 +591,25 @@ EXPERIENCE_SKIP = re.compile(
     re.IGNORECASE,
 )
 THEATRE = re.compile(r"\b(theatre|theater|playhouse|opera)\b", re.IGNORECASE)
+SUMMER_IDEA = re.compile(
+    r"\b(?:open[ -]air theatre|outdoor swim\w*|lido|pedal[ -]?boats?|"
+    r"boating|swimming in the serpentine|summer[- ]only)\b",
+    re.I,
+)
+WINTER_IDEA = re.compile(r"\b(?:christmas|winter[- ]only|festive market)\b", re.I)
+ADULTS_ONLY_IDEA = re.compile(
+    r"\b(?:adults? only|over[- ]18s?|18 and (?:over|older)|no (?:kids|children))\b|\b18\+", re.I
+)
+ACCESS_BARRIER_IDEA = re.compile(
+    r"\b(?:not wheelchair accessible|no wheelchair access|stairs only)\b", re.I
+)
+CULTURAL_PROSE_OPERATIONAL = re.compile(
+    r"\b(?:opening hours|last entry|opens? at|clos(?:es|ed) (?:at|on|today)|"
+    r"(?:wheelchair|step[- ]free) access(?:ible)?|tickets? (?:are )?available|free admission|"
+    r"fare(?:s)?|travel time|minutes? (?:by|away)|you can book|crowd level|no transit data)\b"
+    r"|[£€$]\s*\d|\b\d{1,2}:\d{2}\b",
+    re.I,
+)
 EXPERIENCE_GOOD = re.compile(
     r"\b(walk|tour|cruise|boat|river|guard|ceremony|market|show|musical|theatre|concert|"
     r"music|jazz|comedy|opera|ballet|lecture|festival|puppet)",
@@ -632,21 +651,42 @@ def best_name_match(name: str, hits: list[Any]) -> Any | None:
     key = name_key(name)
     if not key:
         return None
-    keys = [(h, name_key(h.name)) for h in hits]
-    for hit, other in keys:
-        if other == key:
-            return hit
+    keys = [(h, name_key(h.name)) for h in {h.id: h for h in hits}.values()]
+    exact = [hit for hit, other in keys if other == key]
+    if exact:
+        return exact[0] if len(exact) == 1 else None
+    contained = []
     for hit, other in keys:
         short, long = sorted((key, other), key=len)
         extra = set(long.split()) - set(short.split())
-        if len(short) >= 6 and short in long and extra <= DESCRIPTOR_WORDS:
-            return hit
+        if len(short) >= 6 and f" {short} " in f" {long} " and extra <= DESCRIPTOR_WORDS:
+            contained.append(hit)
+    if contained:
+        return contained[0] if len(contained) == 1 else None
     words = set(key.split())
-    for hit, other in keys:
-        theirs = set(other.split())
-        if words and theirs and len(words & theirs) / len(words | theirs) >= 0.75:
-            return hit
-    return None
+    matching = [
+        hit
+        for hit, other in keys
+        if len(words & set(other.split())) / len(words | set(other.split())) >= 0.75
+    ]
+    return matching[0] if len(matching) == 1 else None
+
+
+def idea_fits(text: str, when: date, request: TripRequest) -> bool:
+    if SUMMER_IDEA.search(text) and when.month not in {5, 6, 7, 8, 9}:
+        return False
+    if WINTER_IDEA.search(text) and when.month not in {11, 12}:
+        return False
+    if request.with_children and ADULTS_ONLY_IDEA.search(text):
+        return False
+    return request.accessibility == "none" or not ACCESS_BARRIER_IDEA.search(text)
+
+
+def cultural_prose(value: Any, limit: int) -> str:
+    """Keep cultural copy separate from computed visiting and transport facts."""
+    text = " ".join(str(value or "").split())
+    lines = re.split(r"(?<=[.!?])\s+", text)
+    return " ".join(line for line in lines if not CULTURAL_PROSE_OPERATIONAL.search(line))[:limit]
 
 
 def short_text(text: str, limit: int) -> str:
@@ -889,19 +929,7 @@ class TripPipeline:
             hits = run(name, 5)
             # Close wordings count as well (scenario runs: "Wimbledon Tennis Museum" for
             # the Wimbledon Lawn Tennis Museum went unmatched and the day left Wimbledon).
-            match = (
-                next(
-                    (
-                        h
-                        for h in hits
-                        if name.casefold() in h.name.casefold()
-                        or h.name.casefold() in name.casefold()
-                    ),
-                    None,
-                )
-                or best_name_match(name, hits)
-                or self.alias_match(name, hits)
-            )
+            match = best_name_match(name, hits) or self.alias_match(name, hits)
             must_see[name] = str(match.id) if match else None
             if match:
                 keep(match, 0)
@@ -1116,15 +1144,16 @@ class TripPipeline:
             if not generic_interest(interest)
         ]
         wanted = [(interest, words) for interest, words in wanted if words]
-        bare = [c for c in candidates if not c.get("matches")]
-        if not wanted or not bare:
+        if not wanted or not candidates:
             return
-        types = self.types([c["id"] for c in bare])
-        for candidate in bare:
+        types = self.types([c["id"] for c in candidates])
+        for candidate in candidates:
             text_ = place_text(candidate, types.get(candidate["id"], []))
             hits = [interest for interest, words in wanted if describes(text_, words)]
             if hits:
-                candidate["matches"] = hits[:2]
+                candidate["supported_matches"] = hits[:2]
+                if not candidate.get("matches"):
+                    candidate["matches"] = hits[:2]
 
     def famous(
         self,
@@ -1306,11 +1335,18 @@ class TripPipeline:
                 )
                 .where(GuideListing.kind == "do", GuideListing.latitude.is_not(None))
             ).all()
-        words = {w for i in request.interests for w in mention_words(i)}
+        words = {
+            w
+            for i in request.interests
+            if not generic_interest(i)
+            for w in mention_words(i)
+            if w not in GENERIC_WORDS
+        }
         evening = runs_into_evening(request)
         suggestions: list[dict[str, Any]] = []
         used: set[str] = set()
         for day in snapshot.get("days", []):
+            when = date.fromisoformat(day["date"])
             stops = [
                 (str(i.get("name")), where[str(i.get("place_id"))])
                 for i in day.get("items", [])
@@ -1321,7 +1357,11 @@ class TripPipeline:
             ranked = []
             for row in rows:
                 text = f"{row.name} {row.description or ''}".casefold()
-                if row.name.casefold() in used or EXPERIENCE_SKIP.search(text):
+                if (
+                    row.name.casefold() in used
+                    or EXPERIENCE_SKIP.search(text)
+                    or not idea_fits(text + " " + (row.hours or ""), when, request)
+                ):
                     continue
                 if row.place_id is not None and str(row.place_id) in planned:
                     continue  # already a visit in this plan
@@ -1334,7 +1374,10 @@ class TripPipeline:
                 )
                 if metres > EXPERIENCE_RADIUS_M:
                     continue
-                score = 2 * sum(w in text for w in words)
+                matched = sum(bool(re.search(rf"\b{re.escape(w)}", text)) for w in words)
+                if words and not matched:
+                    continue
+                score = 2 * matched
                 score += bool(EXPERIENCE_GOOD.search(text))
                 score += evening and bool(EXPERIENCE_EVENING.search(text))
                 ranked.append((-score, metres, row, near))
@@ -1361,6 +1404,9 @@ class TripPipeline:
                         "url": row.url,
                         "source": "https://en.wikivoyage.org/wiki/" + row.page.replace(" ", "_"),
                         "attribution": "Wikivoyage contributors, CC BY-SA 4.0",
+                        "kind": "event_listing"
+                        if EXPERIENCE_EVENING.search(f"{row.name} {row.description or ''}")
+                        else "activity_listing",
                     }
                 )
         return suggestions
@@ -1411,7 +1457,10 @@ class TripPipeline:
             2200,
         )
         avoid = [c for c in request.avoid_categories if c in CATALOGUE]
-        known = {name_key(c["name"]): c for c in candidates}
+        grouped_names: dict[str, list[dict[str, Any]]] = {}
+        for candidate in candidates:
+            grouped_names.setdefault(name_key(candidate["name"]), []).append(candidate)
+        known = {key: rows[0] for key, rows in grouped_names.items() if len(rows) == 1}
         picks: list[dict[str, Any]] = []
         unverified: list[str] = []
         rows = answer.get("stops", []) if isinstance(answer.get("stops"), list) else []
@@ -1421,7 +1470,12 @@ class TripPipeline:
             name = " ".join(str(row.get("name", "")).split())[:80]
             if not name:
                 continue
-            found = known.get(name_key(name)) or self.ground(name, london, avoid)
+            key = name_key(name)
+            found = (
+                None
+                if len(grouped_names.get(key, [])) > 1
+                else (known.get(key) or self.ground(name, london, avoid))
+            )
             if found is None:
                 if name not in unverified:
                     unverified.append(name)
@@ -1505,8 +1559,8 @@ class TripPipeline:
         hit = best_name_match(name, hits) or self.alias_match(name, hits)
         if hit is None:
             with self.service.sessions() as db:
-                listed = db.execute(
-                    select(Place.name)
+                listings = db.execute(
+                    select(Place.id, Place.name)
                     .join(SourceRecord, SourceRecord.place_id == Place.id)
                     .join(GuideListing, GuideListing.qid == SourceRecord.external_id)
                     .where(
@@ -1514,10 +1568,12 @@ class TripPipeline:
                         Place.status == "active",
                         func.lower(GuideListing.name) == name.casefold(),
                     )
-                    .limit(1)
-                ).scalar()
-            if listed:
-                hit = next((h for h in run(listed) if h.name == listed), None)
+                    .distinct()
+                    .limit(2)
+                ).all()
+            if len(listings) == 1:
+                identifier, listed = listings[0]
+                hit = next((h for h in run(listed) if h.id == identifier), None)
         if hit is None:
             return None
         found = entry(hit)
@@ -1555,7 +1611,7 @@ class TripPipeline:
             for place_id, aliases in rows
             if isinstance(aliases, list) and any(name_key(str(a)) == key for a in aliases)
         }
-        return next((h for h in hits if h.id in matched), None)
+        return next((h for h in hits if h.id in matched), None) if len(matched) == 1 else None
 
     # ---- 3b. select (no longer used by the live pipeline) ---------------------------
     def select(
@@ -2046,13 +2102,13 @@ class TripPipeline:
             cited = [
                 s for s in row.get("sources", []) if type(s) is int and s in excerpts.get(n, [])
             ]
-            tip = " ".join(str(row.get("photo_tip") or "").split())[:200]
+            tip = cultural_prose(row.get("photo_tip"), 200)
             written.append(
                 {
                     "n": n,
                     "place_id": by_n[n]["place_id"],
                     "name": by_n[n]["name"],
-                    "why": " ".join(str(row.get("why", "")).split())[:320],
+                    "why": cultural_prose(row.get("why"), 320) if cited else "",
                     # A tip needs a cited excerpt; otherwise it would be unsupported.
                     "photo_tip": tip if tip and cited else None,
                     "sources": cited,
@@ -2067,7 +2123,7 @@ class TripPipeline:
             n.model_copy(update={"note": notes.get(i)}).model_dump() for i, n in enumerate(needs, 1)
         ]
         return {
-            "overview": " ".join(str(answer.get("overview", "")).split())[:700],
+            "overview": cultural_prose(answer.get("overview"), 700),
             "stops": written,
             "needs": checked,
             "sources": [{"s": s["s"], "text": s["text"][:200]} for s in sources],

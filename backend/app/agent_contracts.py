@@ -144,6 +144,11 @@ class MutationIntent(Contract):
         return self
 
 
+class ActiveItinerary(Contract):
+    id: uuid.UUID
+    revision: int = Field(strict=True, ge=1)
+
+
 class TurnInput(Contract):
     message: str = Field(min_length=1, max_length=4000)
     mode: Literal["local", "live"] = "local"
@@ -152,6 +157,7 @@ class TurnInput(Contract):
     allow_estimated_walking: StrictBool = False
     accept_provisional: StrictBool = False
     mutation_intents: list[MutationIntent] = Field(default_factory=list, max_length=3)
+    active_itinerary: ActiveItinerary | None = None
 
 
 class ToolChoice(Contract):
@@ -310,7 +316,14 @@ class LegacyReceipt(Envelope):
 class TripReceipt(Envelope):
     """Server-recorded understand/select/narrate steps of a live trip request."""
 
-    tool: Literal["understand_trip", "select_trip", "narrate_trip", "suggest_experiences"]
+    tool: Literal[
+        "understand_trip",
+        "select_trip",
+        "narrate_trip",
+        "suggest_experiences",
+        "trip_planning_blocked",
+        "trip_edit_review",
+    ]
 
 
 ToolReceipt = Annotated[

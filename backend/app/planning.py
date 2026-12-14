@@ -24,6 +24,7 @@ from app.planning_contracts import (
     ValidationReport,
 )
 from app.planning_time import TimeClarification, instant, interval, opening_intervals, sunset
+from app.visit_evidence import EXTERIOR
 
 RouteMatrix = dict[tuple[str, str] | tuple[str, str, date], RouteFact]
 ASSUMPTIONS = [
@@ -76,7 +77,7 @@ DEFAULT_MINUTES = {
 MAX_VISITS = 8
 
 # Seen from outside, so the evening rule (TripConstraints.indoor_until) does not apply.
-EVENING_OUTDOOR = frozenset({"bridge", "square", "monument", "neighborhood", "tower", "street"})
+EVENING_OUTDOOR = EXTERIOR
 EVENING_ASSUMPTION = (
     "Indoor visits with unchecked hours end by {time}; later stops are sights seen from outside."
 )
@@ -93,7 +94,7 @@ def after_indoor_cutoff(
     item: Item, candidate: Candidate, windows: list[Any], c: TripConstraints, day: date
 ) -> bool:
     """Whether an indoor visit runs past the evening cutoff or falls on a closed date."""
-    if item.fixed or candidate.category in EVENING_OUTDOOR:
+    if item.fixed or exterior_visit(candidate) or candidate.category in EVENING_OUTDOOR:
         return False
     if day in c.closed_dates and candidate.category != "park" and day not in candidate.hours.dated:
         return True  # weekly hours do not cover holiday closures
@@ -138,25 +139,38 @@ def visit(candidate: Candidate, c: TripConstraints, trip: uuid.UUID) -> Item:
     if minutes is None:
         base = DEFAULT_MINUTES.get(candidate.category, 60)
         minutes = math.ceil(base * {"slow": 1.25, "normal": 1, "fast": 0.75}[c.pace])
+    exterior = candidate.visit_kind in {"event_venue", "exterior"}
+    if exterior:
+        minutes = min(minutes, 30)
+    buffer = 0 if exterior else 10
     start = instant(c.date_from, c.daily_window.start, c.timezone)
     return Item(
         id=uuid.uuid5(trip, str(candidate.id)),
         kind="visit",
         place_id=candidate.id,
         name=candidate.name,
+        visit_kind=candidate.visit_kind,
         start=start,
-        end=start + timedelta(minutes=minutes + 10),
-        entry_buffer_minutes=10,
+        end=start + timedelta(minutes=minutes + buffer),
+        entry_buffer_minutes=buffer,
         duration_evidence=(
-            candidate.duration_evidence if candidate.duration_minutes else "estimated"
+            candidate.duration_evidence
+            if candidate.duration_minutes and not exterior
+            else "estimated"
         ),
         price_pence=(
-            candidate.price_pence * c.adults if candidate.price_pence is not None else None
+            candidate.price_pence * c.adults
+            if not exterior and candidate.price_pence is not None
+            else None
         ),
-        price_evidence=candidate.price_evidence,
+        price_evidence="unknown" if exterior else candidate.price_evidence,
         citations=candidate.citations,
         sources=candidate.sources,
     )
+
+
+def exterior_visit(candidate: Candidate) -> bool:
+    return candidate.visit_kind in {"event_venue", "exterior"}
 
 
 def route(
@@ -231,7 +245,9 @@ def layout(
             raise PlanningConflict("CHRISTMAS_TRANSIT_UNAVAILABLE")
         fact = route(source, target, start, end, c, matrix, departure)
         assert fact.duration_s is not None
-        seconds = math.ceil(fact.duration_s * 1.15) + (300 if fact.duration_s else 0)
+        seconds = fact.scheduled_duration_s
+        if seconds is None:
+            seconds = math.ceil(fact.duration_s * 1.15) + (300 if fact.duration_s else 0)
         return Leg(
             from_id=source,
             to_id=target_item,
@@ -290,15 +306,20 @@ def layout(
                     previous,
                 )
                 cursor = leg.end
-            if candidate.hours.closed:
+            if candidate.closed_on(day.date) or candidate.visit_kind == "unavailable":
                 raise PlanningConflict("CLOSED")
-            windows, dated = opening_intervals(day.date, candidate.hours, c.timezone)
-            if c.require_checked_hours and not dated:
+            outside = exterior_visit(candidate)
+            windows, dated = (
+                ([], False) if outside else opening_intervals(day.date, candidate.hours, c.timezone)
+            )
+            if c.require_checked_hours and not dated and not outside:
                 raise PlanningConflict("HOURS_UNVERIFIED")
-            if day.date in candidate.hours.dated and not windows:
+            if not outside and day.date in candidate.hours.dated and not windows:
                 raise PlanningConflict("CLOSED")
-            if day.date not in candidate.hours.dated and (
-                day.date.weekday() in candidate.hours.weekly and not windows
+            if (
+                not outside
+                and day.date not in candidate.hours.dated
+                and (day.date.weekday() in candidate.hours.weekly and not windows)
             ):
                 raise PlanningConflict("WEEKLY_CLOSED")
             if not item.locked and not item.fixed:
@@ -316,6 +337,7 @@ def layout(
                     start = min(fits)
                 elif (
                     c.indoor_from
+                    and not outside
                     and candidate.category not in EVENING_OUTDOOR
                     and candidate.category not in DUSK_CLOSING
                 ):
@@ -441,7 +463,10 @@ def validate(snapshot: Snapshot, *, require_all: bool = True) -> ValidationRepor
             if item.end <= item.start or item.start < lower or item.end > upper:
                 hard("DAILY_WINDOW", key, "Item interval falls outside its local daily window")
             timeline.append((item.start, item.end, str(item.id)))
-            if item.price_pence is None:
+            no_admission = item.kind == "visit" and item.visit_kind in {"exterior", "event_venue"}
+            if item.price_pence is None and no_admission:
+                pass  # An exterior stop does not plan admission.
+            elif item.price_pence is None:
                 totals.unknown_cost_count += 1
                 unknown("PRICE_UNKNOWN", key, "Null admission/meal price is not free")
             elif item.price_pence < 0:
@@ -480,24 +505,34 @@ def validate(snapshot: Snapshot, *, require_all: bool = True) -> ValidationRepor
                 continue
             if candidate.id in c.excluded_place_ids or candidate.category in c.excluded_categories:
                 hard("EXCLUDED", key, "Excluded place/category")
+            if item.visit_kind != candidate.visit_kind:
+                hard("VISIT_KIND", key, "Visit type must match the catalogue classification")
             if not item.fixed:
                 expected_visit = visit(candidate, c, snapshot.trip_id)
                 if (item.end - item.start) != (expected_visit.end - expected_visit.start) or (
                     item.entry_buffer_minutes != expected_visit.entry_buffer_minutes
                 ):
                     hard("VISIT_DURATION", key, "Full visit duration and entry buffer are required")
+            outside = exterior_visit(candidate)
             expected_price = (
-                candidate.price_pence * c.adults if candidate.price_pence is not None else None
+                candidate.price_pence * c.adults
+                if not outside and candidate.price_pence is not None
+                else None
             )
-            if (
-                item.price_pence != expected_price
-                or item.price_evidence != candidate.price_evidence
+            if item.price_pence != expected_price or item.price_evidence != (
+                "unknown" if outside else candidate.price_evidence
             ):
                 hard("ADMISSION_PRICE", key, "Admission must match the sourced per-adult amount")
-            windows, dated = opening_intervals(day.date, candidate.hours, c.timezone)
-            if candidate.hours.closed or (day.date in candidate.hours.dated and not windows):
+            windows, dated = (
+                ([], False) if outside else opening_intervals(day.date, candidate.hours, c.timezone)
+            )
+            if (
+                candidate.closed_on(day.date)
+                or candidate.visit_kind == "unavailable"
+                or (not outside and day.date in candidate.hours.dated and not windows)
+            ):
                 hard("CLOSED", key, "Known closure overrides weekly/unknown access")
-            elif day.date.weekday() in candidate.hours.weekly and not windows:
+            elif not outside and day.date.weekday() in candidate.hours.weekly and not windows:
                 hard("WEEKLY_CLOSED", key, "Reported weekly closure is excluded conservatively")
             elif windows and not any(
                 item.start >= begin
@@ -510,7 +545,7 @@ def validate(snapshot: Snapshot, *, require_all: bool = True) -> ValidationRepor
                 hard(
                     "INDOOR_EVENING", key, "Unchecked-hours indoor visits end by the evening cutoff"
                 )
-            if not dated:
+            if not dated and not outside:
                 if c.require_checked_hours:
                     hard("HOURS_UNVERIFIED", key, "Date-specific hours are required")
                 unknown("HOURS_UNKNOWN", key, "Date/holiday hours, closures and access unverified")
@@ -937,6 +972,24 @@ def revise(
         target.locked = True
     else:
         items = list(day.items)
+        targets = {str(item.id): str(item.place_id) for item in items if item.place_id}
+        connections: RouteMatrix = {
+            (leg.from_id, targets.get(leg.to_id, leg.to_id), day.date): RouteFact(
+                duration_s=leg.duration_s,
+                scheduled_duration_s=leg.duration_s,
+                distance_m=leg.distance_m,
+                evidence=leg.evidence,
+                citations=leg.citations,
+                attribution=leg.attribution,
+                segments=leg.segments,
+                requested_at=leg.requested_at,
+                step_free_requested=bool(leg.step_free_requested),
+            )
+            for leg in day.legs
+            if leg.citations
+            and leg.evidence in {"provider_reported", "official_checked", "estimated"}
+        }
+        connections.update(matrix or {})
         if request.action == "replace":
             assert target and replacement
             if replacement.id in {i.place_id for d in after.days for i in d.items}:
@@ -971,10 +1024,31 @@ def revise(
                 item.locked = not (
                     request.action == "replace" and item.place_id == request.replacement_place_id
                 )
-        placed = layout(day, items, after.constraints, candidates, matrix or {})
+        placed = layout(day, items, after.constraints, candidates, connections)
         for item in placed.items:
             item.locked = flags[item.id]
         day.items, day.legs = placed.items, placed.legs
+    if request.action != "lock":
+        date_label = day.date.isoformat()
+        for entry in after.presentation:
+            if entry.tool == "suggest_experiences":
+                entry.data["ideas"] = [
+                    row for row in entry.data.get("ideas", []) if row.get("date") != date_label
+                ]
+            elif entry.tool == "narrate_trip":
+                entry.data["overview"] = ""
+        kept_places = {
+            str(item.place_id) for day in after.days for item in day.items if item.place_id
+        }
+        for entry in after.presentation:
+            if entry.tool == "select_trip":
+                entry.data["picks"] = [
+                    row for row in entry.data.get("picks", []) if row.get("id") in kept_places
+                ]
+            elif entry.tool == "narrate_trip":
+                entry.data["stops"] = [
+                    row for row in entry.data.get("stops", []) if row.get("place_id") in kept_places
+                ]
     after.report = validate(after)
     if after.report.status in {"infeasible", "needs_clarification"}:
         raise PlanningConflict("EDIT_CONSTRAINT_CONFLICT")

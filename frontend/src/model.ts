@@ -144,12 +144,33 @@ export type Idea = {
   distanceM: number;
   url?: string;
   source: string;
+  kind?: "event_listing" | "activity_listing";
 };
 
+type PlanEvidence = Run | Snapshot;
+const evidenceEntries = (value: PlanEvidence) =>
+  "days" in value ? (value.presentation ?? []) : (value.result?.results ?? []);
+
+/** Operational copy comes from the saved validation report. */
+export function visitingChecks(snapshot: Snapshot): string {
+  const issues = new Set(snapshot.report.unknowns?.map((issue) => issue.code));
+  const checks = [
+    issues.has("HOURS_UNKNOWN") && "Some venue opening hours need checking.",
+    issues.has("PRICE_UNKNOWN") && "Some admission or meal prices are unknown.",
+    issues.has("ROUTE_ESTIMATED") && "Some connections use estimates.",
+    issues.has("TRANSIT_WALKING_UNKNOWN") &&
+      "Walking distances are incomplete on some connections.",
+    issues.has("ACCESSIBILITY_UNSUPPORTED") &&
+      "Confirm access for venues and the full journey.",
+    "Ticket availability needs a separate check.",
+  ];
+  return checks.filter(Boolean).join(" ");
+}
+
 /** Things-to-do ideas from a live run, grouped by plan date. */
-export function ideasByDate(current: Run): Record<string, Idea[]> {
+export function ideasByDate(current: PlanEvidence): Record<string, Idea[]> {
   const ideas: Record<string, Idea[]> = {};
-  for (const receipt of current.result?.results ?? []) {
+  for (const receipt of evidenceEntries(current)) {
     if (receipt.tool !== "suggest_experiences") continue;
     const rows = (receipt.data as { ideas?: Record<string, unknown>[] } | null)
       ?.ideas;
@@ -168,6 +189,9 @@ export function ideasByDate(current: Run): Record<string, Idea[]> {
         distanceM: typeof row.distance_m === "number" ? row.distance_m : 0,
         url: safeUrl(row.url),
         source,
+        ...(row.kind === "event_listing" || row.kind === "activity_listing"
+          ? { kind: row.kind }
+          : {}),
       });
     }
   }
@@ -186,8 +210,8 @@ const words = (value: unknown): string[] =>
         .map((v) => v.replaceAll("_", v === "gluten_free" ? "-" : " "))
     : [];
 
-export function foodWishesOf(current: Run): FoodWishes {
-  for (const receipt of current.result?.results ?? []) {
+export function foodWishesOf(current: PlanEvidence): FoodWishes {
+  for (const receipt of evidenceEntries(current)) {
     const request = (
       receipt.data as { request?: Record<string, unknown> } | null
     )?.request;
@@ -247,10 +271,10 @@ const imageOk = (value: unknown): value is StopImage => {
 };
 
 /** The explanation, needs coverage and photos a live trip run recorded, if any. */
-export function storyOf(current: Run): Story | null {
+export function storyOf(current: PlanEvidence): Story | null {
   let story: Story | null = null;
   const take = () => (story ??= { overview: "", needs: [], stops: {} });
-  for (const receipt of current.result?.results ?? []) {
+  for (const receipt of evidenceEntries(current)) {
     const data = (receipt.data ?? {}) as Record<string, unknown>;
     if (receipt.tool === "understand_trip" && Array.isArray(data.needs))
       take().needs = data.needs as NeedNote[];

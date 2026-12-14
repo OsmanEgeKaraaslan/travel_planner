@@ -180,7 +180,7 @@ def test_proposed_names_match_catalogue_names_closely():
     from app.trip_pipeline import best_name_match, name_key
 
     names = ("Westminster Abbey", "St Paul's Cathedral", "Tate Modern")
-    hits = [SimpleNamespace(name=n) for n in names]
+    hits = [SimpleNamespace(id=index, name=name) for index, name in enumerate(names)]
     assert name_key("The Saint Paul's  Cathedral") == name_key("St Paul's Cathedral")
     assert best_name_match("Saint Paul's Cathedral", hits).name == "St Paul's Cathedral"
     assert best_name_match("Westminster", hits) is None  # not "Westminster Abbey"
@@ -791,6 +791,23 @@ def test_plan_pipeline_uses_three_model_calls_and_validates_every_answer(service
     assert statuses["vegetarian food"] == "partly"
     assert statuses["avoid crowds"] == "not_verifiable"
     assert [r["tool"] for r in run.result["results"]][0] == "understand_trip"
+    from app.planning_contracts import SaveRequest
+    from app.planning_service import PlanningService
+
+    planner = PlanningService(service.tools.search)
+    proposal_id = uuid.UUID(rows[2].result["data"]["proposal_id"])
+    saved = planner.save(
+        run.principal_id,
+        SaveRequest(
+            proposal_id=proposal_id, idempotency_key="save-life-of-plan", accept_provisional=True
+        ),
+    )
+    reloaded = planner.load(run.principal_id, saved.id)
+    assert reloaded.snapshot.presentation == saved.snapshot.presentation
+    presentation = {entry.tool: entry.data for entry in reloaded.snapshot.presentation}
+    assert presentation["narrate_trip"]["overview"] == "A gentle synthetic day."
+    assert presentation["narrate_trip"]["stops"][0]["sources"] == [1]
+    assert presentation["understand_trip"]["request"] == {"diet": ["vegetarian"], "cuisines": []}
 
 
 def test_out_of_scope_request_ends_after_understanding(service, db):

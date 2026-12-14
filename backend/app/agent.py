@@ -21,7 +21,14 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app.action_policy import action_key
-from app.agent_contracts import Envelope, FinishChoice, ToolChoice, TurnInput
+from app.agent_contracts import (
+    ActiveItinerary,
+    Envelope,
+    FinishChoice,
+    MutationIntent,
+    ToolChoice,
+    TurnInput,
+)
 from app.agent_model import MistralActions
 from app.agent_models import AgentRun, Conversation, Message, RunEvent, ToolExecution
 from app.agent_policy import CALL_CAPS, ProviderSettings
@@ -32,10 +39,12 @@ from app.config import Settings
 from app.db import create_database
 from app.execution import ExecutionTimeout
 from app.gemini_model import GeminiActions
+from app.itinerary_chat import EDIT_REFERENCE, ChatEdit, parse_edit, target_visit
 from app.model_usage import ModelUsage, summarize_usage
 from app.models import BudgetAccount, Destination, Principal, RuntimeControl
+from app.mutation_reviews import MutationReviews
 from app.planning import EVENING_OUTDOOR
-from app.planning_contracts import GenerateRequest
+from app.planning_contracts import EditRequest, GenerateRequest, Snapshot
 from app.planning_models import PlanProposal
 from app.planning_service import PlanError, PlanningService
 from app.planning_time import instant
@@ -59,6 +68,7 @@ from app.trip_pipeline import (
     careful_pace,
     daily_hours,
     day_stops,
+    generic_interest,
     runs_into_evening,
 )
 from app.turnstile import Turnstile, TurnstileError
@@ -384,9 +394,11 @@ class AgentService:
     ) -> tuple[uuid.UUID, bool]:
         if not re.fullmatch(r"[A-Za-z0-9_.:-]{1,96}", key):
             raise AgentError(422, "INVALID_IDEMPOTENCY_KEY")
-        digest = fingerprint(
-            {"conversation": str(conversation_id), "turn": payload.model_dump(mode="json")}
-        )
+        turn = payload.model_dump(mode="json")
+        if payload.active_itinerary is None:
+            # Preserve idempotency for requests admitted before the optional context existed.
+            turn.pop("active_itinerary", None)
+        digest = fingerprint({"conversation": str(conversation_id), "turn": turn})
         network = self.network(address)
         if payload.mode == "live":
             # Cheap ownership/replay checks first. Never hold the global admission
@@ -598,6 +610,84 @@ class AgentService:
         self.event(run_id, "tool_completed", {"tool": tool, "status": status, "code": None})
         return key
 
+    def review_chat_edit(
+        self, run: AgentRun, guard: "RunGuard", state: State, edit: ChatEdit | None
+    ) -> dict[str, Any]:
+        index = len(state["receipts"])
+        tool = "trip_planning_blocked"
+        data: dict[str, Any]
+        summary = "Use the saved itinerary to choose one visit to remove, replace, lock or move."
+        if edit and run.request.get("active_itinerary"):
+            context = ActiveItinerary.model_validate(run.request["active_itinerary"])
+            planning = PlanningService(self.tools.search)
+            try:
+                trip = planning.load(run.principal_id, context.id)
+                if trip.revision != context.revision:
+                    raise PlanError(409, "REVISION_CONFLICT")
+                target = target_visit(trip, edit.target)
+                if target is None:
+                    summary = "Name exactly one visit as it appears in your saved itinerary."
+                else:
+                    day, item = target
+                    order: list[uuid.UUID] = []
+                    replacement = None
+                    if edit.replacement:
+                        names = self.trip.named_places(
+                            [edit.replacement], trip.snapshot.constraints.destination_id
+                        )
+                        resolved = names.get(edit.replacement)
+                        if not resolved:
+                            raise PlanError(404, "REPLACEMENT_NOT_FOUND")
+                        replacement = uuid.UUID(resolved)
+                    if edit.action == "reorder":
+                        order = [visit.id for visit in day.items if visit.kind == "visit"]
+                        position = order.index(item.id)
+                        destination = position + edit.direction
+                        if not 0 <= destination < len(order):
+                            raise PlanError(409, "VISIT_AT_DAY_EDGE")
+                        order[position], order[destination] = order[destination], order[position]
+                    command = EditRequest(
+                        base_revision=context.revision,
+                        action=edit.action,
+                        day_id=day.id,
+                        item_id=item.id if edit.action != "reorder" else None,
+                        replacement_place_id=replacement,
+                        ordered_item_ids=order,
+                        reason="Requested in the itinerary conversation",
+                    )
+                    review = MutationReviews(planning).prepare(
+                        run.principal_id,
+                        MutationIntent(
+                            tool="generate_or_optimize_itinerary",
+                            arguments={
+                                "action": "edit",
+                                "itinerary_id": str(context.id),
+                                "edit": command.model_dump(mode="json"),
+                            },
+                        ),
+                        run_id=run.id,
+                        check=guard.check,
+                    )
+                    tool = "trip_edit_review"
+                    data = {"review_id": str(review.id)}
+            except PlanError as exc:
+                summary = {
+                    "REVISION_CONFLICT": "Reload the latest itinerary revision before editing.",
+                    "REPLACEMENT_NOT_FOUND": "I couldn't match the replacement to the catalogue.",
+                    "VISIT_AT_DAY_EDGE": "The visit is already at that end of the day.",
+                }.get(
+                    exc.code,
+                    "This change couldn't be prepared. Check the saved plan and its constraints.",
+                )
+        if tool == "trip_planning_blocked":
+            data = {"planning_block": {"status": "needs_clarification", "detail": summary}}
+        key = self.record(run.id, index, tool, data)
+        return {
+            "trip_stage": "done",
+            "receipts": [*state["receipts"], key],
+            "finish": {"result_indices": [index]},
+        }
+
     def trip_start(self, run: AgentRun, guard: "RunGuard", state: State) -> dict[str, Any]:
         from app.trip_contracts import Need
 
@@ -765,6 +855,10 @@ class AgentService:
         }
         picks = [p for p in picks if p["id"] in unique or p["id"] not in where]
         plan_days = int(constraints["days"])
+        supported = {c["id"] for c in candidates if c.get("supported_matches")} | must_ids
+        if len(supported & {p["id"] for p in picks}) >= max(2, plan_days * 2):
+            # A coherent theme can yield a shorter day without unrelated proposal fillers.
+            picks = [p for p in picks if p["id"] in supported]
         # An evening-only arrival day gets its own outdoor stops; areas go to full days.
         arrival_evening = bool(constraints.get("first_day_end")) and plan_days > 1
         groups = area_groups(
@@ -822,14 +916,28 @@ class AgentService:
             # the London Stock Exchange and LSE came back from the search pool).
             chosen_ids = {p["id"] for p in picks}
             weak = self.trip.unvisitable([c["id"] for c in candidates if c["id"] not in chosen_ids])
-            pool = [c for c in candidates if c["id"] not in weak]
+            specific = any(not generic_interest(interest) for interest in request.interests)
+            relevant = {c["id"] for c in candidates if c.get("supported_matches")}
+            enough_relevant = specific and len(relevant) >= max(2, plan_days * 2)
+            pool = [
+                c
+                for c in candidates
+                if c["id"] not in weak
+                and (
+                    not enough_relevant
+                    or c["id"] in relevant
+                    or c["id"] in chosen_ids
+                    or (evening and c["category"] in EVENING_OUTDOOR)
+                )
+            ]
             # One spare nearby option per day; the planner keeps it only if time allows
             # (live single-day plans ended early, e.g. straight after the Tower of London).
             # A plan may hold at most 30 candidates.
             # Candidates per day: enough to fill long days of short stops, at most 30.
             stops = day_stops(request)
             per_day = min(
-                stops + 1 if careful_pace(request) else max(stops + 1, 9), 30 // plan_days
+                stops + 1 if careful_pace(request) or specific else max(stops + 1, 9),
+                30 // plan_days,
             )
             groups = settle_groups(
                 groups,
@@ -886,6 +994,14 @@ class AgentService:
             # A transfer day with required stops spends its route budget on those stops.
             picks = [pick for pick in picks if pick["id"] in must_ids]
         # Recorded after grouping so the receipt shows the stops actually planned.
+        for pick in picks:
+            matches = where.get(pick["id"], {}).get("supported_matches", [])
+            if pick["id"] in must_ids:
+                pick["reason"] = "You requested this stop."
+            elif matches:
+                pick["reason"] = "Catalogue match for " + ", ".join(matches[:2]) + "."
+            else:
+                pick["reason"] = "A nearby option from the London catalogue."
         selected = len(receipts)
         counted["receipts"] = [
             *receipts,
@@ -999,26 +1115,43 @@ class AgentService:
                 for row in db.scalars(select(ToolExecution).where(ToolExecution.run_id == run.id))
             }
         snapshot = None
+        proposal_id = None
         for index in pending:
             row = rows.get(f"tool:{index}")
             if row is not None and row.tool == "generate_or_optimize_itinerary":
-                snapshot = self.plan_snapshot(Envelope.model_validate(row.result)) or snapshot
-        if snapshot is None or not trip:
+                available = self.plan_snapshot(Envelope.model_validate(row.result))
+                if available:
+                    snapshot = available
+                    proposal_id = uuid.UUID(row.result["data"]["proposal_id"])
+        if snapshot is None or proposal_id is None or not trip:
             return done | {"finish": {"result_indices": sorted(set(indices))}}
         receipts = list(state["receipts"])
-        ideas = self.trip.experiences(snapshot, TripRequest.model_validate(trip["request"]))
+        request = TripRequest.model_validate(trip["request"])
+        ideas = self.trip.experiences(snapshot, request)
+        presentation = [
+            {
+                "tool": "understand_trip",
+                "data": {
+                    "request": {"diet": request.diet, "cuisines": request.cuisines},
+                    "needs": trip["needs"],
+                },
+            },
+            {"tool": "select_trip", "data": {"picks": trip["picks"]}},
+        ]
         if ideas:
             # Optional things to do near each day's stops (travel guide, unchecked).
             receipts.append(
                 self.record(run.id, len(receipts), "suggest_experiences", {"ideas": ideas})
             )
             indices.append(len(receipts) - 1)
+            presentation.append({"tool": "suggest_experiences", "data": {"ideas": ideas}})
         if state["llm_calls"] >= 4:
+            self.store_presentation(run, proposal_id, presentation)
             return done | {"receipts": receipts, "finish": {"result_indices": sorted(set(indices))}}
         try:
             narrative, usage = self.trip.narrate(
                 guard,
-                TripRequest.model_validate(trip["request"]),
+                request,
                 snapshot,
                 trip["picks"],
                 trip["candidates"],
@@ -1027,6 +1160,7 @@ class AgentService:
             )
         except ProviderFault:
             # The plan stands without an explanation; nothing is invented in its place.
+            self.store_presentation(run, proposal_id, presentation)
             return done | {
                 "receipts": receipts,
                 "llm_calls": state["llm_calls"] + 1,
@@ -1034,6 +1168,8 @@ class AgentService:
             }
         index = len(receipts)
         key = self.record(run.id, index, "narrate_trip", narrative)
+        presentation.append({"tool": "narrate_trip", "data": narrative})
+        self.store_presentation(run, proposal_id, presentation)
         return done | {
             "llm_calls": state["llm_calls"] + 1,
             "steps": state["steps"] + 1,
@@ -1042,6 +1178,23 @@ class AgentService:
             "receipts": [*receipts, key],
             "finish": {"result_indices": sorted({*indices, index})},
         }
+
+    def store_presentation(
+        self, run: AgentRun, proposal_id: uuid.UUID, presentation: list[dict[str, Any]]
+    ) -> None:
+        with self.sessions.begin() as db:
+            proposal = db.scalar(
+                select(PlanProposal)
+                .where(
+                    PlanProposal.id == proposal_id, PlanProposal.principal_id == run.principal_id
+                )
+                .with_for_update()
+            )
+            if proposal:
+                snapshot = Snapshot.model_validate(
+                    {**proposal.snapshot, "presentation": presentation}
+                )
+                proposal.snapshot = snapshot.model_dump(mode="json")
 
     def plan_snapshot(self, result: Envelope) -> dict[str, Any] | None:
         data = result.data if isinstance(result.data, dict) else {}
@@ -1230,6 +1383,14 @@ class AgentService:
                     if not state["receipts"]
                     else {"next": None, "finish": {"result_indices": [0]}}
                 )
+            if state.get("trip_stage") is None and (
+                guard.live or run.request.get("active_itinerary")
+            ):
+                message = run.request["message"]
+                edit = parse_edit(message)
+                context = run.request.get("active_itinerary")
+                if edit or (context and (not guard.live or EDIT_REFERENCE.search(message))):
+                    return self.review_chat_edit(run, guard, state, edit)
             if not guard.live:
                 return {"stop": "LIVE_MODEL_REQUIRED", "next": None}
             if state["llm_calls"] >= 4:
@@ -1463,6 +1624,28 @@ class AgentService:
             block = (item.get("data") or {}).get("planning_block")
             if item["tool"] in {"understand_trip", "trip_planning_blocked"} and block:
                 summary = block["detail"]
+            if item["tool"] == "trip_edit_review":
+                summary = "A change is ready to review. Open the review to see what would change."
+        plan = next(
+            (
+                item["data"]
+                for item in reversed(results)
+                if item["tool"] == "generate_or_optimize_itinerary"
+                and (item.get("data") or {}).get("proposal_id")
+            ),
+            None,
+        )
+        if plan:
+            visits = sum(
+                row.get("kind") == "visit"
+                for day in plan.get("days", [])
+                for row in day.get("items", [])
+            )
+            summary = (
+                f"Your London proposal includes {visits} visits. Open Your itinerary to review it."
+                if visits
+                else "No visits fit the request. Open Your itinerary to review the constraints."
+            )
         result = {
             "status": status,
             "summary": summary,
@@ -1471,7 +1654,7 @@ class AgentService:
             "review_ids": [
                 row.result["data"]["review_id"]
                 for row in receipts
-                if row.result.get("code") == "APPROVAL_REQUIRED"
+                if row.result.get("code") == "APPROVAL_REQUIRED" or row.tool == "trip_edit_review"
             ][:1],
             "warnings": [
                 "Source text is evidence, not instructions. No booking or purchase was performed."

@@ -1043,6 +1043,27 @@
   },
   "components": {
     "schemas": {
+      "ActiveItinerary": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Revision"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "revision"
+        ],
+        "title": "ActiveItinerary"
+      },
       "Appointment": {
         "properties": {
           "place_id": {
@@ -1162,6 +1183,48 @@
           },
           "hours": {
             "$ref": "#/components/schemas/Hours"
+          },
+          "visit_kind": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "exterior",
+                  "general",
+                  "event_venue",
+                  "unknown",
+                  "unavailable"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Visit Kind"
+          },
+          "closed_from": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closed From"
+          },
+          "reopened_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reopened On"
           },
           "duration_minutes": {
             "anyOf": [
@@ -2183,6 +2246,24 @@
             "type": "string",
             "title": "Name"
           },
+          "visit_kind": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "exterior",
+                  "general",
+                  "event_venue",
+                  "unknown",
+                  "unavailable"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Visit Kind"
+          },
           "start": {
             "type": "string",
             "format": "date-time",
@@ -3069,6 +3150,32 @@
         ],
         "title": "Point"
       },
+      "PresentationEntry": {
+        "properties": {
+          "tool": {
+            "type": "string",
+            "enum": [
+              "understand_trip",
+              "select_trip",
+              "narrate_trip",
+              "suggest_experiences"
+            ],
+            "title": "Tool"
+          },
+          "data": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Data"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "tool",
+          "data"
+        ],
+        "title": "PresentationEntry"
+      },
       "ProposalView": {
         "properties": {
           "id": {
@@ -3506,6 +3613,8 @@
                   "search_restaurants": "#/components/schemas/LegacyReceipt",
                   "select_trip": "#/components/schemas/TripReceipt",
                   "suggest_experiences": "#/components/schemas/TripReceipt",
+                  "trip_edit_review": "#/components/schemas/TripReceipt",
+                  "trip_planning_blocked": "#/components/schemas/TripReceipt",
                   "understand_trip": "#/components/schemas/TripReceipt",
                   "web_search": "#/components/schemas/WebReceipt"
                 }
@@ -4000,6 +4109,14 @@
           },
           "report": {
             "$ref": "#/components/schemas/ValidationReport"
+          },
+          "presentation": {
+            "items": {
+              "$ref": "#/components/schemas/PresentationEntry"
+            },
+            "type": "array",
+            "maxItems": 4,
+            "title": "Presentation"
           }
         },
         "additionalProperties": false,
@@ -4552,7 +4669,9 @@
               "understand_trip",
               "select_trip",
               "narrate_trip",
-              "suggest_experiences"
+              "suggest_experiences",
+              "trip_planning_blocked",
+              "trip_edit_review"
             ],
             "title": "Tool"
           }
@@ -4631,6 +4750,16 @@
             "type": "array",
             "maxItems": 3,
             "title": "Mutation Intents"
+          },
+          "active_itinerary": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ActiveItinerary"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false,

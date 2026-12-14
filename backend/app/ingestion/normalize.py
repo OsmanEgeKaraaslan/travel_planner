@@ -11,6 +11,7 @@ from app.ingestion.sources import (
     safe_official_url,
     statement_values,
 )
+from app.visit_evidence import exact_wikidata_date
 
 PROPERTIES = {"P149": "style", "P135": "style", "P2348": "period", "P101": "theme", "P921": "theme"}
 
@@ -133,6 +134,38 @@ def gone(entity: dict[str, Any]) -> bool:
     return bool(statement_values(entity, "P576")) and not statement_values(entity, "P1435")
 
 
+def current_coordinates(entity: dict[str, Any], *, precise: bool = False) -> dict[str, Any]:
+    """Exclude expired location statements and prefer the current preferred coordinate."""
+    as_of = datetime.fromisoformat(entity["modified"].replace("Z", "+00:00")).date()
+    coordinates: list[tuple[str, dict[str, Any]]] = []
+    for claim in entity.get("claims", {}).get("P625", []):
+        rank = claim.get("rank", "normal")
+        qualifiers = claim.get("qualifiers", {})
+        if rank == "deprecated" or qualifiers.get("P582"):
+            continue
+        if qualifiers.get("P580"):
+            starts = [
+                exact_wikidata_date(snak.get("datavalue", {}).get("value"))
+                for snak in qualifiers["P580"]
+            ]
+            if not all(start is not None and start <= as_of for start in starts):
+                continue
+        value = claim.get("mainsnak", {}).get("datavalue", {}).get("value")
+        if isinstance(value, dict) and value.get("globe", "").endswith("/Q2"):
+            coordinates.append((rank, value))
+    preferred = [value for rank, value in coordinates if rank == "preferred"]
+    values = preferred or [value for _, value in coordinates]
+    if not values:
+        raise ValueError("Missing terrestrial coordinates for the current site")
+    if precise and any(
+        abs(values[0]["latitude"] - value["latitude"]) > 0.003
+        or abs(values[0]["longitude"] - value["longitude"]) > 0.004
+        for value in values[1:]
+    ):
+        raise ValueError("Conflicting current coordinates for the visitor site")
+    return values[0]
+
+
 def normalize(
     entity: dict[str, Any],
     kind: str,
@@ -148,11 +181,7 @@ def normalize(
     name = entity.get("labels", {}).get("en", {}).get("value", "")
     if kind == "place" and gone(entity):
         raise Gone("No place to visit (Wikidata P576, or a destroyed/unbuilt/non-site type)")
-    coordinates = statement_values(entity, "P625")
-    coordinates = [value for value in coordinates if value.get("globe", "").endswith("/Q2")]
-    if not coordinates:
-        raise ValueError("Missing terrestrial coordinates")
-    coord = coordinates[0]
+    coord = current_coordinates(entity, precise=kind == "place")
     description = entity.get("descriptions", {}).get("en", {}).get("value", "")
     claims: dict[str, Any] = {"name": name, "coordinates": coord, "category": category}
     pointers = {
@@ -188,7 +217,7 @@ def normalize(
         if values:
             claims[prop] = values
             pointers[prop] = f"claims/{prop}"
-    for prop in ("P571", "P1619", "P84"):
+    for prop in ("P571", "P1619", "P3999", "P84"):
         values = statement_values(entity, prop)
         if values:
             claims[prop] = values

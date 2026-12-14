@@ -126,6 +126,9 @@ export function Timeline({
         )}
         <ol className="timeline">
           {day.items.map((item) => {
+            const exterior =
+              item.visit_kind === "exterior" ||
+              item.visit_kind === "event_venue";
             const leg = day.legs.find(
               (connection) =>
                 connection.to_id !== "end" &&
@@ -230,14 +233,23 @@ export function Timeline({
                       </p>
                     )}
                     <div className="visit-meta">
-                      <span>
-                        {item.kind === "break" ? "Meal" : "Admission"}:{" "}
-                        {money(item.price_pence)}
-                        {item.price_evidence === "estimated"
-                          ? " (allowance)"
-                          : ""}
-                      </span>
+                      {exterior ? (
+                        <span>
+                          {item.visit_kind === "event_venue"
+                            ? "Exterior only · performances not checked"
+                            : "Exterior only"}
+                        </span>
+                      ) : (
+                        <span>
+                          {item.kind === "break" ? "Meal" : "Admission"}:{" "}
+                          {money(item.price_pence)}
+                          {item.price_evidence === "estimated"
+                            ? " (allowance)"
+                            : ""}
+                        </span>
+                      )}
                       {item.kind === "visit" &&
+                        !exterior &&
                         (() => {
                           const reported = hoursOn(
                             snapshot.candidates.find(
@@ -256,7 +268,9 @@ export function Timeline({
                             </span>
                           ) : (
                             <span className="uncertain-dot">
-                              Hours unverified
+                              {item.visit_kind === "unknown"
+                                ? "Public access and hours unverified"
+                                : "Hours unverified"}
                             </span>
                           );
                         })()}
@@ -391,6 +405,9 @@ export function Timeline({
                     · {(idea.distanceM / 1000).toFixed(1)} km from {idea.near}
                   </span>
                   {idea.about && <p>{idea.about}</p>}
+                  {idea.kind === "event_listing" && (
+                    <small>Event listing · date and tickets unverified</small>
+                  )}
                 </li>
               ))}
             </ul>

@@ -22,8 +22,8 @@ import {
   storyOf,
   remember,
   storageIds,
+  visitingChecks,
 } from "./model";
-import type { FoodWishes, Idea, Story } from "./model";
 import type {
   Capabilities,
   Day,
@@ -62,6 +62,8 @@ const terminal = new Set([
   "interrupted",
 ]);
 const hints = ["Military history", "Art & architecture", "Medieval London"];
+const editWording =
+  /^(?:(?:in|from|on) [^,.!?]+,s*)?(?:(?:please|can you|could you|would you)s+)*(?:remove|drop|delete|replace|swap|lock|move)s+/i;
 const statusLabel: Record<string, string> = {
   validated: "Constraints checked",
   provisional: "Needs verification",
@@ -95,10 +97,8 @@ export default function App() {
   const [trip, setTrip] = useState<Trip | null>(null);
   const [proposal, setProposal] = useState<Proposal | null>(null);
   // Diets and cuisines from the live run that produced the shown proposal.
-  const [food, setFood] = useState<FoodWishes>({ diet: [], cuisines: [] });
   // Optional things-to-do ideas from the same run, by plan date.
-  const [ideas, setIdeas] = useState<Record<string, Idea[]>>({});
-  const [story, setStory] = useState<Story | null>(null);
+  const [chatLinked, setChatLinked] = useState(true);
   const [demoSnapshot, setDemoSnapshot] = useState<Snapshot | null>(null);
   const [diff, setDiff] = useState<Diff | null>(null);
   const [diffBase, setDiffBase] = useState<Snapshot | null>(null);
@@ -144,6 +144,14 @@ export default function App() {
   const snapshot = demoMode
     ? demoSnapshot
     : (proposal?.snapshot ?? trip?.snapshot ?? null);
+  const evidence = snapshot?.presentation?.length
+    ? snapshot
+    : proposal && run && proposalIdOf(run) === proposal.id
+      ? run
+      : null;
+  const story = evidence ? storyOf(evidence) : null;
+  const food = evidence ? foodWishesOf(evidence) : undefined;
+  const ideas = evidence ? ideasByDate(evidence) : {};
   const busy = opBusy || runBusy || booting;
   const canPlan = !!city && !!caps?.planning && !offline;
   // Local development may disable Turnstile; otherwise a site key is required.
@@ -160,6 +168,8 @@ export default function App() {
       remember("review", reviewId);
       setPendingReview(reviewId);
       setDrawer({ kind: "review", id: reviewId });
+      setView("plan");
+      setMobile("plan");
       setNotice(
         "A proposed change needs your review. Your saved itinerary has not changed.",
       );
@@ -215,14 +225,13 @@ export default function App() {
       setNotice(blocked.map((n) => `${n.need}: ${n.detail}`).join(" "));
     // Show an itinerary that a live run generated, like a form-built proposal.
     const planned = proposalIdOf(current);
+    const token = generation.current;
     if (planned)
       api
         .proposal(planned)
         .then((result) => {
+          if (generation.current !== token || !mounted.current) return;
           setProposal(result);
-          setFood(foodWishesOf(current));
-          setIdeas(ideasByDate(current));
-          setStory(storyOf(current));
           setAccepted(false);
           saveKey.current = uuid();
           setView("plan");
@@ -234,7 +243,10 @@ export default function App() {
             "Your itinerary is ready to review. Check the route coverage and any unresolved requirements.",
           );
         })
-        .catch((e) => setError(errorMessage(e)));
+        .catch((e) => {
+          if (generation.current === token && mounted.current)
+            setError(errorMessage(e));
+        });
   }, []);
 
   const watch = useCallback(
@@ -269,8 +281,11 @@ export default function App() {
             setRunBusy(false);
             remember("run");
             applyRun(current);
-            if (conversation.current)
-              setHistory(await api.history(conversation.current));
+            if (conversation.current) {
+              const history = await api.history(conversation.current);
+              if (token === generation.current && mounted.current)
+                setHistory(history);
+            }
             void api
               .quota()
               .then(setQuota)
@@ -511,11 +526,41 @@ export default function App() {
     else url.searchParams.delete("demo");
     window.history.replaceState(null, "", url);
   }
+  function startNewTrip() {
+    generation.current++;
+    events.current?.close();
+    conversation.current = undefined;
+    remember("conversation");
+    remember("run");
+    remember("review");
+    pending.current = null;
+    setChatLinked(false);
+    setHistory(null);
+    setRun(null);
+    setQuery("");
+    setProposal(null);
+    setError("");
+    setNotice("");
+    setPendingReview(undefined);
+    setDrawer(null);
+    setRetryTurn(false);
+    setDiff(null);
+    setDayIndex(0);
+    setSelected(null);
+    setView("explore");
+    setMobile("chat");
+  }
+
   async function send(event?: FormEvent, retry = false, suggestion?: string) {
     event?.preventDefault();
     const text = (suggestion ?? query).trim();
     if (!text && !retry) return;
-    if (live && !canLive) {
+    const activeItinerary =
+      !demoMode && chatLinked && trip && !proposal
+        ? { id: trip.id, revision: trip.revision }
+        : undefined;
+    const editing = !!activeItinerary && editWording.test(text);
+    if (live && !canLive && !editing && !retry) {
       setError(
         "Live AI is unavailable or its quota is exhausted. Switch off live AI to search locally, or open the saved demo.",
       );
@@ -539,7 +584,7 @@ export default function App() {
       );
       return;
     }
-    if (kind === "place" && !city) {
+    if (kind === "place" && !city && !editing) {
       setError(
         "London catalogue unavailable. Reconnect or try the saved demo.",
       );
@@ -560,15 +605,18 @@ export default function App() {
             message: text,
             allow_estimated_walking: live && !!caps?.live_ai && liveEstimates,
             accept_provisional: false,
-            mode: live && caps?.live_ai ? "live" : "local",
+            ...(activeItinerary && (editing || (live && caps?.live_ai))
+              ? { active_itinerary: activeItinerary }
+              : {}),
+            mode: !editing && live && caps?.live_ai ? "live" : "local",
             task:
-              live && caps?.live_ai
+              editing || (live && caps?.live_ai)
                 ? "auto"
                 : kind === "place"
                   ? "search_places"
                   : "search_destinations",
             arguments:
-              live && caps?.live_ai
+              editing || (live && caps?.live_ai)
                 ? {}
                 : {
                     query: text,
@@ -618,9 +666,6 @@ export default function App() {
     try {
       const result = await api.propose(body);
       setProposal(result);
-      setFood({ diet: [], cuisines: [] });
-      setIdeas({});
-      setStory(null);
       setAccepted(false);
       saveKey.current = uuid();
       setView("plan");
@@ -645,6 +690,7 @@ export default function App() {
     try {
       const result = await api.save(proposal.id, accepted, saveKey.current);
       setTrip(result);
+      setChatLinked(true);
       setProposal(null);
       remember("trip", result.id);
       setNotice(
@@ -739,6 +785,7 @@ export default function App() {
     try {
       const latest = await api.trip(trip.id);
       setTrip(latest);
+      setChatLinked(true);
       setProposal(null);
       setConflict(false);
       setError("");
@@ -787,6 +834,7 @@ export default function App() {
           <button
             className={view === "plan" ? "nav-active" : ""}
             onClick={() => {
+              if (trip && !proposal) setChatLinked(true);
               setView("plan");
               setMobile("plan");
             }}
@@ -899,6 +947,12 @@ export default function App() {
                     ? "Explore saved discoveries, view the two-day London example and play its recorded edit. Everything here works without the API."
                     : "Describe your trip with live AI on (dates, interests, who is coming, diet, pace) and I’ll plan it. Without AI, I search the catalogue; you can then plan those places yourself."}
                 </p>
+                {!demoMode && chatLinked && trip && !proposal && (
+                  <p>
+                    Editing saved revision {trip.revision}. Try “Remove” or
+                    “Replace” followed by the visit name.
+                  </p>
+                )}
               </div>
             </div>
             {history?.messages.map((message) => (
@@ -926,6 +980,16 @@ export default function App() {
             )}
           </div>
           <div className="chat-bottom">
+            {!demoMode && (history || trip || proposal) && (
+              <button
+                className="text-button"
+                disabled={busy}
+                onClick={startNewTrip}
+                type="button"
+              >
+                New trip
+              </button>
+            )}
             {runBusy && (
               <div className="run-progress" role="status">
                 <span className="spinner" />
@@ -1300,11 +1364,7 @@ export default function App() {
                   </div>
                   <div className="uncertainty-note">
                     <Icon name="clock" size={17} />
-                    <p>
-                      Hours, prices and ticket availability are unverified.
-                      Estimated connections can miss barriers. Check official
-                      sources before travel.
-                    </p>
+                    <p>{visitingChecks(snapshot)}</p>
                   </div>
                   {proposal && (
                     <div className="save-panel">
@@ -1374,7 +1434,7 @@ export default function App() {
                       </button>
                     </div>
                   )}
-                  {proposal && story && (
+                  {story && (
                     <section className="trip-story" aria-label="Why this plan">
                       {story.overview && (
                         <>
@@ -1397,7 +1457,7 @@ export default function App() {
                                   }[n.status]
                                 }
                               </span>
-                              <span> — {n.note || n.detail}</span>
+                              <span> — {n.detail}</span>
                             </li>
                           ))}
                         </ul>
@@ -1406,13 +1466,9 @@ export default function App() {
                   )}
                   <Timeline
                     snapshot={snapshot}
-                    notes={proposal ? (story?.stops ?? {}) : {}}
-                    food={proposal ? food : undefined}
-                    ideas={
-                      proposal
-                        ? (ideas[String(snapshot.days[dayIndex]?.date)] ?? [])
-                        : []
-                    }
+                    notes={story?.stops ?? {}}
+                    food={food}
+                    ideas={ideas[String(snapshot.days[dayIndex]?.date)] ?? []}
                     dayIndex={dayIndex}
                     setDay={(index) => {
                       setDayIndex(index);

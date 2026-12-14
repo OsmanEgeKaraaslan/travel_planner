@@ -2,12 +2,13 @@
 
 import uuid
 from datetime import date, datetime, time, timedelta
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import AwareDatetime, Field, StrictBool, model_validator
 
 from app.agent_contracts import JourneySegment, Point
 from app.search_contracts import Citation, Contract
+from app.visit_evidence import VisitKind
 
 EvidenceState = Literal[
     "official_checked", "provider_reported", "estimated", "unknown", "conflicting"
@@ -58,6 +59,10 @@ class Candidate(Point):
     citations: list[str] = Field(default_factory=list, max_length=10)
     sources: list[Citation] = Field(default_factory=list, max_length=10)
     hours: Hours = Field(default_factory=Hours)
+    visit_kind: VisitKind | None = None
+    closed_from: date | None = None
+    reopened_on: date | None = None
+
     duration_minutes: int | None = Field(default=None, ge=10, le=480)
     duration_evidence: Literal["official_checked", "provider_reported", "estimated"] = "estimated"
     price_pence: int | None = Field(default=None, ge=0, le=1000000)
@@ -66,6 +71,13 @@ class Candidate(Point):
     day: int | None = Field(default=None, ge=0, le=4)
     # Visit position kept within that day (re-planning with fetched legs); None = free.
     order: int | None = Field(default=None, ge=0, le=29)
+
+    def closed_on(self, day: date) -> bool:
+        return self.hours.closed or (
+            self.closed_from is not None
+            and day >= self.closed_from
+            and (self.reopened_on is None or day < self.reopened_on)
+        )
 
     @model_validator(mode="after")
     def price_support(self) -> "Candidate":
@@ -217,6 +229,7 @@ class TripConstraints(Contract):
 
 class RouteFact(Contract):
     duration_s: int | None = Field(default=None, ge=0, le=86400)
+    scheduled_duration_s: int | None = Field(default=None, ge=0, le=86400)
     distance_m: int | None = Field(default=None, ge=0, le=1000000)
     unreachable: bool = False
     evidence: EvidenceState = "unknown"
@@ -241,6 +254,7 @@ class Item(Contract):
     kind: Literal["visit", "break"]
     place_id: uuid.UUID | None = None
     name: str
+    visit_kind: VisitKind | None = None
     start: AwareDatetime
     end: AwareDatetime
     duration_evidence: str
@@ -302,6 +316,11 @@ class ValidationReport(Contract):
     input_version: str = "phase5-v1"
 
 
+class PresentationEntry(Contract):
+    tool: Literal["understand_trip", "select_trip", "narrate_trip", "suggest_experiences"]
+    data: dict[str, Any]
+
+
 class Snapshot(Contract):
     schema_version: Literal["phase5-v1"] = "phase5-v1"
     trip_id: uuid.UUID = Field(default_factory=uuid.uuid4)
@@ -309,6 +328,7 @@ class Snapshot(Contract):
     days: list[Day]
     candidates: list[Candidate] = Field(max_length=30)
     report: ValidationReport
+    presentation: list[PresentationEntry] = Field(default_factory=list, max_length=4)
 
 
 class GenerateRequest(Contract):

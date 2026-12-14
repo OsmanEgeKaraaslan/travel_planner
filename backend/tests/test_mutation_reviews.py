@@ -12,7 +12,7 @@ from test_planning_persistence import planning_catalogue as _planning_catalogue
 from test_planning_persistence import request, saved
 
 from app.agent import AgentService, RunGuard
-from app.agent_contracts import FinishChoice, MutationIntent, ToolChoice, TurnInput
+from app.agent_contracts import ActiveItinerary, FinishChoice, MutationIntent, ToolChoice, TurnInput
 from app.agent_models import AgentRun, MutationReview, ToolExecution
 from app.knowledge import SourceRecord
 from app.main import create_app
@@ -84,6 +84,35 @@ def test_preview_applies_exact_frozen_snapshot_once_and_preserves_other_day(env)
     assert results[0].result.snapshot == review.snapshot
     assert results[0].result.snapshot.days[1] == trip.snapshot.days[1]
     assert planning.load(owner, trip.id).revision == 2
+
+
+def test_chat_removal_prepares_an_owned_review_and_handles_a_stale_revision(env, db):
+    agent, planning, owner, chat, trip, edit, _ = env
+    item = next(i for i in trip.snapshot.days[0].items if i.id == edit.item_id)
+    turn = TurnInput(
+        message=f"In the itinerary I just saved, remove {item.name}. Keep the other visits.",
+        mode="local",
+        active_itinerary=ActiveItinerary(id=trip.id, revision=trip.revision),
+    )
+
+    def submit(key):
+        run_id, _ = agent.admit(owner, chat, key, turn, "192.0.2.1")
+        agent.execute(run_id)
+        with db() as session:
+            return session.get(AgentRun, run_id).result
+
+    result = submit("chat-review")
+    assert result["counters"]["llm_calls"] == 0
+    (review_id,) = result["review_ids"]
+    reviews = MutationReviews(planning)
+    review = reviews.get(owner, uuid.UUID(review_id))
+    assert review.diff.removed_item_ids == [item.id]
+    assert planning.load(owner, trip.id).revision == 1
+    applied = reviews.decide(owner, review.id, accept(review))
+    assert applied.result.snapshot.days[1] == trip.snapshot.days[1]
+    clarifies = submit("chat-review-stale")
+    assert clarifies["review_ids"] == []
+    assert "Reload" in clarifies["summary"]
 
 
 def test_save_review_requires_acceptance_and_saves_exact_proposal(env):

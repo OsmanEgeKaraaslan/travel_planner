@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 from app.budgets import fingerprint
 from app.execution import check_if
 from app.ingestion.hours import stored_fact
+from app.knowledge import EntityTag, SourceAssertion, SourceRecord
 from app.models import Destination, Place, Principal
 from app.planning import PlanningConflict, bounded_minutes, generate, revise, validate
 from app.planning_contracts import (
@@ -30,6 +31,7 @@ from app.planning_models import Itinerary, ItineraryVersion, PlanProposal
 from app.search import SearchService, eligible_sql
 from app.search_contracts import PlaceSearch
 from app.telemetry import observed
+from app.visit_evidence import classify_visit, closure_window
 
 TOP_UP_BELOW = 12
 TOP_UP_CATEGORIES = (
@@ -160,12 +162,46 @@ class PlanningService:
                     select(Place.id, Place.opening_hours).where(Place.id.in_(ids))
                 ).all()
             }
+            tags: dict[uuid.UUID, list[str]] = {}
+            for pid, label in db.execute(
+                select(EntityTag.place_id, EntityTag.label).where(
+                    EntityTag.place_id.in_(ids), EntityTag.kind == "type"
+                )
+            ):
+                if pid is not None:
+                    tags.setdefault(pid, []).append(label)
+            facts: dict[uuid.UUID, dict[str, Any]] = {}
+            for pid, source_id, prop, value in db.execute(
+                select(
+                    SourceRecord.place_id,
+                    SourceRecord.id,
+                    SourceAssertion.key,
+                    SourceAssertion.value,
+                )
+                .join(SourceAssertion, SourceAssertion.source_id == SourceRecord.id)
+                .where(
+                    SourceRecord.place_id.in_(ids),
+                    SourceRecord.provider == "wikidata",
+                    SourceRecord.status == "active",
+                    SourceAssertion.revision == SourceRecord.revision,
+                    SourceAssertion.key.in_(["P3999", "P1619"]),
+                )
+            ):
+                if pid is not None and any(c.source_id == source_id for c in by_id[pid].sources):
+                    facts.setdefault(pid, {})[prop] = value
         for candidate in by_id.values():
             # OpenStreetMap hours (provider-reported, not official); stale or complex
             # values stay unknown. Closed dates apply to this trip's dates.
             fact = stored_fact(stored.get(candidate.id))
             if fact:
                 candidate.hours = normalize_hours(fact, dates)
+            candidate.visit_kind = classify_visit(
+                candidate.category, tags.get(candidate.id, []), candidate.name
+            )
+            visiting = facts.get(candidate.id, {})
+            candidate.closed_from, candidate.reopened_on = closure_window(
+                visiting.get("P3999"), visiting.get("P1619")
+            )
         return [by_id[i] for i in ids]
 
     def solve(

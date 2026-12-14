@@ -467,6 +467,16 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** ActiveItinerary */
+        ActiveItinerary: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Revision */
+            revision: number;
+        };
         /** Appointment */
         Appointment: {
             /**
@@ -521,6 +531,12 @@ export interface components {
             /** Sources */
             sources?: components["schemas"]["Citation"][];
             hours?: components["schemas"]["Hours"];
+            /** Visit Kind */
+            visit_kind?: ("exterior" | "general" | "event_venue" | "unknown" | "unavailable") | null;
+            /** Closed From */
+            closed_from?: string | null;
+            /** Reopened On */
+            reopened_on?: string | null;
             /** Duration Minutes */
             duration_minutes?: number | null;
             /**
@@ -901,6 +917,8 @@ export interface components {
             place_id?: string | null;
             /** Name */
             name: string;
+            /** Visit Kind */
+            visit_kind?: ("exterior" | "general" | "event_venue" | "unknown" | "unavailable") | null;
             /**
              * Start
              * Format: date-time
@@ -1215,6 +1233,18 @@ export interface components {
             latitude: number;
             /** Longitude */
             longitude: number;
+        };
+        /** PresentationEntry */
+        PresentationEntry: {
+            /**
+             * Tool
+             * @enum {string}
+             */
+            tool: "understand_trip" | "select_trip" | "narrate_trip" | "suggest_experiences";
+            /** Data */
+            data: {
+                [key: string]: unknown;
+            };
         };
         /** ProposalView */
         ProposalView: {
@@ -1536,6 +1566,8 @@ export interface components {
             /** Candidates */
             candidates: components["schemas"]["Candidate"][];
             report: components["schemas"]["ValidationReport"];
+            /** Presentation */
+            presentation?: components["schemas"]["PresentationEntry"][];
         };
         /** Submission */
         Submission: {
@@ -1750,7 +1782,7 @@ export interface components {
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
              */
-            tool: "narrate_trip" | "select_trip" | "suggest_experiences" | "understand_trip";
+            tool: "narrate_trip" | "select_trip" | "suggest_experiences" | "trip_edit_review" | "trip_planning_blocked" | "understand_trip";
         };
         /** TurnInput */
         TurnInput: {
@@ -1783,6 +1815,7 @@ export interface components {
             accept_provisional: boolean;
             /** Mutation Intents */
             mutation_intents?: components["schemas"]["MutationIntent"][];
+            active_itinerary?: components["schemas"]["ActiveItinerary"] | null;
         };
         /** ValidationError */
         ValidationError: {
