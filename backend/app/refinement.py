@@ -42,32 +42,71 @@ def _coordinates(snapshot: dict[str, Any]) -> dict[str, tuple[float, float]]:
 
 
 def route_choices(snapshot: dict[str, Any], routable: bool) -> list[dict[str, Any]]:
-    """One calculate_routes call per refined day that has at least two visits."""
-    mode = snapshot["constraints"].get("mode")
+    """One bounded route request per day with a sequence of planned connections."""
+    constraints = snapshot["constraints"]
+    mode = constraints.get("mode")
     if not routable or mode not in {"walk", "transit"}:
         return []
     where = _coordinates(snapshot)
+    all_days = snapshot.get("days", [])
     days = [
-        [v for v in _visits(day) if str(v.get("place_id")) in where]
-        for day in snapshot.get("days", [])[:REFINED_DAYS]
-    ]
-    routed = sum(len(v) >= 2 for v in days) or 1
+        (day, [v for v in _visits(day) if str(v.get("place_id")) in where])
+        for day in all_days
+        if mode != "transit" or not day["date"].endswith("-12-25")
+    ][:REFINED_DAYS]
+    routed = (
+        sum(bool(visits) and (len(visits) >= 2 or bool(day.get("legs"))) for day, visits in days)
+        or 1
+    )
     per_day = MAX_ROUTE_POINTS
     if mode == "transit":
         per_day = min(MAX_ROUTE_POINTS, TRANSIT_LEGS // routed + 1)
     choices = []
-    for visits in days:
-        points = [where[str(v["place_id"])] for v in visits][:per_day]
+    for day, visits in days:
+        if not visits:
+            continue
+        origin = (
+            constraints.get("first_day_origin") if day is all_days[0] else None
+        ) or constraints.get("start")
+        destination = (
+            constraints.get("last_day_destination") if day is all_days[-1] else None
+        ) or constraints.get("end")
+        capacity = per_day - bool(origin) - bool(destination)
+        full = len(visits) <= capacity
+        visits = visits[:capacity]
+        points = [
+            {"latitude": where[str(v["place_id"])][0], "longitude": where[str(v["place_id"])][1]}
+            for v in visits
+        ]
+        if origin:
+            points.insert(0, origin)
+        if destination:
+            points.append(destination)
         if len(points) < 2:
             continue
         arguments: dict[str, Any] = {
-            "points": [{"latitude": lat, "longitude": lon} for lat, lon in points],
+            "points": points,
             "mode": mode,
             "request": "legs",
         }
         if mode == "transit":
-            arguments["depart_at"] = visits[0]["end"]  # Leaving the first stop.
-            if snapshot["constraints"].get("accessibility_required"):
+            leg_starts = {leg["to_id"]: leg["start"] for leg in day.get("legs", [])}
+            departures = [
+                leg_starts.get(target.get("id"), source["end"])
+                for source, target in zip(visits, visits[1:], strict=False)
+            ]
+            if origin:
+                departures.insert(0, leg_starts.get(visits[0].get("id"), visits[0]["start"]))
+            if destination:
+                departures.append(
+                    leg_starts.get("end", visits[-1]["end"]) if full else visits[-1]["end"]
+                )
+            arguments["depart_at"] = departures[0]
+            arguments["leg_departures"] = departures
+            if constraints.get("require_verified_walking"):
+                arguments["walking_cap_m"] = constraints["max_walk_m_leg"]
+                arguments["walking_total_cap_m"] = constraints["max_walk_m_day"]
+            if constraints.get("accessibility_required"):
                 arguments["step_free"] = True
         choices.append({"tool": "calculate_routes", "arguments": arguments})
     return choices

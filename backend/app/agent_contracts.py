@@ -2,7 +2,7 @@ import uuid
 from datetime import date, datetime
 from typing import Annotated, Any, Literal
 
-from pydantic import ConfigDict, Field, StrictBool, model_validator
+from pydantic import AwareDatetime, ConfigDict, Field, StrictBool, model_validator
 
 from app.search_contracts import Citation, Contract, FiniteNumber, Radius, SearchResponse
 
@@ -102,8 +102,21 @@ class Routes(Contract):
     points: list[Point] = Field(min_length=2, max_length=8)
     mode: Literal["walk", "drive", "transit"] = "walk"
     request: Literal["legs", "matrix"] = "legs"
-    depart_at: datetime | None = None
+    depart_at: AwareDatetime | None = None
+    leg_departures: list[AwareDatetime] | None = Field(default=None, max_length=7)
+    walking_cap_m: int | None = Field(default=None, strict=True, ge=0, le=10000)
+    walking_total_cap_m: int | None = Field(default=None, strict=True, ge=0, le=40000)
     step_free: StrictBool = False  # TfL accessibility preference for transit legs.
+
+    @model_validator(mode="after")
+    def departure_count(self) -> "Routes":
+        if self.leg_departures is not None and (
+            self.mode != "transit"
+            or self.request != "legs"
+            or len(self.leg_departures) != len(self.points) - 1
+        ):
+            raise ValueError("Supply one departure time per transit connection")
+        return self
 
 
 class UnsupportedPlan(Contract):
@@ -212,6 +225,13 @@ class DetailsEnvelope(TypedResultMetadata):
     data: DetailsData | None = None
 
 
+class JourneySegment(Contract):
+    mode: str = Field(min_length=1, max_length=32)
+    distance_m: int | None = Field(default=None, ge=0, le=1000000)
+    departure_at: AwareDatetime | None = None
+    arrival_at: AwareDatetime | None = None
+
+
 class RouteLeg(Contract):
     model_config = ConfigDict(serialize_by_alias=True)
 
@@ -219,6 +239,9 @@ class RouteLeg(Contract):
     to: int = Field(ge=0, le=7, strict=True)
     duration_s: NumericFact
     distance_m: NumericFact
+    segments: list[JourneySegment] = Field(default_factory=list, max_length=24)
+    requested_at: AwareDatetime | None = None
+    step_free_requested: StrictBool = False
 
 
 class RouteData(Contract):

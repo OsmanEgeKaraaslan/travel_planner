@@ -438,7 +438,7 @@ def test_loose_interests_top_up_from_catalogue_categories(service, db):
     assert all(c.category not in excluded for c in kept)
 
 
-def test_ui_walking_consent_applies_when_the_model_omits_it(service, db):
+def test_ui_walking_consent_does_not_override_a_provider_only_plan(service, db):
     from app.agent import RunGuard
 
     owner, conversation = actor(db)
@@ -467,7 +467,7 @@ def test_ui_walking_consent_applies_when_the_model_omits_it(service, db):
     assert result.status in {"ok", "partial"}, result.code
     with db() as session:
         proposal = session.get(PlanProposal, uuid.UUID(result.data["proposal_id"]))
-        assert proposal.snapshot["constraints"]["allow_estimated_walking"] is True
+        assert proposal.snapshot["constraints"]["allow_estimated_walking"] is False
 
 
 def test_catalogue_opening_hours_shape_the_plan(planning_catalogue, db):

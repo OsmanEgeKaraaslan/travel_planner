@@ -17,6 +17,7 @@ from app.action_policy import authorized
 from app.agent_contracts import (
     Envelope,
     Fact,
+    JourneySegment,
     MutationIntent,
     PlaceIds,
     Restaurants,
@@ -32,6 +33,7 @@ from app.execution import ExecutionTimeout
 from app.ingestion.sources import safe_official_url
 from app.knowledge import SourceAssertion, SourceRecord
 from app.mutation_reviews import MutationReviews
+from app.planning import segment_walks
 from app.planning_contracts import LoadRequest, PlanCommand, SaveRequest, Snapshot
 from app.planning_service import PlanError, PlanningService
 from app.provider_http import Guard, PaidHTTP, ProviderFault
@@ -250,19 +252,6 @@ class Tools:
                     )
                 ):
                     raise PlanError(409, "ESTIMATED_WALKING_CONSENT_REQUIRED")
-                if (
-                    isinstance(value, PlanCommand)
-                    and value.create
-                    and run.request.get("allow_estimated_walking", False)
-                    and not value.create.constraints.allow_estimated_walking
-                ):
-                    # Consent given in the UI is the user's choice, not the model's.
-                    # Walking distance caps chosen from the request still apply.
-                    constraints = value.create.constraints.model_copy(
-                        update={"allow_estimated_walking": True}
-                    )
-                    create = value.create.model_copy(update={"constraints": constraints})
-                    value = value.model_copy(update={"create": create})
                 accepting = (
                     value.accept_provisional
                     if isinstance(value, SaveRequest)
@@ -665,6 +654,45 @@ class Tools:
             warnings=["Hours, dietary suitability and price are unverified."],
         )
 
+    @staticmethod
+    def journey_segments(journey: dict[str, Any]) -> list[JourneySegment]:
+        def stamp(value: object) -> str | None:
+            if not isinstance(value, str):
+                return None
+            try:
+                parsed = datetime.fromisoformat(value)
+            except ValueError:
+                return None
+            if parsed.tzinfo is None:
+                parsed = parsed.replace(tzinfo=ZoneInfo("Europe/London"))
+            return parsed.isoformat()
+
+        segments = journey.get("legs")
+        if not isinstance(segments, list) or len(segments) > 24:
+            return []
+        result = []
+        for segment in segments:
+            if not isinstance(segment, dict):
+                return []
+            modes = segment.get("mode")
+            mode = modes.get("id") if isinstance(modes, dict) else None
+            distance = segment.get("distance")
+            result.append(
+                JourneySegment.model_validate(
+                    {
+                        "mode": mode[:32] if isinstance(mode, str) and mode else "unknown",
+                        "distance_m": math.ceil(distance)
+                        if isinstance(distance, (int, float))
+                        and not isinstance(distance, bool)
+                        and 0 <= distance <= 1000000
+                        else None,
+                        "departure_at": stamp(segment.get("departureTime")),
+                        "arrival_at": stamp(segment.get("arrivalTime")),
+                    }
+                )
+            )
+        return result
+
     def transit(self, request: Routes, guard: Guard) -> Envelope:
         """London public transport legs from the TfL Journey Planner (one per pair)."""
         if request.request != "legs" or not self.http.settings.available("tfl"):
@@ -683,11 +711,22 @@ class Tools:
         }
         params: dict[str, Any] = {"journeyPreference": "LeastWalking"}
         if request.step_free:
-            params["accessibilityPreference"] = "StepFreeToPlatform"
-        if request.depart_at:
-            local = request.depart_at.astimezone(ZoneInfo("Europe/London"))
-            params |= {"date": local.strftime("%Y%m%d"), "time": local.strftime("%H%M")}
-            params["timeIs"] = "Departing"
+            params["accessibilityPreference"] = "StepFreeToVehicle"
+        cap = request.walking_cap_m
+        total_cap = request.walking_total_cap_m
+
+        def rank(option: tuple[int, list[JourneySegment]]) -> tuple[int, int]:
+            duration, segments = option
+            if cap is None and total_cap is None:
+                return 0, duration
+            walks = segment_walks(segments)
+            if walks is None:
+                return 1, duration
+            exceeds = (cap is not None and max(walks, default=0) > cap) or (
+                total_cap is not None and sum(walks) > total_cap
+            )
+            return (2 if exceeds else 0), duration
+
         legs: list[dict[str, Any]] = []
         until = getattr(guard, "until", None)
         for i in range(len(request.points) - 1):
@@ -696,18 +735,30 @@ class Tools:
                 # legs keep their labelled estimates (TfL calls can take 10+ s each).
                 break
             a, b = request.points[i], request.points[i + 1]
+            departure = request.leg_departures[i] if request.leg_departures else request.depart_at
+            leg_params = params.copy()
+            if departure:
+                local = departure.astimezone(ZoneInfo("Europe/London"))
+                leg_params.update(
+                    date=local.strftime("%Y%m%d"),
+                    time=local.strftime("%H%M"),
+                    timeIs="Departing",
+                    timeIsOneDirection="true",
+                )
             try:
                 payload = self.http.call(
                     guard,
                     "tfl",
                     "tfl",
-                    params=params,
+                    params=leg_params,
                     path=(a.latitude, a.longitude, b.latitude, b.longitude),
                 )
-                minutes = [
-                    j.get("duration")
+                journeys = [
+                    j
                     for j in payload.get("journeys", [])
-                    if type(j.get("duration")) is int and 0 <= j["duration"] <= 600
+                    if isinstance(j, dict)
+                    and type(j.get("duration")) is int
+                    and 0 <= j["duration"] <= 600
                 ]
             except ProviderFault as exc:
                 # One slow or failed leg is skipped (the planner keeps its estimate); only
@@ -715,20 +766,27 @@ class Tools:
                 if exc.code in {"BUDGET_DENIED", "LIVE_DISABLED", "EXTERNAL_LIMIT", "CANCELLED"}:
                     raise
                 guard.check()
-                minutes = []
-            if not minutes:
+                journeys = []
+            if not journeys:
                 continue  # Missing is not unreachable: the planner keeps its estimate.
+            options = [
+                (journey["duration"], self.journey_segments(journey)) for journey in journeys
+            ]
+            minutes, segments = min(options, key=rank)
             legs.append(
                 {
                     "from": i,
                     "to": i + 1,
                     "duration_s": Fact(
-                        value=min(minutes) * 60,
+                        value=minutes * 60,
                         evidence="provider_reported",
                         citations=[citation],
                         checked_at=datetime.now(UTC),
                     ).model_dump(mode="json"),
                     "distance_m": unknown(),
+                    "segments": [segment.model_dump(mode="json") for segment in segments],
+                    "requested_at": departure.isoformat() if departure else None,
+                    "step_free_requested": request.step_free,
                 }
             )
         return Envelope(

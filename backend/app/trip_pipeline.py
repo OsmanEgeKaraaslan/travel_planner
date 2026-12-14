@@ -9,8 +9,9 @@ import re
 import time as time_module
 import uuid
 from collections.abc import Mapping
-from datetime import UTC, date, datetime, time, timedelta
+from datetime import date, datetime, time, timedelta
 from typing import Any
+from zoneinfo import ZoneInfo
 
 from pydantic import ValidationError
 from sqlalchemy import func, select, text
@@ -231,6 +232,16 @@ CHILDREN = re.compile(
     r"\b(kids?|children|child|sons?|daughters?|toddlers?|bab(?:y|ies)|çocu\w*)\b",
     re.IGNORECASE,
 )
+NO_WHEELCHAIR = re.compile(
+    r"\b(?:no (?:one needs a |one uses a )?|(?:do not|don't|does not|doesn't) (?:use|need) (?:a )?)"
+    r"wheel ?chair\b",
+    re.IGNORECASE,
+)
+NO_CHILDREN = re.compile(
+    r"\b(?:no (?:kids?|children)|without (?:kids?|children)|"
+    r"(?:child|kids?|children) (?:is|are) (?:not|no longer) coming)\b",
+    re.IGNORECASE,
+)
 
 
 MONTH_NAMES = {
@@ -280,13 +291,20 @@ def backstop(request: TripRequest, texts: list[str]) -> TripRequest:
 
     Live, "our son uses a wheelchair" came back as accessibility "none" with the whole
     message copied into other_needs, so step-free legs and walking limits were
-    skipped. A wheelchair mentioned anywhere always sets accessibility; children
-    mentioned set with_children; an "other need" that repeats a whole message is dropped.
+    skipped. Check positive mentions, give explicit corrections in the latest message
+    precedence, and drop "other needs" that repeat an entire message.
     """
     said = " ".join(texts)
+    latest = texts[-1] if texts else ""
     changes: dict[str, Any] = {}
-    stated = stated_dates(texts[-1] if texts else "")
-    if (
+    stated = stated_dates(latest)
+    iso_dates = set(re.findall(r"\b\d{4}-\d{2}-\d{2}\b", latest))
+    if len(iso_dates) == 1 and not stated:
+        try:
+            changes["date_from"] = date.fromisoformat(iso_dates.pop())
+        except ValueError:
+            pass
+    elif (
         request.date_from
         and stated
         and ((request.date_from.month, request.date_from.day) not in stated)
@@ -298,20 +316,30 @@ def backstop(request: TripRequest, texts: list[str]) -> TripRequest:
             fixed = request.date_from.replace(month=month, day=day)
         except ValueError:
             fixed = None
-        today = datetime.now(UTC).date()
+        today = datetime.now(ZoneInfo("Europe/London")).date()
         if fixed and fixed < today:
             fixed = fixed.replace(year=today.year + (fixed.replace(year=today.year) < today))
         if fixed:
             changes["date_from"] = fixed
     last = request.last_day_end
-    if last and AIRPORT.search(said) and re.search(rf"\b0?{last.hour}[:.]{last.minute:02d}", said):
+    if (
+        last
+        and request.airport_return_by is None
+        and AIRPORT.search(said)
+        and re.search(rf"\b0?{last.hour}[:.]{last.minute:02d}", said)
+    ):
         # "Must be back at Heathrow by 17:00" came back as sightseeing until 17:00; the
         # transfer to the airport comes first.
-        moment = datetime.combine(date.today(), last) - AIRPORT_TRANSFER
-        changes["last_day_end"] = moment.time()
-    if request.accessibility == "none" and WHEELCHAIR.search(said):
+        changes["airport_return_by"] = last
+        changes["last_day_end"] = _airport_cutoff(last)
+    if NO_WHEELCHAIR.search(latest) and not WHEELCHAIR.search(NO_WHEELCHAIR.sub("", latest)):
+        if request.accessibility == "wheelchair":
+            changes["accessibility"] = "none"
+    elif request.accessibility == "none" and WHEELCHAIR.search(NO_WHEELCHAIR.sub("", said)):
         changes["accessibility"] = "wheelchair"
-    if not request.with_children and CHILDREN.search(said):
+    if NO_CHILDREN.search(latest) and not CHILDREN.search(NO_CHILDREN.sub("", latest)):
+        changes["with_children"] = False
+    elif not request.with_children and CHILDREN.search(NO_CHILDREN.sub("", said)):
         changes["with_children"] = True
     if request.language == "en" and request.interests:
         # Live: "I have been to Big Ben ... I want to see other popular places" came back
@@ -362,6 +390,25 @@ INDOOR_UNTIL = time(17)
 INDOOR_FROM = time(10)  # most museums and galleries open at 10:00
 AIRPORT = re.compile(r"\b(heathrow|gatwick|stansted|luton|airport|havaliman)", re.IGNORECASE)
 AIRPORT_TRANSFER = timedelta(minutes=75)
+# Heathrow station anchors, separate from the sightseeing catalogue.
+# Wikidata Q763293 (T2/T3), Q1592614 (T4) and Q800907 (T5).
+HEATHROW_STATIONS = {
+    2: (51.47111, -0.45194),
+    3: (51.47111, -0.45194),
+    4: (51.45889, -0.44611),
+    5: (51.4723, -0.4880),
+}
+
+
+def route_point(coords: tuple[float, float]) -> dict[str, float]:
+    return {"latitude": coords[0], "longitude": coords[1]}
+
+
+def _airport_cutoff(deadline: time) -> time:
+    minutes = max(
+        0, deadline.hour * 60 + deadline.minute - int(AIRPORT_TRANSFER.total_seconds() / 60)
+    )
+    return time(*divmod(minutes, 60))
 
 
 def _span(first: time, last: time) -> timedelta:
@@ -383,13 +430,21 @@ def arrival_departure(
     with under an hour left is a free travel day.
     """
     first, last = request.first_day_start, request.last_day_end
-    if not (first or last):
+    if request.airport_arrival_at is not None:
+        first = max(first or time.min, _later(request.airport_arrival_at, timedelta(hours=2)))
+    if request.airport_return_by is not None:
+        last = min(last or time.max, _airport_cutoff(request.airport_return_by))
+    if first is None and last is None:
         return {}, None
     changes: dict[str, Any] = {}
     done: list[str] = []
     skipped: list[str] = []
     if first:
-        evening = max(day_end, _later(first, ARRIVAL_EVENING, LATEST_EVENING))
+        if request.day_start is not None:
+            first = max(first, day_start)
+        evening = day_end
+        if request.day_end is None:
+            evening = max(day_end, _later(first, ARRIVAL_EVENING, LATEST_EVENING))
         if _span(first, evening) < MIN_VISIT:
             if days > 1:
                 first_date, days = first_date + timedelta(days=1), days - 1
@@ -398,7 +453,7 @@ def arrival_departure(
                 skipped.append(f"arrival at {first:%H:%M} leaves no time to visit")
         elif first != day_start:
             changes["first_day_start"] = f"{first:%H:%M}"
-            if _span(first, day_end) < MIN_DAY:
+            if _span(first, day_end) < MIN_DAY and evening > day_end:
                 changes["first_day_end"] = f"{evening:%H:%M}"
                 done.append(
                     f"first day {first:%H:%M}–{evening:%H:%M}, an evening of sights seen "
@@ -417,21 +472,26 @@ def arrival_departure(
                 days -= 1
                 done.append(f"departure at {last:%H:%M} leaves the last day free")
             else:
-                skipped.append(f"departure at {last:%H:%M} leaves no time to visit")
-        elif last < day_end:
+                skipped.append(
+                    f"the latest sightseeing time of {last:%H:%M} leaves no viable visit"
+                )
+        elif last < day_end or ("first_day_end" in changes and days == 1):
             changes["last_day_end"] = f"{last:%H:%M}"
             done.append(f"last day until {last:%H:%M}")
         else:
             done.append(f"last day until {day_end:%H:%M}")
     if skipped:
-        changes.pop("first_day_start", None)
-        changes.pop("first_day_end", None)
-        changes.pop("last_day_end", None)
+        if first is not None:
+            changes["first_day_start"] = f"{first:%H:%M}"
+        if last is not None:
+            changes["last_day_end"] = f"{last:%H:%M}"
     changes["date_from"] = first_date.isoformat()
     changes["days"] = days
     detail = ("Planned " + "; ".join(done) + "." if done and not skipped else "") + (
-        " Not applied: " + "; ".join(skipped) + "." if skipped else ""
+        "No sightseeing time is available: " + "; ".join(skipped) + "." if skipped else ""
     )
+    if skipped and request.airport_return_by is not None:
+        detail += f" You asked to be back at the airport by {request.airport_return_by:%H:%M}."
     return changes, Need(
         need="Arrival and departure times",
         status="not_applied" if skipped else "applied",
@@ -635,6 +695,17 @@ otherwise. interests: short phrases in the user's own words, such as "royal hist
 "gothic churches", "gardens"; only what the user asked for (never add food, photography,
 shopping or other themes the user did not mention). A wish for popular, famous or main
 sights is the interest "famous landmarks". must_see: place names the user insists on.
+airport_arrival_at and airport_return_by: copy the user's raw local airport arrival time
+and time they must be at the airport, without adding or subtracting buffers.
+arrival_heathrow_terminal / return_heathrow_terminal: the explicitly stated Heathrow terminal
+number for the corresponding transfer. Never guess a terminal from an airport or airline name.
+max_walk_m_day and max_walk_m_leg: explicit numeric maximum walking distances in metres,
+or null. Convert kilometres to metres; distinguish a daily total from a per-leg maximum.
+For a strict "under" limit use the greatest whole number of metres strictly below it.
+travel_mode: "walk" for walking only, "transit" when public transport is required,
+"unsupported" if only taxis or another unsupported mode is requested; otherwise null.
+reject_travel_estimates: true only if the user explicitly asks to exclude estimated travel.
+budget_pence: explicit hard trip-wide budget in GBP, converted to pence; otherwise null.
 visited: places the user says they have already seen or been to (never in must_see); a
 part of London they have seen ("I've seen Westminster", "the West End") goes to
 avoid_areas instead. A sports team the user supports is an interest ("Arsenal fan" ->
@@ -760,7 +831,7 @@ class TripPipeline:
     def understand(
         self, guard: Guard, messages: list[dict[str, str]], state: Mapping[str, Any]
     ) -> tuple[TripRequest, dict[str, int]]:
-        today = datetime.now(UTC).date()
+        today = datetime.now(ZoneInfo("Europe/London")).date()
         answer, usage = self.call(
             guard,
             state,
@@ -1563,7 +1634,7 @@ class TripPipeline:
         avoided: dict[str, str | None] | None = None,
         bounds: Bounds | None = None,
     ) -> tuple[dict[str, Any], list[Need]]:
-        today = datetime.now(UTC).date()
+        today = datetime.now(ZoneInfo("Europe/London")).date()
         needs: list[Need] = []
         start = request.date_from
         if start is None or start < today:
@@ -1596,13 +1667,12 @@ class TripPipeline:
             "dinner_window": {"start": "18:30", "end": "20:30"},
             "indoor_until": f"{INDOOR_UNTIL:%H:%M}",
             "indoor_from": f"{INDOOR_FROM:%H:%M}",
-            "closed_dates": [d.isoformat() for d in holiday_closures(start, days)],
             # London stops are often 2+ km apart: public transport, and TfL returns
             # walk-only journeys for short hops. Live, keen walkers were planned on foot
             # with a 2 km leg cap, which left whole areas unreachable and days ending
             # at 16:00; they now get a larger daily walking allowance instead.
-            "mode": "transit",
-            "allow_estimated_walking": consent,
+            "mode": "walk" if request.travel_mode == "walk" else "transit",
+            "allow_estimated_walking": consent and not request.reject_travel_estimates,
             "pace": "slow" if request.with_children else request.pace,
             "excluded_categories": list(request.avoid_categories),
             "must_see_ids": [i for i in must_see.values() if i],
@@ -1610,6 +1680,8 @@ class TripPipeline:
                 i for i in [*(visited or {}).values(), *(avoided or {}).values()] if i
             ],
             "accessibility_required": request.accessibility != "none",
+            "budget_pence": request.budget_pence,
+            "require_verified_budget": request.budget_pence is not None,
             "max_walk_m_day": 1500
             if very
             else 3000
@@ -1619,13 +1691,19 @@ class TripPipeline:
             else 8000,
             "max_walk_m_leg": 400 if very else 800 if careful else 2000,
         }
-        if not consent:
+        if request.max_walk_m_day is not None:
+            constraints["max_walk_m_day"] = request.max_walk_m_day
+        if request.max_walk_m_leg is not None:
+            constraints["max_walk_m_leg"] = request.max_walk_m_leg
+        if request.max_walk_m_day is not None or request.max_walk_m_leg is not None:
+            constraints["require_verified_walking"] = True
+        if not constraints["allow_estimated_walking"]:
             needs.append(
                 Need(
                     need="Travel between stops",
                     status="not_applied",
-                    detail="Estimated travel was not allowed, so each day can hold only one "
-                    "stop until real routes are available. Tick the travel-times box to allow it.",
+                    detail="Only provider-reported connections can be scheduled. A stop may be "
+                    "left out if its connections cannot be checked.",
                 )
             )
         if careful:
@@ -1633,13 +1711,48 @@ class TripPipeline:
                 Need(
                     need="Limited walking" if request.accessibility == "none" else "Accessibility",
                     status="partly",
-                    detail="Public transport between stops (TfL, step-free preference when "
-                    "accessibility is needed) and short walking limits. Step-free access at "
-                    "each venue, station and restaurant is not verified.",
+                    detail="Transit requests ask TfL for step-free access to the vehicle "
+                    "where accessibility is needed. Access at venues and along the complete "
+                    "journey still needs checking.",
                 )
             )
         moved, timing = arrival_departure(request, start, days, day_start, day_end)
         constraints.update(moved)
+        start = date.fromisoformat(constraints["date_from"])
+        days = constraints["days"]
+        constraints["closed_dates"] = [d.isoformat() for d in holiday_closures(start, days)]
+        if bounds and bounds.base and bounds.base.centre:
+            anchor = route_point(bounds.base.centre)
+            constraints.update(
+                start=anchor, end=anchor, max_base_travel_minutes=request.max_travel_minutes
+            )
+        if (
+            request.airport_arrival_at
+            and request.arrival_heathrow_terminal
+            and start == (request.date_from or start)
+        ):
+            constraints["first_day_origin"] = route_point(
+                HEATHROW_STATIONS[request.arrival_heathrow_terminal]
+            )
+        if (
+            request.airport_return_by
+            and request.return_heathrow_terminal
+            and days == (request.days or 1)
+        ):
+            constraints["last_day_destination"] = route_point(
+                HEATHROW_STATIONS[request.return_heathrow_terminal]
+            )
+            if timing and timing.status == "applied":
+                # The planner now budgets an actual station connection within this deadline.
+                # Keep the original early cutoff when it was earlier for another explicit reason.
+                constraints["last_day_end"] = request.airport_return_by.strftime("%H:%M")
+                timing = timing.model_copy(
+                    update={
+                        "detail": "The final connection must reach the Heathrow station by "
+                        + request.airport_return_by.strftime("%H:%M")
+                        + ". Allow additional time if you need to reach check-in or a gate."
+                    }
+                )
         if timing:
             needs.append(timing)
         for diet in request.diet:
@@ -1755,8 +1868,8 @@ class TripPipeline:
                     need="Christmas Day",
                     status="partly",
                     detail="London's buses, Tube and trains do not run on 25 December and "
-                    "most sights are closed; travel times that day assume normal service, "
-                    "so plan to walk or book a taxi.",
+                    "most sights are closed. The itinerary cannot use ordinary transit "
+                    "between stops that day.",
                 )
             )
         for place in request.unsupported_places:
@@ -1778,6 +1891,35 @@ class TripPipeline:
         return constraints, needs
 
     @staticmethod
+    def planning_block(
+        request: TripRequest, constraints: dict[str, Any], needs: list[Need]
+    ) -> tuple[str, str] | None:
+        for need in needs:
+            if need.need == "Arrival and departure times" and need.status == "not_applied":
+                return "infeasible", need.detail
+        if request.date_from and request.date_from < datetime.now(ZoneInfo("Europe/London")).date():
+            return "needs_clarification", "The requested trip date has passed. Choose a new date."
+        if (
+            request.day_start
+            and request.day_end
+            and _span(request.day_start, request.day_end) < MIN_DAY
+        ):
+            return "needs_clarification", "Choose a sightseeing window of at least two hours."
+        if request.travel_mode == "transit" and any(
+            value.endswith("-12-25") for value in constraints["closed_dates"]
+        ):
+            return (
+                "infeasible",
+                "Ordinary London public transport does not run on Christmas Day. "
+                "Change the travel mode or date.",
+            )
+        if request.travel_mode == "unsupported":
+            return "needs_clarification", "Choose walking or public transport for this itinerary."
+        if request.max_travel_minutes is not None and not request.base:
+            return "needs_clarification", "Where should the maximum journey time be measured from?"
+        return None
+
+    @staticmethod
     def bound_needs(request: TripRequest, bounds: Bounds | None) -> list[Need]:
         """What the planner did with the user's base and areas, stated honestly."""
         if bounds is None:
@@ -1789,8 +1931,8 @@ class TripPipeline:
                     need=f"Within {request.max_travel_minutes} minutes of {request.base}",
                     status="partly",
                     detail=f"Stops are kept within about {bounds.reach_m / 1000:.0f} km of "
-                    f"{bounds.base.label}, an estimate of that journey by public transport; "
-                    "journeys from your base are not checked with TfL.",
+                    f"{bounds.base.label}, based on approximate travel reach. The first and "
+                    "last connections use the area centre; check their route evidence.",
                 )
             )
         elif bounds.base:
@@ -1798,8 +1940,8 @@ class TripPipeline:
                 Need(
                     need=f"Staying in {request.base}",
                     status="partly",
-                    detail="Noted; without a travel-time limit stops are not restricted by "
-                    "distance from your base.",
+                    detail="The first and last connections use the approximate centre of this area "
+                    "when its location is available.",
                 )
             )
         if bounds.keep:
@@ -1809,7 +1951,7 @@ class TripPipeline:
                     status="applied",
                     detail="Stops are kept within "
                     + ", ".join(z.label for z in bounds.keep)[:200]
-                    + " (places you insisted on excepted).",
+                    + " (approximate catalogue area boundaries).",
                 )
             )
         if bounds.avoid:

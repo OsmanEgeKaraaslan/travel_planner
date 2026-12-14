@@ -14,10 +14,11 @@ from sqlalchemy import select
 
 from app import refinement
 from app.agent import RunGuard
-from app.agent_contracts import TurnInput
+from app.agent_contracts import JourneySegment, TurnInput
 from app.agent_models import AgentRun, ToolExecution
 from app.models import Destination
-from app.planning import generate
+from app.planning import generate, validate
+from app.planning_contracts import RouteFact
 from app.planning_facts import apply_receipts
 from app.provider_http import ProviderFault
 from app.refinement import (
@@ -93,6 +94,50 @@ def test_route_choices_cover_days_with_two_or_more_visits():
     assert create["keep_order"] is True  # legs are directional pairs in this order
 
 
+def test_transit_counts_continuous_walking_and_preserves_unknown_distance():
+    stops = [candidate(1), candidate(2)]
+    c = constraints(mode="transit", max_walk_m_leg=400, require_verified_walking=True)
+    route = RouteFact(
+        duration_s=900,
+        evidence="provider_reported",
+        citations=["https://tfl.gov.uk/"],
+        segments=[
+            JourneySegment(mode="walking", distance_m=200),
+            JourneySegment(mode="tube", distance_m=2000),
+            JourneySegment(mode="walking", distance_m=300),
+        ],
+    )
+    matrix = {(str(a.id), str(b.id)): route for a, b in (stops, stops[::-1])}
+    plan = generate(c.model_copy(update={"allow_estimated_walking": False}), stops, matrix)
+    assert len(plan.days[0].legs) == 1
+    assert plan.report.totals_by_day[str(c.date_from)].walk_m == 500
+    leg = plan.days[0].legs[0]
+    leg.segments = [JourneySegment(mode="walking", distance_m=250)] * 2
+    assert "WALK_LEG_CAP" in {issue.code for issue in validate(plan).hard_violations}
+    leg.segments = [JourneySegment(mode="walking")]
+    report = validate(plan)
+    assert report.status == "needs_clarification"
+    assert "TRANSIT_WALKING_UNKNOWN" in {issue.code for issue in report.unknowns}
+
+
+def test_route_choices_include_day_anchors_and_departures_after_breaks():
+    plan = snapshot(visits=((1, 2),))
+    day = plan["days"][0]
+    day["items"][1]["end"] = f"{day['date']}T16:00:00+00:00"
+    day["items"][0]["id"] = "first"
+    day["items"][1]["id"] = "second"
+    day["legs"] = [
+        {"to_id": "first", "start": f"{day['date']}T09:00:00+00:00"},
+        {"to_id": "second", "start": f"{day['date']}T13:15:00+00:00"},
+    ]
+    plan["constraints"]["first_day_origin"] = {"latitude": 51.47, "longitude": -0.45}
+    plan["constraints"]["last_day_destination"] = {"latitude": 51.47, "longitude": -0.49}
+    (choice,) = route_choices(plan, True)
+    args = choice["arguments"]
+    assert len(args["points"]) == 4
+    assert [time[11:16] for time in args["leg_departures"]] == ["09:00", "13:15", "16:00"]
+
+
 def test_transit_estimate_needs_consent_and_is_labelled():
     stops = [candidate(1), candidate(2)]
     allowed = generate(constraints(mode="transit"), stops, {})
@@ -144,7 +189,24 @@ def test_tfl_legs_use_fixed_template_query_key_and_skip_missing(service, db):
         if len(calls) == 2:
             return httpx.Response(404, json={"message": "No journey found"})
         return httpx.Response(
-            200, json={"journeys": [{"duration": 25}, {"duration": 18}, {"duration": "x"}]}
+            200,
+            json={
+                "journeys": [
+                    {"duration": 25},
+                    {
+                        "duration": 18,
+                        "legs": [
+                            {"mode": {"id": "walking"}, "distance": 175},
+                            {
+                                "mode": {"id": "tube"},
+                                "distance": 3000,
+                                "departureTime": "2027-05-03T10:40:00",
+                            },
+                        ],
+                    },
+                    {"duration": "x"},
+                ]
+            },
         )
 
     service.http.client = httpx.Client(transport=httpx.MockTransport(handler))
@@ -158,6 +220,8 @@ def test_tfl_legs_use_fixed_template_query_key_and_skip_missing(service, db):
         "mode": "transit",
         "request": "legs",
         "depart_at": datetime(2027, 5, 3, 9, 30, tzinfo=UTC).isoformat(),
+        "leg_departures": ["2027-05-03T09:30:00Z", "2027-05-03T13:00:00Z"],
+        "step_free": True,
     }
     run_id, _, _ = admit(service, db, mode="live", task="calculate_routes", arguments=args)
     result = service.tools.invoke("calculate_routes", args, RunGuard(service, run_id, True))
@@ -168,9 +232,13 @@ def test_tfl_legs_use_fixed_template_query_key_and_skip_missing(service, db):
     query = parse_qs(first.query)
     assert query["app_key"] == ["synthetic-provider-key"]
     assert query["date"] == ["20270503"] and query["time"] == ["1030"]  # BST local time
+    assert query["accessibilityPreference"] == ["StepFreeToVehicle"]
+    assert parse_qs(urlsplit(str(calls[1].url)).query)["time"] == ["1400"]
     assert result.provider == "tfl" and result.status == "partial"
     legs = result.data["legs"]
     assert [(leg["from"], leg["duration_s"]["value"]) for leg in legs] == [(0, 18 * 60)]
+    assert legs[0]["segments"][0]["distance_m"] == 175
+    assert legs[0]["segments"][1]["departure_at"] == "2027-05-03T10:40:00+01:00"
 
 
 def test_tfl_path_accepts_only_coordinates(service, db):

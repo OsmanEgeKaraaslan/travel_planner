@@ -7,6 +7,7 @@ from datetime import UTC, date, datetime, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
+from app.agent_contracts import JourneySegment
 from app.planning_contracts import (
     Candidate,
     ChangedItem,
@@ -24,7 +25,7 @@ from app.planning_contracts import (
 )
 from app.planning_time import TimeClarification, instant, interval, opening_intervals, sunset
 
-RouteMatrix = dict[tuple[str, str], RouteFact]
+RouteMatrix = dict[tuple[str, str] | tuple[str, str, date], RouteFact]
 ASSUMPTIONS = [
     "Visit durations use category/pace estimates unless supported; entry buffer is 10 min.",
     "Travel includes a 15% time buffer plus 5 min per nonzero leg; geometry is unavailable.",
@@ -165,10 +166,22 @@ def route(
     b: tuple[float, float],
     c: TripConstraints,
     matrix: RouteMatrix,
+    depart_at: datetime,
 ) -> RouteFact:
-    fact = matrix.get((source, target))
+    local_date = depart_at.astimezone(ZoneInfo(c.timezone)).date()
+    fact = matrix.get((source, target, local_date)) or matrix.get((source, target))
     if fact and fact.unreachable:
         raise PlanningConflict("UNREACHABLE")
+    if (
+        fact
+        and fact.requested_at is not None
+        and (
+            abs(depart_at - fact.requested_at) > timedelta(minutes=30)
+            or depart_at.astimezone(ZoneInfo(c.timezone)).date()
+            != fact.requested_at.astimezone(ZoneInfo(c.timezone)).date()
+        )
+    ):
+        fact = None
     if fact and fact.duration_s is not None and (c.mode != "walk" or fact.distance_m is not None):
         return fact
     if c.mode not in {"walk", "transit"} or not c.allow_estimated_walking:
@@ -198,11 +211,59 @@ def layout(
     matrix: RouteMatrix,
 ) -> Day:
     lower, upper, _ = interval(day.date, c.window(day.date), c.timezone)
+    transit_closed = c.mode == "transit" and (day.date.month, day.date.day) == (12, 25)
     cursor = lower
     previous = "start"
-    point = (c.start.latitude, c.start.longitude) if c.start else None
+    origin, destination = c.origin(day.date), c.destination(day.date)
+    point = (origin.latitude, origin.longitude) if origin else None
     placed: list[Item] = []
     legs: list[Leg] = []
+
+    def connection(
+        target: str,
+        target_item: str,
+        start: tuple[float, float],
+        end: tuple[float, float],
+        departure: datetime,
+        source: str,
+    ) -> Leg:
+        if transit_closed:
+            raise PlanningConflict("CHRISTMAS_TRANSIT_UNAVAILABLE")
+        fact = route(source, target, start, end, c, matrix, departure)
+        assert fact.duration_s is not None
+        seconds = math.ceil(fact.duration_s * 1.15) + (300 if fact.duration_s else 0)
+        return Leg(
+            from_id=source,
+            to_id=target_item,
+            start=departure,
+            end=departure + timedelta(seconds=seconds),
+            mode=c.mode,
+            duration_s=seconds,
+            distance_m=fact.distance_m,
+            evidence=fact.evidence,
+            citations=fact.citations,
+            attribution=fact.attribution,
+            segments=fact.segments,
+            requested_at=fact.requested_at,
+            step_free_requested=fact.step_free_requested,
+        )
+
+    if (
+        c.first_day_origin
+        and day.date == c.date_from
+        and point
+        and items
+        and items[0].kind == "break"
+    ):
+        # Travel into London before a leading break so lunch can be taken near the first visit.
+        first = next((item for item in items if item.place_id in candidates), None)
+        if first is not None and first.place_id is not None:
+            stop = candidates[first.place_id]
+            coords = (stop.latitude, stop.longitude)
+            transfer = connection(str(stop.id), str(first.id), point, coords, cursor, previous)
+            legs.append(transfer)
+            cursor, point, previous = transfer.end, coords, str(stop.id)
+
     for original in items:
         item = original.model_copy(deep=True)
         duration = item.end - item.start
@@ -219,28 +280,14 @@ def layout(
                 item.start, item.end = start, start + duration
         candidate = candidates.get(item.place_id) if item.place_id else None
         if candidate:
-            if point is not None:
-                fact = route(
-                    previous,
+            if point is not None and previous != str(candidate.id):
+                leg = connection(
                     str(candidate.id),
+                    str(item.id),
                     point,
                     (candidate.latitude, candidate.longitude),
-                    c,
-                    matrix,
-                )
-                assert fact.duration_s is not None
-                seconds = math.ceil(fact.duration_s * 1.15) + (300 if fact.duration_s else 0)
-                leg = Leg(
-                    from_id=previous,
-                    to_id=str(item.id),
-                    start=cursor,
-                    end=cursor + timedelta(seconds=seconds),
-                    mode=c.mode,
-                    duration_s=seconds,
-                    distance_m=fact.distance_m,
-                    evidence=fact.evidence,
-                    citations=fact.citations,
-                    attribution=fact.attribution,
+                    cursor,
+                    previous,
                 )
                 cursor = leg.end
             if candidate.hours.closed:
@@ -292,28 +339,56 @@ def layout(
             legs.append(leg)
         placed.append(item)
         cursor = item.end
-    if c.end and point is not None:
-        fact = route(previous, "end", point, (c.end.latitude, c.end.longitude), c, matrix)
-        assert fact.duration_s is not None
-        seconds = math.ceil(fact.duration_s * 1.15) + (300 if fact.duration_s else 0)
-        end = cursor + timedelta(seconds=seconds)
-        if end > upper:
-            raise PlanningConflict("RETURN_WINDOW")
-        legs.append(
-            Leg(
-                from_id=previous,
-                to_id="end",
-                start=cursor,
-                end=end,
-                mode=c.mode,
-                duration_s=seconds,
-                distance_m=fact.distance_m,
-                evidence=fact.evidence,
-                citations=fact.citations,
-                attribution=fact.attribution,
-            )
+    if destination and point is not None and previous != "start":
+        returning = connection(
+            "end", "end", point, (destination.latitude, destination.longitude), cursor, previous
         )
+        if returning.end > upper:
+            raise PlanningConflict("RETURN_WINDOW")
+        legs.append(returning)
     return Day(id=day.id, date=day.date, items=placed, legs=legs)
+
+
+def connecting_walks(leg: Leg) -> list[int] | None:
+    """Continuous provider-reported pedestrian segments for one connection."""
+    if leg.mode == "walk":
+        return None if leg.distance_m is None else [leg.distance_m]
+    return segment_walks(leg.segments) if leg.mode == "transit" else None
+
+
+def segment_walks(segments: list[JourneySegment]) -> list[int] | None:
+    if not segments:
+        return None
+    runs: list[int] = []
+    current = 0
+    for segment in segments:
+        if segment.mode in {"walk", "walking"}:
+            if segment.distance_m is None:
+                return None
+            current += segment.distance_m
+        elif segment.mode in {
+            "bus",
+            "public-bus",
+            "tube",
+            "overground",
+            "elizabeth-line",
+            "dlr",
+            "tram",
+            "river-bus",
+            "river",
+            "national-rail",
+            "train",
+            "coach",
+            "cable-car",
+        }:
+            if current:
+                runs.append(current)
+                current = 0
+        else:
+            return None
+    if current:
+        runs.append(current)
+    return runs
 
 
 def validate(snapshot: Snapshot, *, require_all: bool = True) -> ValidationReport:
@@ -349,6 +424,7 @@ def validate(snapshot: Snapshot, *, require_all: bool = True) -> ValidationRepor
     total_cost = 0
     unknown_prices = 0
     for day in snapshot.days:
+        origin, destination = c.origin(day.date), c.destination(day.date)
         totals = Totals()
         report.totals_by_day[str(day.date)] = totals
         lower, upper, _ = interval(day.date, c.window(day.date), c.timezone)
@@ -457,6 +533,19 @@ def validate(snapshot: Snapshot, *, require_all: bool = True) -> ValidationRepor
                 hard("LEG_TIME", [leg.from_id, leg.to_id], "Invalid travel interval or duration")
             if leg.mode != c.mode:
                 hard("MODE", [], "Route mode differs from constraints")
+            if leg.mode == "transit" and (day.date.month, day.date.day) == (12, 25):
+                hard("CHRISTMAS_TRANSIT_UNAVAILABLE", [], "Ordinary London transit is unavailable")
+            if (
+                c.max_base_travel_minutes is not None
+                and (
+                    (leg.from_id == "start" and origin == c.start)
+                    or (leg.to_id == "end" and destination == c.end)
+                )
+                and leg.duration_s > c.max_base_travel_minutes * 60
+            ):
+                hard(
+                    "BASE_TRAVEL_CAP", [leg.to_id], "Connection to or from the base exceeds the cap"
+                )
             timeline.append((leg.start, leg.end, leg.from_id + ":" + leg.to_id))
             totals.travel_s += leg.duration_s
             if leg.evidence == "estimated":
@@ -465,14 +554,18 @@ def validate(snapshot: Snapshot, *, require_all: bool = True) -> ValidationRepor
                 )
                 if c.mode not in {"walk", "transit"} or not c.allow_estimated_walking:
                     hard("ROUTE_ESTIMATE_DENIED", [], "Estimated travel not permitted")
-            if c.mode == "walk":
-                if leg.distance_m is None:
-                    hard("WALK_DISTANCE_UNKNOWN", [], "Walking ceiling needs distances")
-                else:
-                    totals.walk_m += leg.distance_m
-                    if leg.distance_m > c.max_walk_m_leg:
-                        hard("WALK_LEG_CAP", [leg.to_id], "Continuous walking leg exceeds cap")
-            else:
+            walking = connecting_walks(leg)
+            if walking is None and c.mode == "walk":
+                hard("WALK_DISTANCE_UNKNOWN", [], "Walking ceiling needs distances")
+            elif walking is None and c.mode == "transit":
+                unknown(
+                    "TRANSIT_WALKING_UNKNOWN", [leg.to_id], "Transit walking distance unavailable"
+                )
+            elif walking is not None:
+                totals.walk_m += sum(walking)
+                if any(distance > c.max_walk_m_leg for distance in walking):
+                    hard("WALK_LEG_CAP", [leg.to_id], "Continuous walking leg exceeds cap")
+            if c.mode != "walk":
                 unknown("TRANSPORT_COST_UNKNOWN", [], "Fares/parking costs remain unknown")
                 totals.unknown_cost_count += 1
         timeline.sort()
@@ -482,12 +575,12 @@ def validate(snapshot: Snapshot, *, require_all: bool = True) -> ValidationRepor
         # Check travel continuity independently, including requested hotel departure/return.
         ordered_visits = [i for i in day.items if i.kind == "visit"]
         expected = []
-        previous = "start" if c.start else None
+        previous = "start" if origin else None
         for item in ordered_visits:
             if previous is not None:
                 expected.append((previous, str(item.id)))
             previous = str(item.place_id)
-        if c.end and ordered_visits:
+        if destination and ordered_visits:
             expected.append((str(ordered_visits[-1].place_id), "end"))
         if [(leg.from_id, leg.to_id) for leg in day.legs] != expected:
             hard("LEG_CONTINUITY", [], "Missing, duplicated or mismatched connecting/return leg")
@@ -526,6 +619,10 @@ def validate(snapshot: Snapshot, *, require_all: bool = True) -> ValidationRepor
         report.status = "infeasible"
     elif (
         c.accessibility_required
+        or (
+            c.require_verified_walking
+            and any(v.code == "TRANSIT_WALKING_UNKNOWN" for v in report.unknowns)
+        )
         or any(v.code == "NO_VISITS" for v in report.unknowns)
         or (
             c.require_verified_budget
@@ -558,7 +655,7 @@ def keep_sequence(
     day = snapshot.days[day_index]
 
     def best_layout(items: list[Item], item: Item, positions: range) -> Day | None:
-        best: tuple[int, Day] | None = None
+        best: tuple[tuple[int, int], Day] | None = None
         for position in positions:
             try:
                 proposal = layout(
@@ -571,8 +668,10 @@ def keep_sequence(
             if validate(trial, require_all=False).hard_violations:
                 continue
             travel = sum(leg.duration_s for leg in proposal.legs)
-            if best is None or travel < best[0]:
-                best = travel, proposal
+            unchecked = sum(leg.evidence == "estimated" for leg in proposal.legs)
+            score = unchecked, travel
+            if best is None or score < best[0]:
+                best = score, proposal
         return best[1] if best else None
 
     for candidate in ordered:

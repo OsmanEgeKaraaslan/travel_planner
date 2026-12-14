@@ -4,9 +4,12 @@ import math
 import re
 from datetime import date, time
 from typing import Any
+from zoneinfo import ZoneInfo
 
 from app.planning import RouteMatrix
 from app.planning_contracts import Candidate, Hours, LocalWindow, RouteFact, TripConstraints
+
+LONDON_TZ = ZoneInfo("Europe/London")
 
 WEEKDAYS = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"]
 MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
@@ -151,10 +154,16 @@ def apply_receipts(
     points: dict[tuple[float, float], list[str]] = {}
     for v in candidates:
         points.setdefault((v.latitude, v.longitude), []).append(str(v.id))
-    if c.start:
-        points.setdefault((c.start.latitude, c.start.longitude), []).append("start")
-    if c.end:
-        points.setdefault((c.end.latitude, c.end.longitude), []).append("end")
+    for key, anchor in (
+        ("start", c.start),
+        ("end", c.end),
+        ("start", c.first_day_origin),
+        ("end", c.last_day_destination),
+    ):
+        if anchor:
+            ids = points.setdefault((anchor.latitude, anchor.longitude), [])
+            if key not in ids:
+                ids.append(key)
     matrix: RouteMatrix = {}
     for receipt in receipts:
         data = receipt.get("data") or {}
@@ -182,6 +191,9 @@ def apply_receipts(
                         distance_m=None
                         if distance["value"] is None
                         else math.ceil(distance["value"]),
+                        segments=leg.get("segments", []),
+                        requested_at=leg.get("requested_at"),
+                        step_free_requested=leg.get("step_free_requested", False),
                         unreachable=duration["value"] is None,
                         evidence="provider_reported",
                         citations=[v["url"] for v in duration.get("citations", [])][:10],
@@ -193,7 +205,10 @@ def apply_receipts(
                     )
                     for a in points.get((source["latitude"], source["longitude"]), []):
                         for b in points.get((target["latitude"], target["longitude"]), []):
-                            matrix[a, b] = fact
+                            if fact.requested_at:
+                                matrix[a, b, fact.requested_at.astimezone(LONDON_TZ).date()] = fact
+                            else:
+                                matrix[a, b] = fact
                 except (KeyError, TypeError, ValueError, IndexError):
                     continue
     return matrix

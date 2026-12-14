@@ -953,6 +953,17 @@ export interface components {
             snapshot: components["schemas"]["Snapshot"];
             diff?: components["schemas"]["TripDiff"] | null;
         };
+        /** JourneySegment */
+        JourneySegment: {
+            /** Mode */
+            mode: string;
+            /** Distance M */
+            distance_m?: number | null;
+            /** Departure At */
+            departure_at?: string | null;
+            /** Arrival At */
+            arrival_at?: string | null;
+        };
         /** Leg */
         Leg: {
             /** From Id */
@@ -989,6 +1000,12 @@ export interface components {
             attribution?: string[];
             /** Geometry */
             geometry?: null;
+            /** Segments */
+            segments?: components["schemas"]["JourneySegment"][];
+            /** Requested At */
+            requested_at?: string | null;
+            /** Step Free Requested */
+            step_free_requested?: boolean | null;
         };
         /**
          * LegacyReceipt
@@ -1297,6 +1314,15 @@ export interface components {
             to: number;
             duration_s: components["schemas"]["NumericFact"];
             distance_m: components["schemas"]["NumericFact"];
+            /** Segments */
+            segments?: components["schemas"]["JourneySegment"][];
+            /** Requested At */
+            requested_at?: string | null;
+            /**
+             * Step Free Requested
+             * @default false
+             */
+            step_free_requested: boolean;
         };
         /** RouteReceipt */
         RouteReceipt: {
@@ -1584,6 +1610,10 @@ export interface components {
             daily_window?: components["schemas"]["LocalWindow"];
             start?: components["schemas"]["Point"] | null;
             end?: components["schemas"]["Point"] | null;
+            first_day_origin?: components["schemas"]["Point"] | null;
+            last_day_destination?: components["schemas"]["Point"] | null;
+            /** Max Base Travel Minutes */
+            max_base_travel_minutes?: number | null;
             /**
              * Mode
              * @default walk
@@ -1610,6 +1640,8 @@ export interface components {
              * @default false
              */
             accessibility_required: boolean;
+            /** Require Verified Walking */
+            require_verified_walking?: boolean | null;
             /**
              * Max Walk M Day
              * @default 8000

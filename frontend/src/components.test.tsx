@@ -138,6 +138,33 @@ it("shows route provider attribution once per day", () => {
   expect(day.legs.length).toBeGreaterThan(0);
   expect(screen.getByText(`Travel times: ${credit}`)).toBeInTheDocument();
 });
+it("shows incomplete transit walking and counts provider-checked connections", () => {
+  const plan = demoPlan();
+  const day = plan.days[0];
+  day.legs = day.legs.map((leg, index) => ({
+    ...leg,
+    mode: "transit",
+    distance_m: null,
+    evidence: index === 0 ? "provider_reported" : "estimated",
+    segments: [],
+  }));
+  render(
+    <Timeline
+      snapshot={plan}
+      dayIndex={0}
+      setDay={vi.fn()}
+      selected={null}
+      onSelect={vi.fn()}
+      onDetails={vi.fn()}
+      onEdit={vi.fn()}
+      editable={false}
+    />,
+  );
+  expect(screen.getByText(/Walking distance incomplete/)).toHaveTextContent(
+    `1/${day.legs.length} routes checked`,
+  );
+  expect(screen.queryByText(/km connecting walk/)).not.toBeInTheDocument();
+});
 it("opens static demo without making any API request", async () => {
   window.history.replaceState(null, "", "/?demo=1");
   const fetcher = vi.fn().mockRejectedValue(new TypeError("backend down"));

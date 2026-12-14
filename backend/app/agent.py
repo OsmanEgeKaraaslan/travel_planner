@@ -35,7 +35,10 @@ from app.gemini_model import GeminiActions
 from app.model_usage import ModelUsage, summarize_usage
 from app.models import BudgetAccount, Destination, Principal, RuntimeControl
 from app.planning import EVENING_OUTDOOR
+from app.planning_contracts import GenerateRequest
 from app.planning_models import PlanProposal
+from app.planning_service import PlanError, PlanningService
+from app.planning_time import instant
 from app.provider_http import PaidHTTP, ProviderFault
 from app.refinement import (
     THIN_RADIUS_M,
@@ -609,7 +612,12 @@ class AgentService:
         counted["input_tokens"] = state["input_tokens"] + usage["input_tokens"]
         counted["output_tokens"] = state["output_tokens"] + usage["output_tokens"]
         consent = bool(run.request.get("allow_estimated_walking"))
-        _, needs = self.trip.constraints(request, london, consent, {})
+        initial_constraints, needs = self.trip.constraints(request, london, consent, {})
+        block = (
+            self.trip.planning_block(request, initial_constraints, needs)
+            if request.intent == "plan"
+            else None
+        )
         understood = len(state["receipts"])
         receipts = [
             *state["receipts"],
@@ -620,26 +628,69 @@ class AgentService:
                 {
                     "request": request.model_dump(mode="json"),
                     "needs": [n.model_dump() for n in needs],
+                    **(
+                        {"planning_block": {"status": block[0], "detail": block[1]}}
+                        if block
+                        else {}
+                    ),
                 },
             ),
         ]
         counted["receipts"] = receipts
         if request.intent == "question":
             return counted | {"trip_stage": "loop"}
-        if request.intent == "out_of_scope":
+        if request.intent == "out_of_scope" or block:
             return counted | {"trip_stage": "done", "finish": {"result_indices": [understood]}}
         candidates, must_see = self.trip.retrieve(request, london)
         visited = self.trip.visited(request, london)
         avoided = self.trip.avoided(request, london)
         bounds = self.trip.bounds(request)
-        # Places seen or unwanted are never planned; must-sees stay wherever they are.
         seen = frozenset(i for i in [*visited.values(), *avoided.values()] if i)
         pinned = {i for i in must_see.values() if i}
-        candidates = [
-            c
-            for c in candidates
-            if c["id"] not in seen and (c["id"] in pinned or bounds.allows_entry(c))
+        by_id = {c["id"]: c for c in candidates}
+        missing = [name for name, identifier in must_see.items() if identifier is None]
+        conflicting = [
+            name
+            for name, identifier in must_see.items()
+            if identifier
+            and (
+                identifier in seen
+                or (identifier in by_id and not bounds.allows_entry(by_id[identifier]))
+            )
         ]
+        if conflicting or missing:
+            reasons = []
+            if conflicting:
+                reasons.append(
+                    "These required stops conflict with your exclusions or travel area: "
+                    + ", ".join(conflicting)
+                    + ". Choose which requirement to keep."
+                )
+            if missing:
+                reasons.append(
+                    "These required stops could not be matched within your catalogue filters: "
+                    + ", ".join(missing)
+                    + ". Check the names or change the filters."
+                )
+            index = len(receipts)
+            receipts.append(
+                self.record(
+                    run.id,
+                    index,
+                    "trip_planning_blocked",
+                    {
+                        "planning_block": {
+                            "status": "needs_clarification",
+                            "detail": " ".join(reasons),
+                        }
+                    },
+                )
+            )
+            return counted | {
+                "trip_stage": "done",
+                "finish": {"result_indices": [understood, index]},
+            }
+        candidates = [c for c in candidates if c["id"] not in seen and bounds.allows_entry(c)]
         if bounds.narrowing:
             # The interest search ranks all of London; a trip confined to an area or to
             # a base's reach also gets the well-known places there (scenario runs: a
@@ -827,6 +878,13 @@ class AgentService:
             # (live: a dropped far park came back into a one-day plan).
             grouped = {i for g in groups for i in g}
             picks = [p for p in picks if p["id"] in grouped or p["id"] not in where]
+        if (
+            plan_days == 1
+            and must_ids
+            and (constraints.get("first_day_origin") or constraints.get("last_day_destination"))
+        ):
+            # A transfer day with required stops spends its route budget on those stops.
+            picks = [pick for pick in picks if pick["id"] in must_ids]
         # Recorded after grouping so the receipt shows the stops actually planned.
         selected = len(receipts)
         counted["receipts"] = [
@@ -844,30 +902,89 @@ class AgentService:
                 },
             ),
         ]
-        return counted | {
-            "trip_stage": "plan",
-            "trip": {
-                "request": request.model_dump(mode="json"),
-                "candidates": candidates,
-                "picks": picks,
-                "needs": [n.model_dump() for n in needs],
-                "indices": [understood, selected],
-            },
-            "next": {
-                "tool": "generate_or_optimize_itinerary",
-                "arguments": {
-                    "action": "create",
-                    "create": {
-                        "constraints": constraints,
-                        "candidate_ids": [p["id"] for p in picks],
-                        "query": query,
-                        "visit_minutes": {p["id"]: p["minutes"] for p in picks if p.get("minutes")},
-                        # One compact area per day; single-day trips need no groups.
-                        **({"day_groups": groups} if len(groups) > 1 else {}),
+        create = {
+            "constraints": constraints,
+            "candidate_ids": [p["id"] for p in picks],
+            "query": query,
+            "visit_minutes": {p["id"]: p["minutes"] for p in picks if p.get("minutes")},
+            **({"day_groups": groups} if len(groups) > 1 else {}),
+        }
+        choice = {
+            "tool": "generate_or_optimize_itinerary",
+            "arguments": {"action": "create", "create": create},
+        }
+        routing: dict[str, Any] = {"next": choice}
+        provider = {"walk": "ors", "transit": "tfl"}[constraints["mode"]]
+        if (
+            provider == "tfl"
+            and self.providers.available(provider)
+            and constraints["allow_estimated_walking"]
+            and plan_days == 1
+            and constraints.get("first_day_origin")
+            and len(picks) == 1
+        ):
+            actual = GenerateRequest.model_validate(create)
+            c = actual.constraints
+            stop = where[picks[0]["id"]]
+            start = instant(c.date_from, c.window(c.date_from).start, c.timezone)
+            # A long estimated airport transfer can make the draft empty before refinement.
+            # Check the inbound connection to the required stop before attempting the layout.
+            routing = {
+                "next": {
+                    "tool": "calculate_routes",
+                    "arguments": {
+                        "mode": "transit",
+                        "points": [
+                            constraints["first_day_origin"],
+                            {"latitude": stop["latitude"], "longitude": stop["longitude"]},
+                        ],
+                        "depart_at": start.isoformat(),
+                        "step_free": c.accessibility_required,
                     },
                 },
-            },
-        }
+                "queue": [{"choice": choice}],
+            }
+        elif not constraints["allow_estimated_walking"] and self.providers.available(provider):
+            actual = GenerateRequest.model_validate(create)
+            # An in-memory preview identifies candidate pairs and departure times.
+            # Its estimates never enter a proposal or change the user's consent.
+            preview = actual.model_copy(
+                update={
+                    "constraints": actual.constraints.model_copy(
+                        update={"allow_estimated_walking": True, "require_verified_walking": False}
+                    )
+                }
+            )
+            try:
+                snapshot = PlanningService(self.tools.search).solve(preview, check=guard.check)
+            except PlanError:
+                snapshot = None
+            if snapshot is not None:
+                candidate_plan = snapshot.model_dump(mode="json")
+                routes = route_choices(candidate_plan, routable=True)
+                final = regenerate_choice(candidate_plan) if routes else None
+                if final:
+                    final["arguments"]["create"]["constraints"] = constraints
+                    first_route, *remaining = routes
+                    routing = {
+                        "phase": "prefetched",
+                        "next": first_route,
+                        "queue": [{"choice": item} for item in [*remaining, final]],
+                    }
+        return (
+            counted
+            | routing
+            | {
+                "trip_stage": "plan",
+                "trip": {
+                    "request": request.model_dump(mode="json"),
+                    "candidates": candidates,
+                    "picks": picks,
+                    "needs": [n.model_dump() for n in needs],
+                    "indices": [understood, selected],
+                },
+            }
+        )
 
     def trip_finish(self, run: AgentRun, guard: "RunGuard", state: State) -> dict[str, Any]:
         from app.trip_contracts import Need, TripRequest
@@ -945,6 +1062,8 @@ class AgentService:
         not reliably fetch real legs. The server does that, then finishes.
         """
         phase = state.get("phase")
+        if phase == "prefetched" and choice.tool == "generate_or_optimize_itinerary":
+            return {"phase": "done", "finish": {"result_indices": [index]}}
         if plan_has_visits(choice, result) and phase in {None, "routes"}:
             snapshot = self.plan_snapshot(result)
             if snapshot is None:
@@ -1340,6 +1459,10 @@ class AgentService:
         )
         if state.get("stop") == "APPROVAL_REQUIRED":
             summary = "Review the exact proposed change before applying it. Nothing was saved."
+        for item in results:
+            block = (item.get("data") or {}).get("planning_block")
+            if item["tool"] in {"understand_trip", "trip_planning_blocked"} and block:
+                summary = block["detail"]
         result = {
             "status": status,
             "summary": summary,

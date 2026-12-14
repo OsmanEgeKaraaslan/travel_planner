@@ -168,15 +168,12 @@ class PlanningService:
                 candidate.hours = normalize_hours(fact, dates)
         return [by_id[i] for i in ids]
 
-    @observed("planning.propose")
-    def propose(
+    def solve(
         self,
-        owner: uuid.UUID,
         request: GenerateRequest,
         receipts: list[dict[str, Any]] | None = None,
         check: Callable[[], None] | None = None,
-        write_guard: Callable[[Session], None] | None = None,
-    ) -> ProposalView:
+    ) -> Snapshot:
         check_if(check)
         with self.sessions() as db:
             self.city(db, request.constraints.destination_id)
@@ -212,6 +209,18 @@ class PlanningService:
         routes = apply_receipts(candidates, request.constraints, receipts or [])
         snapshot = generate(request.constraints, candidates, routes)
         check_if(check)
+        return snapshot
+
+    @observed("planning.propose")
+    def propose(
+        self,
+        owner: uuid.UUID,
+        request: GenerateRequest,
+        receipts: list[dict[str, Any]] | None = None,
+        check: Callable[[], None] | None = None,
+        write_guard: Callable[[Session], None] | None = None,
+    ) -> ProposalView:
+        snapshot = self.solve(request, receipts, check)
         with self.sessions.begin() as db:
             self.owner(db, owner)
             if write_guard:

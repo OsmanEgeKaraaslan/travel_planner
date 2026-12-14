@@ -3,11 +3,54 @@
 from datetime import UTC, date, datetime, time
 
 import pytest
-from planning_fixtures import DAY, candidate, constraints
+from planning_fixtures import DAY, candidate, constraints, matrix
 
 from app.planning import generate, validate
-from app.planning_contracts import Hours, LocalWindow, TripConstraints
+from app.planning_contracts import Hours, LocalWindow, RouteFact, TripConstraints
 from app.planning_time import instant, sunset
+
+
+def test_christmas_transit_rejects_even_provider_reported_connections():
+    places = [candidate(1, category="bridge"), candidate(2, category="square")]
+    c = constraints(mode="transit", must_see_ids=[place.id for place in places]).model_copy(
+        update={"date_from": date(2027, 12, 25)}
+    )
+    plan = generate(c, places, matrix(places))
+    assert not plan.days[0].legs
+    assert plan.report.status == "infeasible"
+    assert "MUST_SEE_MISSING" in {issue.code for issue in plan.report.hard_violations}
+
+
+def test_airport_transfer_can_run_before_lunch_and_the_first_visit():
+    museum = candidate(duration_minutes=180, hours=Hours())
+    airport = {"latitude": 51.47, "longitude": -0.48}
+    c = evening(
+        time(19),
+        mode="transit",
+        first_day_start=time(10),
+        indoor_until=time(17),
+        first_day_origin=airport,
+        last_day_destination=airport,
+        must_see_ids=[museum.id],
+    )
+    connection = RouteFact(
+        duration_s=4800,
+        evidence="provider_reported",
+        citations=["https://tfl.gov.uk/"],
+    )
+    plan = generate(
+        c,
+        [museum],
+        {
+            ("start", str(museum.id)): connection,
+            (str(museum.id), "end"): connection,
+        },
+    )
+    day = plan.days[0]
+    assert [item.kind for item in day.items] == ["break", "visit"]
+    assert day.legs[0].end <= day.items[0].start
+    assert day.legs[-1].to_id == "end"
+    assert not plan.report.hard_violations
 
 
 def evening(end, **overrides):

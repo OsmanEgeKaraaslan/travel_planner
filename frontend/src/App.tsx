@@ -206,7 +206,12 @@ export default function App() {
     }
     const told = storyOf(current);
     const blocked = told?.needs.filter((n) => n.status === "not_applied") ?? [];
-    if (!proposalIdOf(current) && blocked.length)
+    const planningBlocked = current.result?.results?.some(
+      (receipt) => receipt.data && "planning_block" in receipt.data,
+    );
+    if (planningBlocked && current.result?.summary)
+      setNotice(current.result.summary);
+    else if (!proposalIdOf(current) && blocked.length)
       setNotice(blocked.map((n) => `${n.need}: ${n.detail}`).join(" "));
     // Show an itinerary that a live run generated, like a form-built proposal.
     const planned = proposalIdOf(current);
@@ -226,7 +231,7 @@ export default function App() {
           setDiff(null);
           setSelected(null);
           setNotice(
-            "Live AI built a provisional itinerary. Hours, prices and walking times are unverified; review it before saving.",
+            "Your itinerary is ready to review. Check the route coverage and any unresolved requirements.",
           );
         })
         .catch((e) => setError(errorMessage(e)));

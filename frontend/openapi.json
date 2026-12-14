@@ -2295,6 +2295,59 @@
         ],
         "title": "ItineraryView"
       },
+      "JourneySegment": {
+        "properties": {
+          "mode": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Mode"
+          },
+          "distance_m": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Distance M"
+          },
+          "departure_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Departure At"
+          },
+          "arrival_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Arrival At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "mode"
+        ],
+        "title": "JourneySegment"
+      },
       "Leg": {
         "properties": {
           "from_id": {
@@ -2367,6 +2420,37 @@
           "geometry": {
             "type": "null",
             "title": "Geometry"
+          },
+          "segments": {
+            "items": {
+              "$ref": "#/components/schemas/JourneySegment"
+            },
+            "type": "array",
+            "maxItems": 24,
+            "title": "Segments"
+          },
+          "requested_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requested At"
+          },
+          "step_free_requested": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Step Free Requested"
           }
         },
         "additionalProperties": false,
@@ -3242,6 +3326,31 @@
           },
           "distance_m": {
             "$ref": "#/components/schemas/NumericFact"
+          },
+          "segments": {
+            "items": {
+              "$ref": "#/components/schemas/JourneySegment"
+            },
+            "type": "array",
+            "maxItems": 24,
+            "title": "Segments"
+          },
+          "requested_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requested At"
+          },
+          "step_free_requested": {
+            "type": "boolean",
+            "title": "Step Free Requested",
+            "default": false
           }
         },
         "additionalProperties": false,
@@ -4018,6 +4127,39 @@
               }
             ]
           },
+          "first_day_origin": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Point"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "last_day_destination": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Point"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "max_base_travel_minutes": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 180.0,
+                "minimum": 10.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Base Travel Minutes"
+          },
           "mode": {
             "type": "string",
             "enum": [
@@ -4047,6 +4189,17 @@
             "type": "boolean",
             "title": "Accessibility Required",
             "default": false
+          },
+          "require_verified_walking": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Require Verified Walking"
           },
           "max_walk_m_day": {
             "type": "integer",

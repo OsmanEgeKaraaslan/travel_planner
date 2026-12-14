@@ -298,6 +298,19 @@ def test_airport_return_time_leaves_room_for_the_transfer():
     assert backstop(copied, [city]).last_day_end.isoformat() == "17:00:00"
 
 
+def test_impossible_airport_arrival_explains_deadline_separately_from_sightseeing_cutoff():
+    parsed = request(
+        airport_arrival_at="16:00", airport_return_by="17:00", last_day_end="14:00", days=1
+    )
+    pipeline = TripPipeline(service=None)
+    constraints, needs = pipeline.constraints(parsed, LONDON, True, {})
+    block = pipeline.planning_block(parsed, constraints, needs)
+    assert block is not None
+    assert block[0] == "infeasible"
+    assert "latest sightseeing time of 14:00" in block[1]
+    assert "back at the airport by 17:00" in block[1]
+
+
 def test_language_is_a_two_letter_code_used_for_explanations():
     assert request(language="TR").language == "tr"
     assert request().language == "en"
@@ -803,6 +816,70 @@ def test_out_of_scope_request_ends_after_understanding(service, db):
         n for n in needs if n["need"] == "Paris"
     ).items()
     assert len(calls["gemini"]) == 1
+
+
+@pytest.mark.parametrize(
+    ("message", "month_day", "fields", "status", "detail"),
+    [
+        (
+            "I land at Heathrow at 16:00 and must return by 17:00 that day.",
+            "12-20",
+            {"airport_arrival_at": "16:00", "airport_return_by": "17:00"},
+            "infeasible",
+            "No sightseeing time",
+        ),
+        (
+            "Use public transport only on Christmas Day and walk under 1 km.",
+            "12-25",
+            {"travel_mode": "transit", "max_walk_m_day": 999},
+            "infeasible",
+            "Christmas Day",
+        ),
+    ],
+)
+def test_hard_limits_block_live_planning_before_proposals(
+    service, db, message, month_day, fields, status, detail
+):
+    configure_live(service, db, "gemini", pipeline=True)
+    date_from = f"{datetime.now(UTC).year + 1}-{month_day}"
+    handler, calls = scripted(
+        {"understand": {"intent": "plan", "date_from": date_from, "days": 1, **fields}}
+    )
+    service.http.client = httpx.Client(transport=httpx.MockTransport(handler))
+    run, rows = run_live(service, db, message)
+    assert [row.tool for row in rows] == ["understand_trip"]
+    assert len(calls["gemini"]) == 1
+    data = rows[0].result["data"]
+    assert data["planning_block"]["status"] == status
+    assert detail in run.result["summary"]
+    for name in ("max_walk_m_day", "max_walk_m_leg"):
+        if name in fields:
+            assert data["request"][name] == fields[name]
+
+
+def test_walk_only_applies_numeric_cap_and_written_estimate_refusal():
+    parsed = request(
+        travel_mode="walk", max_walk_m_day=999, max_walk_m_leg=0, reject_travel_estimates=True
+    )
+    constraints, _ = TripPipeline(service=None).constraints(parsed, LONDON, True, {})
+    assert constraints["mode"] == "walk"
+    assert constraints["max_walk_m_day"] == 999
+    assert constraints["max_walk_m_leg"] == 0
+    assert constraints["allow_estimated_walking"] is False
+
+
+def test_latest_explicit_corrections_override_prior_accessibility_party_and_date():
+    parsed = request(accessibility="wheelchair", with_children=True, date_from="2027-01-05")
+    corrected = backstop(
+        parsed,
+        [
+            "My child uses a wheelchair.",
+            "My child is no longer coming. I do not use a wheelchair. Move it to 2027-02-01.",
+        ],
+    )
+    assert corrected.accessibility == "none"
+    assert corrected.with_children is False
+    assert corrected.date_from.isoformat() == "2027-02-01"
 
 
 def test_question_intent_falls_back_to_the_tool_loop(service, db):

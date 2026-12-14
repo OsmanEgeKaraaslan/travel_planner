@@ -57,6 +57,16 @@ export function Timeline({
   };
   const totals = snapshot.report.totals_by_day?.[day.date];
   const visits = day.items.filter((i) => i.kind === "visit");
+  const reportedRoutes = day.legs.filter((leg) =>
+    ["provider_reported", "official_checked"].includes(leg.evidence),
+  ).length;
+  const walkUnknown =
+    day.legs.some((leg) => leg.mode === "transit" && !leg.segments?.length) ||
+    (snapshot.report.unknowns ?? []).some(
+      (issue) =>
+        issue.code === "TRANSIT_WALKING_UNKNOWN" &&
+        day.legs.some((leg) => issue.item_ids?.includes(leg.to_id)),
+    );
   return (
     <>
       <div className="day-tabs" role="tablist" aria-label="Itinerary days">
@@ -98,8 +108,14 @@ export function Timeline({
             <Icon name="clock" size={14} /> All times Europe/London
           </span>
           <span>
-            {visits.length} visits · {((totals?.walk_m ?? 0) / 1000).toFixed(1)}{" "}
-            km connecting walk
+            {visits.length} visits
+            {day.legs.length > 0 &&
+              ` · ${reportedRoutes}/${day.legs.length} routes checked`}
+            {walkUnknown
+              ? " · Walking distance incomplete"
+              : totals && day.legs.some((leg) => leg.mode !== "drive")
+                ? ` · ${(totals.walk_m / 1000).toFixed(1)} km connecting walk`
+                : ""}
           </span>
         </div>
         {visits.length === 0 && (
@@ -110,7 +126,14 @@ export function Timeline({
         )}
         <ol className="timeline">
           {day.items.map((item) => {
-            const leg = day.legs.find((l) => l.to_id === item.id);
+            const leg = day.legs.find(
+              (connection) =>
+                connection.to_id !== "end" &&
+                day.items.find(
+                  (entry) =>
+                    Date.parse(entry.start) >= Date.parse(connection.end),
+                )?.id === item.id,
+            );
             const index = visits.findIndex((i) => i.id === item.id);
             return (
               <li key={item.id} data-item-id={item.id}>
@@ -118,11 +141,25 @@ export function Timeline({
                   <div className="travel-row">
                     <span className="travel-line" />
                     <span>
-                      {Math.ceil(leg.duration_s / 60)} min {leg.mode} ·{" "}
-                      {leg.distance_m == null
-                        ? "distance unknown"
-                        : (leg.distance_m / 1000).toFixed(1) + " km"}{" "}
+                      {Math.ceil(leg.duration_s / 60)} min{" "}
+                      {leg.segments?.length
+                        ? [
+                            ...new Set(
+                              leg.segments.map((segment) => segment.mode),
+                            ),
+                          ]
+                            .map((mode) => mode.replaceAll("-", " "))
+                            .join(" + ")
+                        : leg.mode}{" "}
+                      {leg.mode === "walk" &&
+                        (leg.distance_m == null
+                          ? "· distance unknown "
+                          : `· ${leg.distance_m} m `)}
                       <em>{leg.evidence.replaceAll("_", " ")}</em>
+                      {leg.requested_at &&
+                        ` · Checked for ${localTime(leg.requested_at)}`}
+                      {leg.step_free_requested &&
+                        " · Step-free to vehicle requested"}
                     </span>
                   </div>
                 )}

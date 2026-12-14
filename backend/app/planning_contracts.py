@@ -6,7 +6,7 @@ from typing import Literal
 
 from pydantic import AwareDatetime, Field, StrictBool, model_validator
 
-from app.agent_contracts import Point
+from app.agent_contracts import JourneySegment, Point
 from app.search_contracts import Citation, Contract
 
 EvidenceState = Literal[
@@ -99,11 +99,15 @@ class TripConstraints(Contract):
     )
     start: Point | None = None
     end: Point | None = None
+    first_day_origin: Point | None = None
+    last_day_destination: Point | None = None
+    max_base_travel_minutes: int | None = Field(default=None, ge=10, le=180)
     mode: Literal["walk", "drive", "transit"] = "walk"
     allow_estimated_walking: StrictBool = False
     require_checked_hours: StrictBool = False
     require_verified_budget: StrictBool = False
     accessibility_required: StrictBool = False
+    require_verified_walking: StrictBool | None = None
     max_walk_m_day: int = Field(strict=True, default=8000, ge=0, le=40000)
     max_walk_m_leg: int = Field(strict=True, default=2000, ge=0, le=10000)
     pace: Literal["slow", "normal", "fast"] = "normal"
@@ -137,6 +141,15 @@ class TripConstraints(Contract):
     # Dates when indoor venues without date-specific hours are treated as closed
     # (Christmas, Boxing Day, New Year's Day in London).
     closed_dates: list[date] = Field(default_factory=list, max_length=5)
+
+    def origin(self, day: date) -> Point | None:
+        return (
+            self.first_day_origin if day == self.date_from and self.first_day_origin else self.start
+        )
+
+    def destination(self, day: date) -> Point | None:
+        last = day == self.date_from + timedelta(days=self.days - 1)
+        return self.last_day_destination if last and self.last_day_destination else self.end
 
     def window(self, day: date) -> LocalWindow:
         """The daily window narrowed on the first and last trip day."""
@@ -209,6 +222,9 @@ class RouteFact(Contract):
     evidence: EvidenceState = "unknown"
     citations: list[str] = Field(default_factory=list, max_length=10)
     attribution: list[str] = Field(default_factory=list, max_length=10)
+    segments: list[JourneySegment] = Field(default_factory=list, max_length=24)
+    requested_at: AwareDatetime | None = None
+    step_free_requested: StrictBool = False
 
     @model_validator(mode="after")
     def supported(self) -> "RouteFact":
@@ -249,6 +265,9 @@ class Leg(Contract):
     citations: list[str]
     attribution: list[str] = Field(default_factory=list)
     geometry: None = None
+    segments: list[JourneySegment] = Field(default_factory=list, max_length=24)
+    requested_at: AwareDatetime | None = None
+    step_free_requested: StrictBool | None = None
 
 
 class Day(Contract):

@@ -62,6 +62,10 @@ class TripRequest(Contract):
     days: int | None = Field(default=None, ge=1, le=5)
     first_day_start: time | None = None
     last_day_end: time | None = None
+    airport_arrival_at: time | None = None
+    airport_return_by: time | None = None
+    arrival_heathrow_terminal: Literal[2, 3, 4, 5] | None = None
+    return_heathrow_terminal: Literal[2, 3, 4, 5] | None = None
     # Daily sightseeing hours the user states or implies ("we sleep in", "out till late").
     day_start: time | None = None
     day_end: time | None = None
@@ -81,11 +85,16 @@ class TripRequest(Contract):
     avoid_areas: list[str] = Field(default_factory=list, max_length=4)
     accessibility: Literal["none", "wheelchair", "limited_mobility"] = "none"
     walking: Literal["keen", "normal", "low", "very_low"] = "normal"
+    max_walk_m_day: int | None = Field(default=None, strict=True, ge=0, le=40000)
+    max_walk_m_leg: int | None = Field(default=None, strict=True, ge=0, le=10000)
+    travel_mode: Literal["walk", "transit", "unsupported"] | None = None
+    reject_travel_estimates: bool = False
     pace: Literal["slow", "normal", "fast"] = "normal"
     diet: list[Diet] = Field(default_factory=list, max_length=5)
     # Cuisines the user wants to try; each refined day's food search uses one in turn.
     cuisines: list[Cuisine] = Field(default_factory=list, max_length=3)
     budget: Literal["low", "normal", "high"] | None = None
+    budget_pence: int | None = Field(default=None, strict=True, ge=0, le=10000000)
     with_children: bool = False
     other_needs: list[str] = Field(default_factory=list, max_length=6)
     # ISO 639-1 code of the user's messages; explanations are written in it.
@@ -173,6 +182,10 @@ UNDERSTAND_SCHEMA: dict[str, Any] = {
         "days": nullable("integer", minimum=1, maximum=5),
         "first_day_start": nullable("string", description="HH:MM local, or null"),
         "last_day_end": nullable("string", description="HH:MM local, or null"),
+        "airport_arrival_at": nullable("string", description="Stated airport arrival HH:MM"),
+        "airport_return_by": nullable("string", description="Stated deadline at airport HH:MM"),
+        "arrival_heathrow_terminal": nullable("integer", enum=[2, 3, 4, 5, None]),
+        "return_heathrow_terminal": nullable("integer", enum=[2, 3, 4, 5, None]),
         "language": {"type": "string", "description": "ISO 639-1 code, e.g. en, tr"},
         "day_start": nullable("string", description="HH:MM local, or null"),
         "day_end": nullable("string", description="HH:MM local, or null"),
@@ -191,6 +204,10 @@ UNDERSTAND_SCHEMA: dict[str, Any] = {
         },
         "accessibility": {"type": "string", "enum": ["none", "wheelchair", "limited_mobility"]},
         "walking": {"type": "string", "enum": ["keen", "normal", "low", "very_low"]},
+        "max_walk_m_day": nullable("integer", minimum=0, maximum=40000),
+        "max_walk_m_leg": nullable("integer", minimum=0, maximum=10000),
+        "travel_mode": nullable("string", enum=["walk", "transit", "unsupported", None]),
+        "reject_travel_estimates": {"type": "boolean"},
         "pace": {"type": "string", "enum": ["slow", "normal", "fast"]},
         "diet": {
             "type": "array",
@@ -201,6 +218,7 @@ UNDERSTAND_SCHEMA: dict[str, Any] = {
         },
         "cuisines": {"type": "array", "items": {"type": "string", "enum": list(CUISINES)}},
         "budget": nullable("string", enum=["low", "normal", "high", None]),
+        "budget_pence": nullable("integer", minimum=0, maximum=10000000),
         "with_children": {"type": "boolean"},
         "other_needs": {"type": "array", "items": {"type": "string"}},
     },
