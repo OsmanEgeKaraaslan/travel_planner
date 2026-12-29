@@ -874,6 +874,52 @@ def test_hard_limits_block_live_planning_before_proposals(
             assert data["request"][name] == fields[name]
 
 
+def test_free_day_keeps_a_zero_budget_until_user_changes_it():
+    original = "Plan a free day around the Science Museum."
+    assert backstop(request(), [original, "Make that Saturday."]).budget_pence == 0
+    paid = request(budget_pence=2500)
+    assert backstop(paid, [original, "Actually my budget is £25."]).budget_pence == 2500
+
+
+def test_theme_change_is_not_a_saved_visit_edit():
+    from app.itinerary_chat import name_key, parse_edit
+
+    assert parse_edit("Drop the music theme and focus on architecture.") is None
+    edit = parse_edit("Drop the British Museum.")
+    assert edit is not None and name_key(edit.target) == "british museum"
+
+
+def test_missing_required_place_offers_alternative_without_replacing_it(service, db, monkeypatch):
+    configure_live(service, db, "gemini", pipeline=True)
+    handler, calls = scripted(
+        {
+            "understand": {
+                "intent": "plan",
+                "interests": ["railway history"],
+                "must_see": ["Missing Synthetic Depot"],
+            }
+        }
+    )
+    service.http.client = httpx.Client(transport=httpx.MockTransport(handler))
+    candidate = {
+        "id": str(uuid.uuid4()),
+        "name": "Synthetic Railway Museum",
+        "latitude": 51.5,
+        "longitude": -0.1,
+        "category": "museum",
+        "matches": ["railway history"],
+        "about": "Synthetic railway history museum",
+    }
+    monkeypatch.setattr(
+        service.trip, "retrieve", lambda *_: ([candidate], {"Missing Synthetic Depot": None})
+    )
+    run, rows = run_live(service, db, "Plan railway history with Missing Synthetic Depot.")
+    assert [row.tool for row in rows] == ["understand_trip", "trip_planning_blocked"]
+    assert rows[-1].result["data"]["planning_block"]["alternatives"] == [candidate["name"]]
+    assert "Tell me which substitute to use" in run.result["summary"]
+    assert len(calls["gemini"]) == 1
+
+
 def test_walk_only_applies_numeric_cap_and_written_estimate_refusal():
     parsed = request(
         travel_mode="walk", max_walk_m_day=999, max_walk_m_leg=0, reject_travel_estimates=True

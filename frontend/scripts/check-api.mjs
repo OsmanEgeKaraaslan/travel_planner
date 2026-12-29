@@ -9,10 +9,7 @@ const pkg = JSON.parse(
 );
 const entry =
   typeof pkg.bin === "string" ? pkg.bin : pkg.bin["openapi-typescript"];
-const schema = new URL(
-  "../openapi.json",
-  import.meta.url,
-);
+const schema = new URL("../openapi.json", import.meta.url);
 const output = new URL("../../.local/current-api-check.d.ts", import.meta.url);
 await mkdir(new URL("../../.local/", import.meta.url), { recursive: true });
 execFileSync(

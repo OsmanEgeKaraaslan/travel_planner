@@ -1,0 +1,255 @@
+[
+  {
+    "case": "brixton-music",
+    "date": "2027-03-06",
+    "days": 1,
+    "anchor": "Brixton Market",
+    "prompt": "I\u2019m staying in Brixton. Plan one day on 6 March 2027 around Black British music and local markets. Include Brixton Market. I like walking and can manage 9 km in a day.",
+    "followups": [
+      "Actually cap the day at 3 km of walking. Keep Brixton Market and the music theme."
+    ]
+  },
+  {
+    "case": "stratford-design",
+    "date": "2027-03-07",
+    "days": 1,
+    "anchor": "Queen Elizabeth Olympic Park",
+    "prompt": "I\u2019m staying by Stratford station. Plan 7 March 2027 around post-industrial design and Olympic architecture. Include Queen Elizabeth Olympic Park. My longest walking leg can be 700 m.",
+    "followups": []
+  },
+  {
+    "case": "hammersmith-river",
+    "date": "2027-03-13",
+    "days": 1,
+    "anchor": "Hammersmith Bridge",
+    "prompt": "From Hammersmith on 13 March 2027, plan a day of Thames views and engineering. Include Hammersmith Bridge seen from outside. I like long walks, up to 11 km in a day.",
+    "followups": []
+  },
+  {
+    "case": "greenwich-time",
+    "date": "2027-03-14",
+    "days": 2,
+    "anchor": "Royal Observatory",
+    "prompt": "I\u2019m staying in Greenwich from 14 March 2027. Plan two days on timekeeping and navigation with the Royal Observatory. Use public transport for long transfers and cap walking at 4 km each day.",
+    "followups": [
+      "We can only start at 12 noon on the first day. Keep both days, the observatory and the walking cap."
+    ]
+  },
+  {
+    "case": "paddington-medicine",
+    "date": "2027-03-20",
+    "days": 1,
+    "anchor": "Alexander Fleming Museum",
+    "prompt": "From Paddington on 20 March 2027, plan one day about medical history. Include the Alexander Fleming Museum if entry can be confirmed. Avoid assuming it is open. Public transport is fine.",
+    "followups": []
+  },
+  {
+    "case": "hampstead-books",
+    "date": "2027-03-21",
+    "days": 1,
+    "anchor": "Keats House",
+    "prompt": "Plan a slow day for two book lovers staying in Hampstead on 21 March 2027. Include Keats House and literary or garden stops. No walking leg over 850 m.",
+    "followups": []
+  },
+  {
+    "case": "southwark-print",
+    "date": "2027-03-27",
+    "days": 2,
+    "anchor": "Southwark Cathedral",
+    "prompt": "We\u2019re staying near Borough. Plan two days from 27 March 2027 about book printing and medieval London. Include Southwark Cathedral. We can walk up to 8 km each day.",
+    "followups": [
+      "Keep the dates and cathedral. Skip any markets this time.",
+      "We now need to be done by 16:00 both days. Keep the market exclusion."
+    ]
+  },
+  {
+    "case": "whitechapel-migration",
+    "date": "2027-04-03",
+    "days": 1,
+    "anchor": "Whitechapel Gallery",
+    "prompt": "From Whitechapel on 3 April 2027, plan an afternoon from 13:00 to 18:00 on migration history and modern art. Include Whitechapel Gallery. Keep to East London and use public transport.",
+    "followups": []
+  },
+  {
+    "case": "regents-park-family",
+    "date": "2027-04-04",
+    "days": 1,
+    "anchor": "Regent\u2019s Park",
+    "prompt": "We\u2019re staying in Marylebone with an eight-year-old. On 4 April 2027 plan a relaxed day about gardens and animal history. Include Regent\u2019s Park. Limit connecting walks to 2.5 km for the day.",
+    "followups": []
+  },
+  {
+    "case": "fulham-craft",
+    "date": "2027-04-10",
+    "days": 1,
+    "anchor": "Fulham Palace",
+    "prompt": "I\u2019m based in Fulham. Plan 10 April 2027 around domestic architecture and historic gardens, with Fulham Palace. I\u2019m happy to walk all day, with a 10 km cap.",
+    "followups": []
+  },
+  {
+    "case": "woolwich-industry",
+    "date": "2027-04-11",
+    "days": 2,
+    "anchor": "Royal Arsenal",
+    "prompt": "Two days from 11 April 2027, staying in Woolwich. Include the Royal Arsenal and focus on dockyards and industrial history. I prefer buses and trains with less than 1 km walking per leg.",
+    "followups": []
+  },
+  {
+    "case": "ealing-film",
+    "date": "2027-04-17",
+    "days": 1,
+    "anchor": "Ealing Studios",
+    "prompt": "From Ealing on 17 April 2027 I\u2019d like a day of film history and twentieth-century design. Include an exterior look at Ealing Studios. Don\u2019t assume we can enter the working studios.",
+    "followups": []
+  },
+  {
+    "case": "bethnal-design",
+    "date": "2027-04-18",
+    "days": 1,
+    "anchor": "Young V&A",
+    "prompt": "We\u2019re staying in Bethnal Green with two children. Plan 18 April 2027 for toys, design and illustration, including the Young V&A. Lunch at about 13:00. Easy walking pace.",
+    "followups": [
+      "Make the day end at 15:30. Keep the children\u2019s design museum and leave room for lunch."
+    ]
+  },
+  {
+    "case": "barnet-aviation",
+    "date": "2027-04-24",
+    "days": 1,
+    "anchor": "Royal Air Force Museum",
+    "prompt": "I\u2019m staying in Hendon. On 24 April 2027 plan a day about aviation history including the Royal Air Force Museum. I\u2019m a keen walker but want a long museum visit. Start after 11:00.",
+    "followups": []
+  },
+  {
+    "case": "clapham-commons",
+    "date": "2027-04-25",
+    "days": 1,
+    "anchor": "Clapham Common",
+    "prompt": "Staying in Clapham, plan 25 April 2027 around commons, neighborhood history and outdoor public art. Include Clapham Common. Only walking, up to 5 km.",
+    "followups": []
+  },
+  {
+    "case": "camden-canal",
+    "date": "2027-05-01",
+    "days": 1,
+    "anchor": "Camden Lock",
+    "prompt": "Base Camden Town. On 1 May 2027 plan 10:00 to 17:00 about canals and industrial heritage with a stop at Camden Lock. Walking only, up to 10 km. I\u2019ve already seen King\u2019s Cross.",
+    "followups": []
+  },
+  {
+    "case": "richmond-gardens",
+    "date": "2027-05-02",
+    "days": 2,
+    "anchor": "Ham House",
+    "prompt": "Two days from 2 May 2027 staying in Richmond. Focus on historic houses and riverside gardens and include Ham House. Limit walking to 5 km per day. No central London.",
+    "followups": [
+      "Actually one of us uses a wheelchair. Keep Richmond, Ham House and the two dates, and say what access is unverified."
+    ]
+  },
+  {
+    "case": "merton-textiles",
+    "date": "2027-05-08",
+    "days": 1,
+    "anchor": "Merton Abbey Mills",
+    "prompt": "I\u2019m staying in Colliers Wood. Plan 8 May 2027 around textiles, craft and William Morris. Include Merton Abbey Mills. I\u2019m happy with public transport and a few short walks.",
+    "followups": []
+  },
+  {
+    "case": "notting-hill-homes",
+    "date": "2027-05-09",
+    "days": 1,
+    "anchor": "Leighton House",
+    "prompt": "From Notting Hill on 9 May 2027 plan a day about artists\u2019 homes and interiors. Include Leighton House. No markets. Walking legs under 1.2 km if possible.",
+    "followups": []
+  },
+  {
+    "case": "blackheath-nature",
+    "date": "2027-05-15",
+    "days": 1,
+    "anchor": "Blackheath",
+    "prompt": "Based in Blackheath on 15 May 2027, make me an outdoor day about landscape, views and the history of London\u2019s open spaces. Include Blackheath. Walking only, up to 12 km.",
+    "followups": []
+  },
+  {
+    "case": "finchley-suburbs",
+    "date": "2027-05-16",
+    "days": 1,
+    "anchor": "Stephens House",
+    "prompt": "I\u2019m staying in Finchley. Plan 16 May 2027 about suburban history and gardens; include Stephens House. Prefer staying within 25 minutes of my base. I can walk 4 km in total.",
+    "followups": []
+  },
+  {
+    "case": "waterloo-sound",
+    "date": "2027-05-22",
+    "days": 2,
+    "anchor": "Southbank Centre",
+    "prompt": "I\u2019m staying by Waterloo. Plan two days from 22 May 2027 around music venues and Brutalism. Include the Southbank Centre, without assuming a concert or ticket. Keep walking under 7 km daily.",
+    "followups": [
+      "Drop the music theme and focus on the architecture. Keep the Southbank Centre and both days."
+    ]
+  },
+  {
+    "case": "wimbledon-tennis",
+    "date": "2027-05-23",
+    "days": 1,
+    "anchor": "Wimbledon Lawn Tennis Museum",
+    "prompt": "From Wimbledon on 23 May 2027, plan one day about tennis and local village history. Include Wimbledon Lawn Tennis Museum. Moderate walking, max 900 m in one go.",
+    "followups": []
+  },
+  {
+    "case": "islington-ink",
+    "date": "2027-05-29",
+    "days": 1,
+    "anchor": "London Canal Museum",
+    "prompt": "I\u2019m staying near Angel. Plan 29 May 2027 around canal trade and Victorian trades, including London Canal Museum. Keep it under \u00a325 total and flag unknown prices rather than making them up.",
+    "followups": []
+  },
+  {
+    "case": "kennington-democracy",
+    "date": "2027-05-30",
+    "days": 1,
+    "anchor": "Imperial War Museum",
+    "prompt": "From Kennington on 30 May 2027 plan a day on civilian experiences of conflict and social history. Include Imperial War Museum, avoid military monuments, and give me 09:30\u201316:00 with low walking.",
+    "followups": []
+  },
+  {
+    "case": "kensington-free",
+    "date": "2027-06-05",
+    "days": 1,
+    "anchor": "Science Museum",
+    "prompt": "We\u2019re based in Earl\u2019s Court. On 5 June 2027 plan a free day on inventions and hands-on science for a teenager, with the Science Museum. Do not treat unknown prices as zero.",
+    "followups": []
+  },
+  {
+    "case": "peckham-no-estimates",
+    "date": "2027-06-06",
+    "days": 1,
+    "anchor": "Horniman Museum",
+    "prompt": "I\u2019m staying in Peckham. Plan 6 June 2027 around anthropology and gardens with the Horniman Museum. Public transport only; no estimated journeys. Say where the route cannot be checked.",
+    "followups": []
+  },
+  {
+    "case": "wood-green-access",
+    "date": "2027-06-12",
+    "days": 1,
+    "anchor": "Alexandra Palace",
+    "prompt": "From Wood Green on 12 June 2027 plan a wheelchair-friendly day about broadcasting and public architecture with Alexandra Palace. Max 500 m per walking leg. Flag access facts you cannot verify.",
+    "followups": []
+  },
+  {
+    "case": "acton-short-window",
+    "date": "2027-06-13",
+    "days": 1,
+    "anchor": "London Transport Museum Depot",
+    "prompt": "From Acton on 13 June 2027 plan transport history and include the London Transport Museum Depot only if visitable. I\u2019m free from 14:00 to 14:25 and need time to get back to Acton.",
+    "followups": []
+  },
+  {
+    "case": "plumstead-conflict",
+    "date": "2027-06-19",
+    "days": 1,
+    "anchor": "Victoria and Albert Museum",
+    "prompt": "I\u2019m staying in Plumstead on 19 June 2027. Make a ceramics day, but stay strictly within 10 minutes of my base and make the Victoria and Albert Museum in South Kensington a required stop. Ask me if those can\u2019t both work.",
+    "followups": []
+  }
+]

@@ -2072,7 +2072,7 @@
               "format": "uuid"
             },
             "type": "array",
-            "maxItems": 30,
+            "maxItems": 60,
             "title": "Candidate Ids"
           },
           "day_groups": {
@@ -2095,7 +2095,7 @@
               "format": "uuid"
             },
             "type": "object",
-            "maxProperties": 30,
+            "maxProperties": 60,
             "title": "Visit Minutes"
           },
           "keep_order": {
@@ -4104,7 +4104,7 @@
               "$ref": "#/components/schemas/Candidate"
             },
             "type": "array",
-            "maxItems": 30,
+            "maxItems": 60,
             "title": "Candidates"
           },
           "report": {

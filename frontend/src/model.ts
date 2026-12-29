@@ -10,6 +10,11 @@ export const demoEdit = () =>
   structuredClone(
     data.scenarios.find((s) => s.slug === "london-narrow-edit")!.result,
   ) as { snapshot: Snapshot; diff: import("./types").Diff };
+export const demoInfeasible = () =>
+  structuredClone(
+    data.scenarios.find((s) => s.slug === "london-infeasible-walk")!.result
+      .snapshot,
+  ) as Snapshot;
 export function demoHits(kind: "place" | "destination"): Hit[] {
   const scenario = data.scenarios.find(
     (s) =>
@@ -25,6 +30,23 @@ export function money(pence: number | null | undefined) {
         style: "currency",
         currency: "GBP",
       }).format(pence / 100);
+}
+export function distance(metres: number | null | undefined) {
+  if (metres == null) return "Distance unknown";
+  return metres < 1000
+    ? `${metres} m`
+    : `${new Intl.NumberFormat("en-GB", { maximumFractionDigits: 2 }).format(metres / 1000)} km`;
+}
+
+export function evidenceLabel(evidence: string) {
+  return (
+    {
+      official_checked: "Checked against an official source",
+      provider_reported: "Reported by provider",
+      estimated: "Estimated",
+      unknown: "Unverified",
+    }[evidence] ?? evidence.replaceAll("_", " ")
+  );
 }
 export const localTime = (value: string) =>
   new Intl.DateTimeFormat("en-GB", {

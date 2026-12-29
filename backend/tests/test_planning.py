@@ -14,6 +14,7 @@ from app.planning import PlanningConflict, generate, revise, validate
 from app.planning_contracts import (
     Appointment,
     EditRequest,
+    GenerateRequest,
     Hours,
     LocalWindow,
     Point,
@@ -415,13 +416,25 @@ def test_independent_validator_rejects_tampering():
     assert "LEG_CONTINUITY" in {v.code for v in validate(plan).hard_violations}
 
 
-def test_planner_bounded_thirty_candidates_five_days():
-    values = [candidate(i, duration_minutes=30) for i in range(1, 31)]
+def test_planner_bounded_sixty_candidates_five_days():
+    values = [candidate(i, duration_minutes=30) for i in range(1, 61)]
+    ids = [item.id for item in values]
+    request = GenerateRequest(
+        constraints=constraints(days=5),
+        candidate_ids=ids,
+        day_groups=[ids[i : i + 12] for i in range(0, 60, 12)],
+        visit_minutes=dict.fromkeys(ids, 30),
+    )
     start = clock.monotonic()
-    plan = generate(constraints(days=5), values, matrix(values))
+    plan = generate(request.constraints, values, matrix(values))
     elapsed = clock.monotonic() - start
     assert elapsed < 5
+    assert len(plan.candidates) == 60
     assert len(independent_oracle(plan)) > 5
+    with pytest.raises(ValidationError, match="candidate_ids"):
+        GenerateRequest(constraints=request.constraints, candidate_ids=[*ids, uuid.UUID(int=61)])
+    with pytest.raises(PlanningConflict, match="CANDIDATE_LIMIT_OR_DUPLICATE"):
+        generate(request.constraints, [*values, candidate(61)])
 
 
 def test_contracts_reject_unbounded_or_unproven_inputs():

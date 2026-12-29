@@ -286,6 +286,18 @@ def stated_dates(text: str) -> list[tuple[int, int]]:
     return found
 
 
+FREE_BUDGET = re.compile(
+    r"\b(?:free day|free itinerary|free activities only|"
+    r"only free (?:places|activities|stops)|no spending)\b",
+    re.IGNORECASE,
+)
+PAID_BUDGET = re.compile(
+    r"\b(?:budget|spend(?:ing)?)\s+(?:of\s+|is\s+|up to\s+)?£?\s*\d+\b"
+    r"|\b(?:under|up to|at most)\s+£\s*\d+",
+    re.IGNORECASE,
+)
+
+
 def backstop(request: TripRequest, texts: list[str]) -> TripRequest:
     """Server checks on the model's reading of safety-relevant needs.
 
@@ -297,6 +309,16 @@ def backstop(request: TripRequest, texts: list[str]) -> TripRequest:
     said = " ".join(texts)
     latest = texts[-1] if texts else ""
     changes: dict[str, Any] = {}
+    budget = next(
+        (
+            message
+            for message in reversed(texts)
+            if FREE_BUDGET.search(message) or PAID_BUDGET.search(message)
+        ),
+        "",
+    )
+    if FREE_BUDGET.search(budget) and not PAID_BUDGET.search(budget):
+        changes["budget_pence"] = 0
     stated = stated_dates(latest)
     iso_dates = set(re.findall(r"\b\d{4}-\d{2}-\d{2}\b", latest))
     if len(iso_dates) == 1 and not stated:
@@ -731,7 +753,9 @@ London airport, 3 h before a flight (2 h at London City Airport), 1 h before a t
 user must be back at a London airport or station); null otherwise. day_start/day_end:
 daily sightseeing hours only when the user states or implies them ("we sleep in" -> 10:30,
 "early starts" -> 08:00, "I start at 7am" -> 07:00, "out until late"/"evenings too" -> 21:30); null
-otherwise. interests: short phrases in the user's own words, such as "royal history",
+otherwise. If the latest user message explicitly accepts a substitute for a required stop,
+replace that stop in must_see and preserve the other constraints. interests: short phrases
+in the user's own words, such as "royal history",
 "gothic churches", "gardens"; only what the user asked for (never add food, photography,
 shopping or other themes the user did not mention). A wish for popular, famous or main
 sights is the interest "famous landmarks". must_see: place names the user insists on.
@@ -1154,6 +1178,55 @@ class TripPipeline:
                 candidate["supported_matches"] = hits[:2]
                 if not candidate.get("matches"):
                     candidate["matches"] = hits[:2]
+
+    def substitutes(
+        self,
+        request: TripRequest,
+        london: uuid.UUID,
+        bounds: Bounds,
+        candidates: list[dict[str, Any]],
+        excluded: set[str] | frozenset[str],
+    ) -> list[str]:
+        """Find grounded alternatives with a thematic match and local preference."""
+        pool = [c for c in candidates if c["id"] not in excluded and bounds.allows_entry(c)]
+        centre = bounds.base.centre if bounds.base else None
+        categories = frozenset(interest_categories(request.interests))
+        if centre and categories:
+            pool += self.spares(
+                london,
+                [centre],
+                set(excluded) | {c["id"] for c in pool},
+                list(request.avoid_categories),
+                per_centre=5,
+                categories=categories,
+                radius=4000,
+                within=bounds,
+            )
+        types = self.types([c["id"] for c in pool])
+        skipped = self.clashing(pool, request.avoid_themes)
+        themes = [
+            [w for w in mention_words(interest) if w not in GENERIC_WORDS and w != "local"]
+            for interest in request.interests
+            if not generic_interest(interest)
+        ]
+        ranked: list[tuple[int, float, str]] = []
+        for c in pool:
+            labels = types.get(c["id"], [])
+            if c["id"] in skipped or any(NOT_A_FILLER.search(label) for label in labels):
+                continue
+            if c["category"] in request.avoid_categories:
+                continue
+            distance = 0.0
+            if centre:
+                if c["latitude"] is None or c["longitude"] is None:
+                    continue
+                distance = _metres(centre, (c["latitude"], c["longitude"]))
+                if distance > 6000:
+                    continue
+            score = sum(describes(place_text(c, labels), words) for words in themes)
+            if score or (centre and c["category"] in categories and distance <= 2500):
+                ranked.append((-score, distance, c["name"]))
+        return list(dict.fromkeys(name for _, _, name in sorted(ranked)))[:2]
 
     def famous(
         self,

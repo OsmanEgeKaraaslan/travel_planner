@@ -384,7 +384,8 @@ small {
   border-top: 1px solid var(--line);
 }
 .chat-input {
-  position: relative;
+  display: flex;
+  flex-direction: column;
   border: 1px solid #bacabb;
   border-radius: 6px;
   background: var(--white);
@@ -393,31 +394,50 @@ small {
   border: 0;
   background: none;
   resize: vertical;
-  min-height: 82px;
+  min-height: 58px;
   max-height: 160px;
   width: 100%;
-  padding: 13px 43px 13px 12px;
-  font-size: 12px;
+  padding: 11px 12px;
+  font-size: 13px;
   line-height: 1.5;
   color: var(--ink);
 }
 .send-button {
-  position: absolute;
-  right: 8px;
-  bottom: 10px;
-  width: 30px;
-  height: 30px;
+  align-self: flex-end;
+  min-height: 36px;
+  margin: 0 6px 6px;
+  padding: 0 10px;
   border: 0;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
+  border-radius: 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
   background: var(--ink);
   color: white;
 }
 .chat-capability {
-  font-size: 9px;
+  font-size: 11px;
   color: #586c60;
   margin: 9px 0;
+}
+.request-mode {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  margin-bottom: 8px;
+}
+.request-mode button {
+  min-height: 40px;
+  padding: 5px;
+  border: 1px solid #7b907d;
+  border-radius: 4px;
+  color: var(--ink);
+  font-size: 12px;
+}
+.request-mode button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--white);
 }
 .live-toggle {
   font-size: 10px !important;
@@ -918,19 +938,6 @@ body:has(.demo-banner) .workspace-grid {
 .announcements:empty {
   display: none;
 }
-.notice {
-  display: flex;
-  gap: 9px;
-  padding: 12px 0;
-  font-size: 11px;
-  border-bottom: 1px solid var(--line);
-  margin: 0;
-  align-items: flex-start;
-}
-.notice svg {
-  flex: none;
-  margin-top: 2px;
-}
 .error-banner {
   background: #fbebdf;
   border: 1px solid #d8ae92;
@@ -983,15 +990,52 @@ body:has(.demo-banner) .workspace-grid {
     transform: rotate(360deg);
   }
 }
-.run-progress {
+.run-progress,
+.workspace-notice {
   display: flex;
   align-items: center;
-  gap: 3px;
-  font-size: 10px;
-  margin-bottom: 12px;
+  gap: 8px;
+  padding: 4px clamp(12px, 3vw, 36px);
+  min-height: 42px;
+  background: #e7eee1;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+}
+.workspace-notice > svg {
+  flex: none;
 }
 .run-progress .text-button {
   margin-left: auto;
+  flex: none;
+}
+.run-progress [aria-disabled="true"] {
+  opacity: 0.65;
+  cursor: default;
+}
+.request-summary {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 12px;
+}
+.request-summary h2 {
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+}
+.request-summary dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+  gap: 8px 16px;
+  margin: 8px 0 0;
+}
+.request-summary dt {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+}
+.request-summary dd {
+  margin: 2px 0 0;
+  font-size: 13px;
 }
 .plan-title h1 {
   font-size: clamp(32px, 3vw, 48px);

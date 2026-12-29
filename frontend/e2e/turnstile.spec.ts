@@ -94,11 +94,11 @@ test("live AI waits for verification, sends proof separately and refreshes on re
     return route.fulfill({ status: 403, json: { code: "TURNSTILE_FAILED" } });
   });
   await page.goto("/");
-  await expect(page.getByLabel(/Use live AI.*Gemini 2.5 Flash/)).toBeVisible();
-  await page.getByLabel(/Use live AI/).check();
-  await page.getByLabel("Your cultural interests").fill("museum history");
+  await page.getByRole("button", { name: "Plan with AI" }).click();
+  await expect(page.getByText(/Gemini 2.5 Flash/)).toBeVisible();
+  await page.getByLabel("Describe your trip").fill("museum history");
   const send = page.getByRole("button", {
-    name: "Search interests",
+    name: "Plan my trip",
     exact: true,
   });
   await expect(send).toBeDisabled();

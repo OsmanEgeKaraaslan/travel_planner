@@ -22,7 +22,7 @@ test("HTTPS restricted-role discovery, save, review, edit and reload", async ({
   await expect(page.locator(".place-card").first()).toBeVisible();
   await page.getByLabel("Your cultural interests").fill("museum history");
   await page
-    .getByRole("button", { name: "Search interests", exact: true })
+    .getByRole("button", { name: "Search catalogue", exact: true })
     .click();
   await expect(page.getByText(/Found \d+ source-backed matches/)).toBeVisible();
   await page.getByRole("button", { name: "Plan your days" }).click();

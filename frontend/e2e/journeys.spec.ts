@@ -60,12 +60,13 @@ test("real local discovery → proposal → save → narrow edit → reload", as
   ).toEqual([]);
   await page.getByLabel("Your cultural interests").fill("museum history");
   await page
-    .getByRole("button", { name: "Search interests", exact: true })
+    .getByRole("button", { name: "Search catalogue", exact: true })
     .click();
   await expect(
     page.getByRole("heading", { name: "museum history", exact: true }),
   ).toBeVisible();
   await expect(page.getByText(/Found \d+ source-backed matches/)).toBeVisible();
+  await expect(page.getByRole("main")).toBeFocused();
   await page.getByRole("button", { name: "Read field notes" }).first().click();
   await expect(page.getByRole("dialog")).toBeVisible();
   await expect(
@@ -78,6 +79,9 @@ test("real local discovery → proposal → save → narrow edit → reload", as
   await page.getByRole("button", { name: "Plan these places" }).click();
   await page.getByLabel(/Allow estimated walking connections/).check();
   await page.getByRole("button", { name: "Build a London proposal" }).click();
+  await expect(
+    page.getByRole("region", { name: "Trip request" }),
+  ).toContainText("Estimates allowed");
   await expect(
     page.getByRole("button", { name: "Save to this browser" }),
   ).toBeVisible();
@@ -120,13 +124,14 @@ test("real local discovery → proposal → save → narrow edit → reload", as
   await page.getByRole("tab", { name: /Day 2/ }).click();
   expect(await page.locator("#day-panel").innerText()).toBe(secondDay);
   await page.getByRole("tab", { name: /Day 1/ }).click();
-  await page
-    .getByRole("button", { name: "Remove", exact: true })
+  const firstVisit = await page
+    .locator("#day-panel .visit-title")
     .first()
-    .click();
+    .innerText();
   await page
-    .getByRole("button", { name: "Preview change before applying" })
-    .click();
+    .getByLabel("Your cultural interests")
+    .fill(`Please remove ${firstVisit}`);
+  await page.getByRole("button", { name: "Review itinerary edit" }).click();
   await page
     .getByLabel(
       "I accept the unverified facts and estimates in this reviewed change.",
@@ -183,6 +188,20 @@ test("static demo and edit playback work with every API request blocked", async 
     page.getByRole("dialog").getByText(removed.name, { exact: true }),
   ).toBeVisible();
   await page.keyboard.press("Escape");
+  await page
+    .getByRole("button", { name: "Show an infeasible request" })
+    .click();
+  await expect(
+    page.getByText("Constraints conflict", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("status").filter({ hasText: "zero-metre" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Reset example" }).click();
+  await expect(
+    page.getByRole("button", { name: "Play saved edit" }),
+  ).toBeVisible();
+  expect(apiCalls).toBe(0);
   const a11y = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
     .analyze();
@@ -378,11 +397,9 @@ test("provider denial retries the same request key and never silently falls back
     return route.fulfill({ status: 503, json: { code: "PROVIDER_DENIED" } });
   });
   await page.goto("/");
-  await page.getByLabel(/Use live AI/).check();
-  await page.getByLabel("Your cultural interests").fill("museum history");
-  await page
-    .getByRole("button", { name: "Search interests", exact: true })
-    .click();
+  await page.getByRole("button", { name: "Plan with AI" }).click();
+  await page.getByLabel("Describe your trip").fill("museum history");
+  await page.getByRole("button", { name: "Plan my trip", exact: true }).click();
   await expect(page.getByRole("alert")).toContainText("unavailable");
   await page.getByRole("button", { name: "Retry the same request" }).click();
   await expect.poll(() => keys.length).toBe(2);
@@ -419,10 +436,7 @@ test("quota and empty-result states stay explicit", async ({ page }, info) => {
 test("queued/running request can be cancelled without a repeated submission", async ({
   page,
 }, info) => {
-  test.skip(
-    info.project.name === "mobile",
-    "Run transport lifecycle is viewport independent.",
-  );
+  const mobile = info.project.name === "mobile";
   const id = "00000000-0000-0000-0000-000000006006";
   let cancelled = false;
   let submissions = 0;
@@ -461,12 +475,24 @@ test("queued/running request can be cancelled without a repeated submission", as
     });
   });
   await page.goto("/");
+  await pane(page, "Discover", mobile);
   await page.getByLabel("Your cultural interests").fill("architecture");
   await page
-    .getByRole("button", { name: "Search interests", exact: true })
+    .getByRole("button", { name: "Search catalogue", exact: true })
     .click();
+  await expect(page.locator(".run-progress").getByRole("status")).toBeVisible();
+  await pane(page, "Map", mobile);
   await page.getByRole("button", { name: "Cancel", exact: true }).click();
-  await expect(page.getByText(/Request cancelled/)).toBeVisible();
+  await expect(
+    page.getByRole("status").filter({ hasText: "Request cancelled" }),
+  ).toBeVisible();
+  await expect(
+    mobile
+      ? page
+          .getByRole("group", { name: "Mobile workspace" })
+          .getByRole("button", { name: "Map", exact: true })
+      : page.getByRole("main"),
+  ).toBeFocused();
   expect(submissions).toBe(1);
 });
 
@@ -489,6 +515,8 @@ test("320px reflow, keyboard day navigation and reduced motion", async ({
     "aria-selected",
     "true",
   );
+  await page.keyboard.press("Home");
+  await expect(first).toBeFocused();
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,

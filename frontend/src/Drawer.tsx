@@ -65,20 +65,37 @@ export function Drawer({
 export function Sources({ sources }: { sources: Citation[] }) {
   return (
     <ul className="source-list">
-      {sources.map((source, index) => (
-        <li key={source.source_id + index}>
-          <Link href={source.url}>
-            {source.provider === "wikipedia"
-              ? "Wikipedia article"
-              : "Wikidata record"}
-          </Link>
-          <small>
-            Revision {source.revision} ·{" "}
-            <Link href={source.licence_url}>{source.licence}</Link>
-          </small>
-          <p className="attribution">{JSON.stringify(source.attribution)}</p>
-        </li>
-      ))}
+      {sources.map((source, index) => {
+        const { title, credit, history_url, modification, modified } =
+          source.attribution ?? {};
+        const provider =
+          source.provider === "wikipedia" ? "Wikipedia" : "Wikidata";
+        return (
+          <li key={source.source_id + index}>
+            <Link href={source.url}>
+              {typeof title === "string" ? `${title} · ${provider}` : provider}
+            </Link>
+            <small>
+              {typeof credit === "string" && `${credit} · `}
+              <Link href={source.licence_url}>{source.licence}</Link>
+              {" · "}Revision {source.revision}
+              {safeUrl(history_url) && (
+                <>
+                  {" · "}
+                  <Link href={history_url}>Contributor history</Link>
+                </>
+              )}
+            </small>
+            {modified === true && (
+              <p className="attribution">
+                {typeof modification === "string"
+                  ? modification
+                  : "Adapted from the source"}
+              </p>
+            )}
+          </li>
+        );
+      })}
     </ul>
   );
 }

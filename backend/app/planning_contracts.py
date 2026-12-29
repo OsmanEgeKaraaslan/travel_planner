@@ -10,6 +10,8 @@ from app.agent_contracts import JourneySegment, Point
 from app.search_contracts import Citation, Contract
 from app.visit_evidence import VisitKind
 
+MAX_PLAN_CANDIDATES = 60
+
 EvidenceState = Literal[
     "official_checked", "provider_reported", "estimated", "unknown", "conflicting"
 ]
@@ -326,7 +328,7 @@ class Snapshot(Contract):
     trip_id: uuid.UUID = Field(default_factory=uuid.uuid4)
     constraints: TripConstraints
     days: list[Day]
-    candidates: list[Candidate] = Field(max_length=30)
+    candidates: list[Candidate] = Field(max_length=MAX_PLAN_CANDIDATES)
     report: ValidationReport
     presentation: list[PresentationEntry] = Field(default_factory=list, max_length=4)
 
@@ -334,12 +336,14 @@ class Snapshot(Contract):
 class GenerateRequest(Contract):
     constraints: TripConstraints
     query: str = Field(default="cultural history", min_length=1, max_length=240)
-    candidate_ids: list[uuid.UUID] = Field(default_factory=list, max_length=30)
+    candidate_ids: list[uuid.UUID] = Field(default_factory=list, max_length=MAX_PLAN_CANDIDATES)
     # Optional area grouping: day_groups[i] lists candidates reserved for day i.
     day_groups: list[list[uuid.UUID]] = Field(default_factory=list, max_length=5)
     # Estimated visit minutes for this plan (e.g. an exterior-only photo stop); clamped
     # by category in the planner and always labelled as estimates.
-    visit_minutes: dict[uuid.UUID, int] = Field(default_factory=dict, max_length=30)
+    visit_minutes: dict[uuid.UUID, int] = Field(
+        default_factory=dict, max_length=MAX_PLAN_CANDIDATES
+    )
     # Keep each day group's listed order. Fetched transit legs are directional pairs;
     # re-ordering after they arrive left most of them unused (live: 0.22 coverage).
     keep_order: bool = False
@@ -349,8 +353,10 @@ class GenerateRequest(Contract):
         grouped = [i for group in self.day_groups for i in group]
         if len(self.day_groups) > self.constraints.days:
             raise ValueError("More day groups than trip days")
-        if len(grouped) != len(set(grouped)) or len(grouped) > 30:
+        if len(grouped) != len(set(grouped)):
             raise ValueError("Each candidate belongs to at most one day group")
+        if len(grouped) > MAX_PLAN_CANDIDATES:
+            raise ValueError(f"Day groups may contain at most {MAX_PLAN_CANDIDATES} candidates")
         if self.candidate_ids and not set(grouped) <= set(self.candidate_ids):
             raise ValueError("Day groups may only use requested candidates")
         if self.candidate_ids and not set(self.visit_minutes) <= set(self.candidate_ids):

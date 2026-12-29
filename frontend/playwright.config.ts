@@ -1,4 +1,7 @@
 import { defineConfig } from "@playwright/test";
+import { existsSync } from "node:fs";
+
+const windowsChrome = "C:/Program Files/Google/Chrome/Application/chrome.exe";
 export default defineConfig({
   testDir: "./e2e",
   fullyParallel: false,
@@ -15,7 +18,7 @@ export default defineConfig({
     launchOptions: {
       executablePath:
         process.env.PHASE6_BROWSER ??
-        "C:/Program Files/Google/Chrome/Application/chrome.exe",
+        (existsSync(windowsChrome) ? windowsChrome : undefined),
     },
     trace: "off",
     video: "off",

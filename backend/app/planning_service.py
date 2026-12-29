@@ -17,6 +17,7 @@ from app.knowledge import EntityTag, SourceAssertion, SourceRecord
 from app.models import Destination, Place, Principal
 from app.planning import PlanningConflict, bounded_minutes, generate, revise, validate
 from app.planning_contracts import (
+    MAX_PLAN_CANDIDATES,
     Candidate,
     EditRequest,
     GenerateRequest,
@@ -103,7 +104,7 @@ class PlanningService:
                     PlaceSearch(query=term, destination_id=destination_id, limit=20)
                 ).results
                 ids += [v.id for v in hits if v.id not in ids]
-                if len(ids) >= 30:
+                if len(ids) >= MAX_PLAN_CANDIDATES:
                     break
             if len(ids) < TOP_UP_BELOW:
                 # Loose interests ("good pics", "food") match little in a strictly
@@ -122,9 +123,9 @@ class PlanningService:
                         )
                     ).results
                     ids += [v.id for v in hits if v.id not in ids]
-                    if len(ids) >= 30:
+                    if len(ids) >= MAX_PLAN_CANDIDATES:
                         break
-            ids = ids[:30]
+            ids = ids[:MAX_PLAN_CANDIDATES]
         ids = list(dict.fromkeys(ids))
         if not ids:
             return []
@@ -220,7 +221,7 @@ class PlanningService:
                 + [a.place_id for a in request.constraints.appointments]
             )
         )
-        if len(ids) > 30:
+        if len(ids) > MAX_PLAN_CANDIDATES:
             raise PlanError(422, "CANDIDATE_LIMIT")
         c = request.constraints
         candidates = self.candidates(

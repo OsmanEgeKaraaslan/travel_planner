@@ -1,5 +1,13 @@
 import type { Day, Item, Snapshot } from "./types";
-import { dayLabel, hoursOn, localTime, mealSearchUrl, money } from "./model";
+import {
+  dayLabel,
+  distance,
+  evidenceLabel,
+  hoursOn,
+  localTime,
+  mealSearchUrl,
+  money,
+} from "./model";
 import type { FoodWishes, Idea, StopNote } from "./model";
 import { Icon } from "./Icon";
 export function Timeline({
@@ -56,12 +64,21 @@ export function Timeline({
     };
   };
   const totals = snapshot.report.totals_by_day?.[day.date];
+  const hasKnownPrices = day.items.some(
+    (item) =>
+      item.price_pence != null &&
+      ["official_checked", "provider_reported"].includes(item.price_evidence),
+  );
   const visits = day.items.filter((i) => i.kind === "visit");
   const reportedRoutes = day.legs.filter((leg) =>
     ["provider_reported", "official_checked"].includes(leg.evidence),
   ).length;
   const walkUnknown =
-    day.legs.some((leg) => leg.mode === "transit" && !leg.segments?.length) ||
+    day.legs.some(
+      (leg) =>
+        (leg.mode === "walk" && leg.distance_m == null) ||
+        (leg.mode === "transit" && !leg.segments?.length),
+    ) ||
     (snapshot.report.unknowns ?? []).some(
       (issue) =>
         issue.code === "TRANSIT_WALKING_UNKNOWN" &&
@@ -85,7 +102,11 @@ export function Timeline({
                   ? (index + 1) % snapshot.days.length
                   : event.key === "ArrowLeft"
                     ? (index + snapshot.days.length - 1) % snapshot.days.length
-                    : null;
+                    : event.key === "Home"
+                      ? 0
+                      : event.key === "End"
+                        ? snapshot.days.length - 1
+                        : null;
               if (next !== null) {
                 event.preventDefault();
                 setDay(next);
@@ -114,7 +135,7 @@ export function Timeline({
             {walkUnknown
               ? " · Walking distance incomplete"
               : totals && day.legs.some((leg) => leg.mode !== "drive")
-                ? ` · ${(totals.walk_m / 1000).toFixed(1)} km connecting walk`
+                ? ` · ${distance(totals.walk_m)} connecting walk`
                 : ""}
           </span>
         </div>
@@ -154,11 +175,8 @@ export function Timeline({
                             .map((mode) => mode.replaceAll("-", " "))
                             .join(" + ")
                         : leg.mode}{" "}
-                      {leg.mode === "walk" &&
-                        (leg.distance_m == null
-                          ? "· distance unknown "
-                          : `· ${leg.distance_m} m `)}
-                      <em>{leg.evidence.replaceAll("_", " ")}</em>
+                      {leg.mode === "walk" && `· ${distance(leg.distance_m)} `}
+                      <em>{evidenceLabel(leg.evidence)}</em>
                       {leg.requested_at &&
                         ` · Checked for ${localTime(leg.requested_at)}`}
                       {leg.step_free_requested &&
@@ -226,7 +244,7 @@ export function Timeline({
                       <p>
                         {item.duration_evidence === "estimated"
                           ? "Estimated visit duration"
-                          : item.duration_evidence.replaceAll("_", " ")}
+                          : evidenceLabel(item.duration_evidence)}
                         {item.entry_buffer_minutes
                           ? ` · ${item.entry_buffer_minutes} min entry buffer included`
                           : ""}
@@ -242,10 +260,9 @@ export function Timeline({
                       ) : (
                         <span>
                           {item.kind === "break" ? "Meal" : "Admission"}:{" "}
-                          {money(item.price_pence)}
-                          {item.price_evidence === "estimated"
-                            ? " (allowance)"
-                            : ""}
+                          {item.price_pence == null
+                            ? "price unknown"
+                            : `${money(item.price_pence)} · ${item.price_evidence === "estimated" ? "allowance" : evidenceLabel(item.price_evidence)}`}
                         </span>
                       )}
                       {item.kind === "visit" &&
@@ -264,7 +281,7 @@ export function Timeline({
                             >
                               {reported === "closed"
                                 ? "Reported closed this day"
-                                : `Open ${reported} (OpenStreetMap)`}
+                                : `Reported hours ${reported} (OpenStreetMap)`}
                             </span>
                           ) : (
                             <span className="uncertain-dot">
@@ -405,19 +422,19 @@ export function Timeline({
                     · {(idea.distanceM / 1000).toFixed(1)} km from {idea.near}
                   </span>
                   {idea.about && <p>{idea.about}</p>}
-                  {idea.kind === "event_listing" && (
-                    <small>Event listing · date and tickets unverified</small>
-                  )}
+                  <small>
+                    {idea.kind === "event_listing" &&
+                      "Event listing · date and tickets unverified · "}
+                    <a href={idea.source} target="_blank" rel="noreferrer">
+                      Wikivoyage
+                    </a>
+                  </small>
                 </li>
               ))}
             </ul>
             <small>
-              Ideas from{" "}
-              <a href={ideas[0].source} target="_blank" rel="noreferrer">
-                Wikivoyage
-              </a>{" "}
-              (CC BY-SA 4.0); not scheduled or checked. Confirm times and
-              tickets before going.
+              Guide excerpts licensed CC BY-SA 4.0. Check times and tickets
+              before going.
             </small>
           </section>
         )}
@@ -437,20 +454,29 @@ export function Timeline({
           .map((leg) => (
             <p className="travel-row" key="return">
               Return to your end point · {Math.ceil(leg.duration_s / 60)} min ·{" "}
-              {leg.evidence}
+              {evidenceLabel(leg.evidence)}
             </p>
           ))}
         <div className="cost-summary">
           <span>
-            Known admission / meal subtotal
-            <strong>{money(totals?.known_cost_pence ?? 0)}</strong>
+            Checked admission and meals
+            <strong>
+              {!totals
+                ? "Not calculated"
+                : hasKnownPrices
+                  ? money(totals.known_cost_pence)
+                  : "No checked prices"}
+            </strong>
           </span>
           <span>
             Estimated allowances
-            <strong>{money(totals?.estimated_cost_pence ?? 0)}</strong>
+            <strong>
+              {totals ? money(totals.estimated_cost_pence) : "Not calculated"}
+            </strong>
           </span>
           <span>
-            Unknown prices<strong>{totals?.unknown_cost_count ?? 0}</strong>
+            Unknown prices
+            <strong>{totals?.unknown_cost_count ?? "Not calculated"}</strong>
           </span>
         </div>
         <p className="fine-print">

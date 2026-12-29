@@ -58,7 +58,7 @@ def generate(tools: Tools) -> dict[str, Any]:
 
     scenarios.extend(planning_scenarios(tools.search))
     return {
-        "version": "phase6-demo-v1",
+        "version": "phase6-demo-v2",
         "mode": "demo",
         "generated_at": datetime.now(UTC).isoformat(),
         "live_execution": False,

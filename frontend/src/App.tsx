@@ -14,6 +14,7 @@ import {
   demo,
   demoEdit,
   demoHits,
+  demoInfeasible,
   demoPlan,
   foodWishesOf,
   ideasByDate,
@@ -48,6 +49,7 @@ import { EditForm } from "./EditForm";
 import { Icon } from "./Icon";
 import { PlanForm } from "./PlanForm";
 import { Timeline } from "./Timeline";
+import { RequestSummary } from "./RequestSummary";
 import { DiffView } from "./DiffView";
 import { MutationReviewPanel } from "./MutationReviewPanel";
 import { DeleteData } from "./DeleteData";
@@ -63,7 +65,12 @@ const terminal = new Set([
 ]);
 const hints = ["Military history", "Art & architecture", "Medieval London"];
 const editWording =
-  /^(?:(?:in|from|on) [^,.!?]+,s*)?(?:(?:please|can you|could you|would you)s+)*(?:remove|drop|delete|replace|swap|lock|move)s+/i;
+  /^(?:(?:in|from|on) [^,.!?]+,\s*)?(?:(?:please|can you|could you|would you)\s+)*(?:remove|drop|delete|replace|swap|lock|move)\s+/i;
+const preferenceWording =
+  /\b(?:theme|interest|focus|budget|walking limit|time limit)\b/i;
+const isVisitEdit = (text: string) =>
+  editWording.test(text) &&
+  !preferenceWording.test(text.split(/[.!?\n]/, 1)[0]);
 const statusLabel: Record<string, string> = {
   validated: "Constraints checked",
   provisional: "Needs verification",
@@ -128,6 +135,7 @@ export default function App() {
   const [runBusy, setRunBusy] = useState(false);
   const [run, setRun] = useState<Run | null>(null);
   const [progress, setProgress] = useState("");
+  const [cancelling, setCancelling] = useState(false);
   const [live, setLive] = useState(false);
   // Explicit, per-request user consent; the server rejects model-set estimates without it.
   const [liveEstimates, setLiveEstimates] = useState(false);
@@ -141,6 +149,9 @@ export default function App() {
   const saveKey = useRef(uuid());
   const editKey = useRef(uuid());
   const mounted = useRef(true);
+  const mainPanel = useRef<HTMLElement>(null);
+  const mobileNavigation = useRef<HTMLDivElement>(null);
+  const cancelButton = useRef<HTMLButtonElement>(null);
   const snapshot = demoMode
     ? demoSnapshot
     : (proposal?.snapshot ?? trip?.snapshot ?? null);
@@ -161,6 +172,20 @@ export default function App() {
     (!needsProof || !!caps?.turnstile?.site_key) &&
     !!quota?.live_enabled &&
     quota.live_turns_used < quota.live_turn_limit;
+  const editing = !!(
+    !demoMode &&
+    chatLinked &&
+    trip &&
+    !proposal &&
+    isVisitEdit(query.trim())
+  );
+  const requestLabel = demoMode
+    ? "Filter saved places"
+    : editing
+      ? "Review itinerary edit"
+      : live
+        ? "Plan my trip"
+        : "Search catalogue";
 
   const applyRun = useCallback((current: Run) => {
     const reviewId = current.result?.review_ids?.[0];
@@ -250,7 +275,7 @@ export default function App() {
   }, []);
 
   const watch = useCallback(
-    (id: string) => {
+    (id: string, action = "Checking your request") => {
       const token = ++generation.current;
       events.current?.close();
       setRunBusy(true);
@@ -265,7 +290,7 @@ export default function App() {
                 ? "Sources retrieved; preparing results…"
                 : stage === "queued"
                   ? "Request queued…"
-                  : "Searching the cultural catalogue…",
+                  : action + "…",
             );
         });
       stream.onerror = () => stream.close(); // Poll remains authoritative; no unbounded SSE reconnects.
@@ -275,9 +300,23 @@ export default function App() {
         try {
           const current = await api.run(id);
           if (token !== generation.current || !mounted.current) return;
-          setRun(current);
+          setRun((previous) =>
+            previous?.id === id &&
+            previous.cancel_requested &&
+            !terminal.has(current.status)
+              ? { ...current, cancel_requested: true }
+              : current,
+          );
           if (terminal.has(current.status)) {
             stream.close();
+            if (document.activeElement === cancelButton.current) {
+              const target = mainPanel.current?.getClientRects().length
+                ? mainPanel.current
+                : mobileNavigation.current?.querySelector<HTMLButtonElement>(
+                    'button[aria-pressed="true"]',
+                  );
+              target?.focus({ preventScroll: true });
+            }
             setRunBusy(false);
             remember("run");
             applyRun(current);
@@ -559,10 +598,10 @@ export default function App() {
       !demoMode && chatLinked && trip && !proposal
         ? { id: trip.id, revision: trip.revision }
         : undefined;
-    const editing = !!activeItinerary && editWording.test(text);
+    const editing = !!activeItinerary && isVisitEdit(text);
     if (live && !canLive && !editing && !retry) {
       setError(
-        "Live AI is unavailable or its quota is exhausted. Switch off live AI to search locally, or open the saved demo.",
+        "Live AI is unavailable or its quota is exhausted. Choose Search catalogue or open the saved demo.",
       );
       return;
     }
@@ -639,7 +678,17 @@ export default function App() {
       setActiveQuery(submittedText || "Saved request");
       remember("run", result.run_id);
       setRun(null);
-      watch(result.run_id);
+      watch(
+        result.run_id,
+        editing
+          ? "Preparing your edit review"
+          : live
+            ? "Planning your trip"
+            : "Searching the catalogue",
+      );
+      window.requestAnimationFrame(() =>
+        mainPanel.current?.focus({ preventScroll: true }),
+      );
       setQuery("");
       setHistory(await api.history(conversation.current));
     } catch (e) {
@@ -652,12 +701,19 @@ export default function App() {
     }
   }
   async function cancelRun() {
-    if (!run) return;
+    if (!run || cancelling || run.cancel_requested) return;
+    setCancelling(true);
     try {
-      setRun(await api.cancel(run.id));
-      setProgress("Cancelling after the current bounded step…");
+      await api.cancel(run.id);
+      setRun((current) =>
+        current?.id === run.id && !terminal.has(current.status)
+          ? { ...current, cancel_requested: true }
+          : current,
+      );
     } catch (e) {
       setError(errorMessage(e));
+    } finally {
+      setCancelling(false);
     }
   }
   async function build(body: Generate) {
@@ -677,6 +733,7 @@ export default function App() {
       setNotice(
         "Proposal ready. Review the sources and unverified facts before saving.",
       );
+      window.requestAnimationFrame(() => mainPanel.current?.focus());
     } catch (e) {
       setError(errorMessage(e));
     } finally {
@@ -695,6 +752,9 @@ export default function App() {
       remember("trip", result.id);
       setNotice(
         "Saved to this browser session. Keep its cookie to retain access.",
+      );
+      window.requestAnimationFrame(() =>
+        mainPanel.current?.focus({ preventScroll: true }),
       );
     } catch (e) {
       setError(errorMessage(e));
@@ -801,7 +861,15 @@ export default function App() {
 
   return (
     <>
-      <a className="skip-link" href="#workspace">
+      <a
+        className="skip-link"
+        href="#workspace"
+        onClick={(event) => {
+          event.preventDefault();
+          setMobile("plan");
+          window.requestAnimationFrame(() => mainPanel.current?.focus());
+        }}
+      >
         Skip to your journey
       </a>
       <header className="app-header">
@@ -866,7 +934,12 @@ export default function App() {
           </button>
         </div>
       </header>
-      <div className="mobile-tabs" role="group" aria-label="Mobile workspace">
+      <div
+        ref={mobileNavigation}
+        className="mobile-tabs"
+        role="group"
+        aria-label="Mobile workspace"
+      >
         {(["chat", "plan", "map"] as const).map((tab) => (
           <button
             key={tab}
@@ -881,6 +954,32 @@ export default function App() {
           </button>
         ))}
       </div>
+      <div
+        className={
+          runBusy ? "run-progress" : notice ? "workspace-notice" : "sr-only"
+        }
+      >
+        {runBusy && <span className="spinner" aria-hidden="true" />}
+        {!runBusy && notice && <Icon name="check" size={16} />}
+        <span role="status" aria-atomic="true">
+          {runBusy
+            ? cancelling || run?.cancel_requested
+              ? "Cancelling after the current step…"
+              : progress
+            : notice}
+        </span>
+        {runBusy && (
+          <button
+            ref={cancelButton}
+            className="text-button"
+            type="button"
+            aria-disabled={!run || cancelling || run.cancel_requested}
+            onClick={() => void cancelRun()}
+          >
+            Cancel
+          </button>
+        )}
+      </div>
       {demoMode && (
         <div className="demo-banner">
           <Icon name="spark" size={16} />
@@ -894,6 +993,9 @@ export default function App() {
             onClick={() => {
               setDemoSnapshot(demoPlan());
               setDiff(null);
+              setDayIndex(0);
+              setSelected(null);
+              setNotice("");
               setView("plan");
             }}
           >
@@ -907,34 +1009,34 @@ export default function App() {
           aria-label="Cultural discovery"
         >
           <div className="chat-heading">
-            <span className="eyebrow">A LITTLE CURIOSITY GOES FAR</span>
-            <h2>
-              What draws
-              <br />
-              you somewhere?
-            </h2>
-            <p>Follow an interest. Find the stories behind a place.</p>
+            <h2>Search or plan</h2>
           </div>
-          <div className="search-scope" aria-label="Search scope">
-            <button
-              aria-pressed={kind === "place"}
-              onClick={() => {
-                setKind("place");
-                if (demoMode) setHits(demoHits("place"));
-              }}
+          {!live && (
+            <div
+              className="search-scope"
+              role="group"
+              aria-label="Search scope"
             >
-              London places
-            </button>
-            <button
-              aria-pressed={kind === "destination"}
-              onClick={() => {
-                setKind("destination");
-                if (demoMode) setHits(demoHits("destination"));
-              }}
-            >
-              Destinations
-            </button>
-          </div>
+              <button
+                aria-pressed={kind === "place"}
+                onClick={() => {
+                  setKind("place");
+                  if (demoMode) setHits(demoHits("place"));
+                }}
+              >
+                London places
+              </button>
+              <button
+                aria-pressed={kind === "destination"}
+                onClick={() => {
+                  setKind("destination");
+                  if (demoMode) setHits(demoHits("destination"));
+                }}
+              >
+                Destinations
+              </button>
+            </div>
+          )}
           <div className="chat-scroll">
             <div className="assistant-note">
               <span className="assistant-avatar">
@@ -945,7 +1047,9 @@ export default function App() {
                 <p>
                   {demoMode
                     ? "Explore saved discoveries, view the two-day London example and play its recorded edit. Everything here works without the API."
-                    : "Describe your trip with live AI on (dates, interests, who is coming, diet, pace) and I’ll plan it. Without AI, I search the catalogue; you can then plan those places yourself."}
+                    : live
+                      ? "Include your dates, interests and any limits on walking, budget or access."
+                      : "Find places by interest, then use Plan these places to build a trip from the results."}
                 </p>
                 {!demoMode && chatLinked && trip && !proposal && (
                   <p>
@@ -961,7 +1065,7 @@ export default function App() {
                 <p>{message.text}</p>
               </div>
             ))}
-            {!history && (
+            {!history && !live && (
               <div className="interest-hints">
                 {hints.map((hint) => (
                   <button
@@ -989,19 +1093,6 @@ export default function App() {
               >
                 New trip
               </button>
-            )}
-            {runBusy && (
-              <div className="run-progress" role="status">
-                <span className="spinner" />
-                <span>{progress}</span>
-                <button
-                  className="text-button"
-                  disabled={!run || run.cancel_requested}
-                  onClick={() => void cancelRun()}
-                >
-                  {run?.cancel_requested ? "Cancelling…" : "Cancel"}
-                </button>
-              </div>
             )}
             {retryTurn && (
               <div className="retry-actions">
@@ -1049,9 +1140,36 @@ export default function App() {
                 onToken={setTurnstileToken}
               />
             )}
+            {!demoMode && (
+              <div
+                className="request-mode"
+                role="group"
+                aria-label="Request type"
+              >
+                <button
+                  type="button"
+                  aria-pressed={!live}
+                  disabled={busy || retryTurn}
+                  onClick={() => {
+                    setLive(false);
+                    setTurnstileToken("");
+                  }}
+                >
+                  Find places
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={live}
+                  disabled={busy || retryTurn || (!canLive && !live)}
+                  onClick={() => setLive(true)}
+                >
+                  Plan with AI
+                </button>
+              </div>
+            )}
             <form className="chat-input" onSubmit={(e) => void send(e)}>
               <label className="sr-only" htmlFor="interest">
-                Your cultural interests
+                {live ? "Describe your trip" : "Your cultural interests"}
               </label>
               <textarea
                 id="interest"
@@ -1060,48 +1178,37 @@ export default function App() {
                 placeholder={
                   demoMode
                     ? "Filter the saved discoveries…"
-                    : "Museums, medieval stories, architecture…"
+                    : live
+                      ? "Two days in London with children, including Roman history…"
+                      : "Museums, medieval stories, architecture…"
                 }
+                aria-describedby="request-help"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 disabled={busy}
               />
               <button
                 className="send-button"
-                aria-label="Search interests"
                 disabled={
                   busy ||
                   !query.trim() ||
                   retryTurn ||
-                  (live && needsProof && !turnstileToken)
+                  (live && !editing && needsProof && !turnstileToken)
                 }
               >
-                <Icon name="arrow" />
+                {requestLabel}
+                <Icon name="arrow" size={16} />
               </button>
             </form>
-            <p className="chat-capability">
+            <p className="chat-capability" id="request-help">
               {demoMode
-                ? "Static examples · no live execution"
-                : "Source-backed search works without AI."}
+                ? "Search the saved examples."
+                : live
+                  ? `${caps?.llm_provider === "gemini" ? "Gemini 2.5 Flash" : caps?.llm_provider === "mistral" ? "Mistral Small" : "Live AI"} · ${quota ? Math.max(0, quota.live_turn_limit - quota.live_turns_used) : "…"} turns left`
+                  : canLive
+                    ? "Catalogue search uses no AI."
+                    : "AI planning unavailable. Catalogue search and manual planning are available."}
             </p>
-            {!demoMode && (
-              <label className="check-row live-toggle">
-                <input
-                  type="checkbox"
-                  checked={live}
-                  disabled={!canLive && !live}
-                  onChange={(e) => {
-                    setTurnstileToken("");
-                    setLive(e.target.checked);
-                  }}
-                />
-                <span>
-                  {caps?.live_ai
-                    ? `Use live AI${caps.llm_provider ? " · " + (caps.llm_provider === "gemini" ? "Gemini 2.5 Flash" : "Mistral Small") : ""} · ${quota ? Math.max(0, quota.live_turn_limit - quota.live_turns_used) : "…"} turns left`
-                    : "Live AI is not connected"}
-                </span>
-              </label>
-            )}
             {!demoMode && live && caps?.live_ai && (
               <label className="check-row live-toggle">
                 <input
@@ -1117,14 +1224,13 @@ export default function App() {
             )}
           </div>
         </aside>
-        <main id="workspace" className={"main-panel mobile-" + mobile}>
-          <div aria-live="polite" className="announcements">
-            {notice && (
-              <p className="notice">
-                <Icon name="check" size={16} />
-                {notice}
-              </p>
-            )}
+        <main
+          id="workspace"
+          ref={mainPanel}
+          tabIndex={-1}
+          className={"main-panel mobile-" + mobile}
+        >
+          <div className="announcements">
             {error && (
               <div role="alert" className="error-banner">
                 <p>{error}</p>
@@ -1362,6 +1468,7 @@ export default function App() {
                       <Icon name="chevron" size={13} />
                     </button>
                   </div>
+                  <RequestSummary constraints={snapshot.constraints} />
                   <div className="uncertainty-note">
                     <Icon name="clock" size={17} />
                     <p>{visitingChecks(snapshot)}</p>
@@ -1395,7 +1502,7 @@ export default function App() {
                       </button>
                     </div>
                   )}
-                  {demoMode && (
+                  {demoMode && snapshot.report.status !== "infeasible" && (
                     <div className="demo-edit">
                       <p>
                         See a narrow edit: remove one visit and preserve the
@@ -1408,6 +1515,7 @@ export default function App() {
                           setDiffBase(demoPlan());
                           setDemoSnapshot(next.snapshot);
                           setDiff(next.diff);
+                          setDayIndex(0);
                           setSelected(null);
                           setNotice(
                             "Recorded edit played. No new planning or provider call occurred.",
@@ -1415,6 +1523,20 @@ export default function App() {
                         }}
                       >
                         Play saved edit
+                      </button>
+                      <button
+                        className="secondary small"
+                        onClick={() => {
+                          setDemoSnapshot(demoInfeasible());
+                          setDayIndex(0);
+                          setDiff(null);
+                          setSelected(null);
+                          setNotice(
+                            "Two required places cannot both fit a walking-only trip with a zero-metre walking limit.",
+                          );
+                        }}
+                      >
+                        Show an infeasible request
                       </button>
                     </div>
                   )}

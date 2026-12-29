@@ -1,8 +1,19 @@
 # Fieldtrip — a grounded AI trip planner for London
 
-Describe a trip in your own words ("2 days from December 18, we love art museums, medieval history and the river, out until 9pm") and get a day-by-day London plan that a traveller can actually follow: real public-transport times, opening hours where they are known, meal breaks, evening programmes and the reasons each stop was chosen.
+Describe a London trip in your own words and get a day-by-day proposal with catalogue-backed stops, walking and budget constraints, route evidence, and a review step before saving edits. The model interprets the request and suggests places. The planner checks what it can and labels estimates and missing evidence.
 
-The language model decides **what** is worth visiting. Code decides **what is true**: every place must exist in a verified catalogue, and times, routes, hours, holiday closures, diet and accessibility needs are enforced deterministically. A place the model invents, or one that no longer stands, cannot reach a plan.
+## Try it without keys
+
+Use Node.js 24.22.1 (pinned in `frontend/.nvmrc`) and npm. From the repository root, run the following commands.
+
+```bash
+cd frontend
+npm ci
+npm run build
+npm run preview
+```
+
+Open [the saved demo](http://127.0.0.1:4173/?demo=1). Explore the two-day plan, play a recorded edit that preserves day two, and open the infeasible example to see what happens when two required stops conflict with a zero-metre walking limit. The plan, timeline and edit work with API requests and external network access blocked. Basemap tiles and external source pages need a connection.
 
 ![Plan view](assets/plan.png)
 
@@ -10,20 +21,11 @@ The language model decides **what** is worth visiting. Code decides **what is tr
 | --- | --- | --- |
 | ![Timeline](assets/timeline.png) | ![Evening](assets/evening.png) | ![Ideas](assets/ideas.png) |
 
-## Why not just ask an LLM?
+## What the evaluation found
 
-I ran the same 25 realistic requests (history buffs, a wheelchair user, a halal family, a late arrival, a layover, night owls, three in Turkish, …) through Gemini 2.5 Flash alone and through this app.
+I ran 30 newly written London requests through the app and sent the same opening prompts directly to the configured Gemini endpoint. The app produced 13 provisional itineraries, seven drafts needing clarification, and ten responses without an itinerary. Direct Gemini returned all 30 text replies and had a lower median response time (3.8 seconds versus 9.7 seconds). Several of its walking and access claims lacked route-provider evidence.
 
-| | Gemini alone | This app |
-| --- | --- | --- |
-| Choice of places (reviewer score, 1–5) | **4.7** | 3.5 → improved by the propose-and-ground design below |
-| Feasibility (reviewer score, 1–5) | 3.6 | **4.4** |
-| Wrong weekdays in the plan | 19 in 6 of 25 answers | 0 (dates are computed) |
-| Christmas Day travel and closed venues | Eurostar and the British Museum on 25 Dec | Indoor venues not planned on 24–26 Dec, 1 Jan |
-| Travel times | Guessed | TfL / openrouteservice, 84–91% of legs |
-| Model-suggested places that could not be verified | Not checked | **5%**, reported and never planned |
-
-Gemini alone picks great places but makes mistakes a traveller would hit; the app keeps the model's taste and adds verification. Scores in the first two rows are one reviewer's reading, not a blind study.
+After improving the handling of missing stops and follow-up instructions, the app rerun produced 11 provisional itineraries, ten drafts needing clarification, one explicit infeasible result, and eight responses without an itinerary. The planner suggested substitutes for three of the six unmatched-stop cases. Two live follow-ups accepted a substitute and scheduled it. [Evaluation methods, evidence and reproduction](backend/data/evaluation/README.md)
 
 ## How it works
 
@@ -39,19 +41,19 @@ flowchart LR
     G -. unverified names .-> X[Reported, never planned]
 ```
 
-1. **Understand** – the model turns the message into a typed request (dates, interests, places already seen or unwanted, disliked themes, where the user stays and how far they will travel, areas to keep to or avoid, diet, accessibility, pace, daily hours, cuisines). Code backs it up: a wheelchair or children mentioned anywhere are always applied, a date the user wrote overrides a misread one, an interest the user never mentioned is dropped, and places already seen or unwanted are excluded from the plan. Area names are resolved against Wikidata's London districts and compass regions ("West London", "south of the river"), and every candidate is then kept or dropped by code, not by the model.
+1. **Understand** – the model turns recent conversation into a typed trip request. Server checks reinforce explicit constraints such as walking limits, date corrections and wheelchair use. A missed or ambiguous request can still need clarification.
 2. **Retrieve** – hybrid search (PostgreSQL full text + pgvector embeddings) finds catalogue places that match *specific* interests ("Roman history" → the Guildhall amphitheatre, London Wall).
 3. **Propose** – the model names stops and alternates from its own knowledge, given those verified finds as hints.
-4. **Ground** – each name is matched to the catalogue (close-name rules, Wikidata aliases, travel-guide listing names). Anything that cannot be matched is reported to the user and never planned.
+4. **Ground** – match names against catalogue records, aliases and guide listings. If a required stop is unresolved, ask for clarification or offer grounded alternatives for the user to choose.
 5. **Schedule** – a bounded deterministic planner places visits, floating meal breaks and evening stops inside the day's window, respecting reported opening hours, a 10:00–17:00 assumption for venues without hours, holiday closures, walking limits, must-sees and arrival/departure times.
-6. **Real legs** – TfL journey times (step-free when needed) or openrouteservice walking times replace estimates; the plan is re-laid in the same order.
+6. **Check routes** – TfL or openrouteservice can replace estimated connections when evidence is available. Venue accessibility and complete step-free access can still be unknown.
 7. **Narrate** – the model explains each stop using only numbered, cited source excerpts, in the user's language.
 
-Three model calls per plan. Each step is stored as a run receipt, so plans can be replayed and audited.
+The app stores typed run receipts and revisioned itineraries. A saved edit can be reviewed before it is applied.
 
 ## Data
 
-All data comes from automated ingestion of openly licensed sources; nothing is scraped and no place list is hand-written.
+The planner builds its London catalogue automatically from open data. Route providers supply journey information under their own terms.
 
 | Source | Used for | Licence |
 | --- | --- | --- |
@@ -71,22 +73,26 @@ The catalogue learns from its gaps: `ingest gaps` collects the names the model p
 
 - **Grounding** – plans only contain catalogue places from permitted sources.
 - **Deterministic facts** – times, routes, hours, budgets and authorisation never come from the model.
-- **Honest needs** – every request detail is listed as applied, partly applied, not applied or not verifiable (e.g. "halal food: meal breaks link to a map search; restaurants are not checked").
+- **Evidence labels** – interpreted needs can be applied, partly applied, unapplied or unverifiable. Meal and accessibility evidence stays explicit.
 - **Budgets and quotas** – per-run, per-user, daily and monthly spend caps, provider call caps, a circuit breaker, Turnstile bot checks and rate limits.
 - **Privacy** – no tracking, owned saves behind a browser cookie, a "Delete my data" control.
 
 ## Tech stack
 
-Python 3.12 · FastAPI · LangGraph · Pydantic · SQLAlchemy / Alembic · PostgreSQL 17 + pgvector · local BGE-small embeddings (ONNX) · Gemini 2.5 Flash (Mistral selectable) · React 19 · TypeScript · Vite · Tailwind · Leaflet · Docker Compose · pytest (647 tests) · Vitest · Playwright
+Python 3.12 · FastAPI · LangGraph · Pydantic · SQLAlchemy / Alembic · PostgreSQL 17 + pgvector · local BGE-small embeddings (ONNX) · Gemini (Mistral selectable) · React 19 · TypeScript · Vite · Tailwind · Leaflet · Docker Compose · pytest · Vitest · Playwright
 
 ## Running locally
 
-Requirements: Docker Desktop and Node.js 20+.
+Use Docker Desktop, Node.js 24 and npm. The commands below assume a Bash shell in the repository root. If you already have a local `.env`, keep it and update only the settings you need.
 
 ```bash
-cp .env.example .env          # set DATABASE_PASSWORD, SESSION_SECRET, WIKIMEDIA_USER_AGENT (with a contact)
-mkdir -p .local && cp provider-policy.example.json .local/provider-policy.json
+cp -n .env.example .env
+mkdir -p .local && cp -n provider-policy.example.json .local/provider-policy.json
+```
 
+Set `DATABASE_PASSWORD`, `SESSION_SECRET` and `WIKIMEDIA_USER_AGENT` (with contact information) in `.env`. Keep credentials out of Git.
+
+```bash
 cd frontend && npm ci && npm run build && cd ..
 docker compose up -d api      # http://localhost:8000
 ```
@@ -109,11 +115,11 @@ Live planning needs `ALLOW_LIVE=true`, `LLM_PROVIDER=gemini`, `GEMINI_API_KEY` a
 Tests:
 
 ```bash
-docker compose --profile test run --rm test      # ruff, mypy and pytest against PostgreSQL + pgvector
+docker compose --profile test run --rm test      # pytest against PostgreSQL + pgvector
 cd frontend && npm test && npm run build
 ```
 
-`scripts/trip_eval.py` runs the scenario comparison against a running app.
+The [portfolio evaluation](backend/data/evaluation/README.md) describes a network-free regression suite, the browser demo checks and the separate live comparison.
 
 ## Project layout
 
@@ -129,8 +135,8 @@ scripts/              Evaluation and release-check scripts
 ## Limitations
 
 - London only, and only places in the catalogue: some popular spots (Sky Garden, Camden Market, independent bookshops) are not covered yet; the app says so when the model suggests them.
-- Opening hours are known for about 30% of visits; the rest use a stated 10:00–17:00 assumption.
+- Reported hours are often incomplete. A planned visit may rely on a stated daytime assumption.
 - Restaurants are not recommended: meal breaks link to a map search, because open data on diets and quality is too sparse to stand behind.
-- "Things to do" ideas lean towards theatres and ignore the season.
-- Prices and ticket availability are never claimed.
+- Nearby ideas are screened for some seasonal and audience restrictions. Performance dates and ticket inventory remain unverified.
+- Price allowances and unknown fares can prevent a verified budget, even when a plan includes free stops.
 - Not deployed publicly; the `deploy/` templates were only rehearsed locally.

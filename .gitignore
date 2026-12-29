@@ -45,6 +45,9 @@ frontend/.vite/
 !deploy/production.env.example
 
 # Local Playwright agent/MCP scaffolding (developer tooling, not project source)
+.claude/
+*.tsbuildinfo
+backend/data/demo/phase5-scenarios.json
 frontend/.claude/
 frontend/.mcp.json
 frontend/specs/

@@ -44,7 +44,7 @@ from app.model_usage import ModelUsage, summarize_usage
 from app.models import BudgetAccount, Destination, Principal, RuntimeControl
 from app.mutation_reviews import MutationReviews
 from app.planning import EVENING_OUTDOOR
-from app.planning_contracts import EditRequest, GenerateRequest, Snapshot
+from app.planning_contracts import MAX_PLAN_CANDIDATES, EditRequest, GenerateRequest, Snapshot
 from app.planning_models import PlanProposal
 from app.planning_service import PlanError, PlanningService
 from app.planning_time import instant
@@ -750,6 +750,7 @@ class AgentService:
         ]
         if conflicting or missing:
             reasons = []
+            alternatives: list[str] = []
             if conflicting:
                 reasons.append(
                     "These required stops conflict with your exclusions or travel area: "
@@ -760,8 +761,19 @@ class AgentService:
                 reasons.append(
                     "These required stops could not be matched within your catalogue filters: "
                     + ", ".join(missing)
-                    + ". Check the names or change the filters."
+                    + "."
                 )
+                alternatives = self.trip.substitutes(
+                    request, london, bounds, candidates, seen | pinned
+                )
+                if alternatives:
+                    reasons.append(
+                        "Catalogue alternatives to consider: "
+                        + "; ".join(alternatives)
+                        + ". Tell me which substitute to use. Entry and travel still need checking."
+                    )
+                else:
+                    reasons.append("Check the place name or tell me what you would accept instead.")
             index = len(receipts)
             receipts.append(
                 self.record(
@@ -772,6 +784,7 @@ class AgentService:
                         "planning_block": {
                             "status": "needs_clarification",
                             "detail": " ".join(reasons),
+                            **({"alternatives": alternatives} if alternatives else {}),
                         }
                     },
                 )
@@ -932,12 +945,10 @@ class AgentService:
             ]
             # One spare nearby option per day; the planner keeps it only if time allows
             # (live single-day plans ended early, e.g. straight after the Tower of London).
-            # A plan may hold at most 30 candidates.
-            # Candidates per day: enough to fill long days of short stops, at most 30.
             stops = day_stops(request)
             per_day = min(
                 stops + 1 if careful_pace(request) or specific else max(stops + 1, 9),
-                30 // plan_days,
+                MAX_PLAN_CANDIDATES // plan_days,
             )
             groups = settle_groups(
                 groups,
@@ -986,6 +997,11 @@ class AgentService:
             # (live: a dropped far park came back into a one-day plan).
             grouped = {i for g in groups for i in g}
             picks = [p for p in picks if p["id"] in grouped or p["id"] not in where]
+        optional_ids = [pick["id"] for pick in picks if pick["id"] not in must_ids]
+        if len(optional_ids) + len(must_ids) > MAX_PLAN_CANDIDATES:
+            kept = must_ids | set(optional_ids[: MAX_PLAN_CANDIDATES - len(must_ids)])
+            picks = [pick for pick in picks if pick["id"] in kept]
+            groups = [[pid for pid in group if pid in kept] for group in groups]
         if (
             plan_days == 1
             and must_ids
@@ -1116,6 +1132,7 @@ class AgentService:
             }
         snapshot = None
         proposal_id = None
+        planning_error = None
         for index in pending:
             row = rows.get(f"tool:{index}")
             if row is not None and row.tool == "generate_or_optimize_itinerary":
@@ -1123,6 +1140,39 @@ class AgentService:
                 if available:
                     snapshot = available
                     proposal_id = uuid.UUID(row.result["data"]["proposal_id"])
+                else:
+                    planning_error = row.result.get("code")
+        if snapshot is None and planning_error:
+            detail = {
+                "PROPOSAL_LIMIT": (
+                    "This browser has reached its limit of recent itinerary proposals. "
+                    "Try again after an earlier proposal expires."
+                ),
+                "CANDIDATE_UNAVAILABLE_OR_OUTSIDE_DESTINATION": (
+                    "One of the selected places is no longer eligible for planning. "
+                    "Try a different stop."
+                ),
+                "EVIDENCE_LIMIT": (
+                    "The planning evidence exceeded the response limit. Try a shorter trip."
+                ),
+            }.get(
+                planning_error,
+                "The planner could not build an itinerary for this request. "
+                "Try fewer required stops or a wider time window.",
+            )
+            receipts = [
+                *state["receipts"],
+                self.record(
+                    run.id,
+                    len(state["receipts"]),
+                    "trip_planning_blocked",
+                    {"planning_block": {"status": "needs_clarification", "detail": detail}},
+                ),
+            ]
+            return done | {
+                "receipts": receipts,
+                "finish": {"result_indices": sorted(set([*indices, len(receipts) - 1]))},
+            }
         if snapshot is None or proposal_id is None or not trip:
             return done | {"finish": {"result_indices": sorted(set(indices))}}
         receipts = list(state["receipts"])
@@ -1389,7 +1439,7 @@ class AgentService:
                 message = run.request["message"]
                 edit = parse_edit(message)
                 context = run.request.get("active_itinerary")
-                if edit or (context and (not guard.live or EDIT_REFERENCE.search(message))):
+                if (context and (edit or not guard.live)) or EDIT_REFERENCE.search(message):
                     return self.review_chat_edit(run, guard, state, edit)
             if not guard.live:
                 return {"stop": "LIVE_MODEL_REQUIRED", "next": None}

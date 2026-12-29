@@ -11,6 +11,7 @@ import math
 from typing import Any
 
 from app.planning import DEFAULT_MINUTES
+from app.planning_contracts import MAX_PLAN_CANDIDATES
 
 REFINED_DAYS = 3  # Keeps a full refinement inside the 12-step / 20-request run limits.
 MAX_ROUTE_POINTS = 8  # The planner schedules at most eight visits a day.
@@ -122,8 +123,8 @@ def regenerate_choice(snapshot: dict[str, Any]) -> dict[str, Any] | None:
         [str(item["place_id"]) for item in _visits(day) if item.get("place_id")]
         for day in snapshot.get("days", [])
     ]
-    ids = [pid for group in groups for pid in group][:30]
-    if not ids:
+    ids = [pid for group in groups for pid in group]
+    if not 0 < len(ids) <= MAX_PLAN_CANDIDATES:
         return None
     return {
         "tool": "generate_or_optimize_itinerary",

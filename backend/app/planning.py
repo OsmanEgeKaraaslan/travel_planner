@@ -9,6 +9,7 @@ from zoneinfo import ZoneInfo
 
 from app.agent_contracts import JourneySegment
 from app.planning_contracts import (
+    MAX_PLAN_CANDIDATES,
     Candidate,
     ChangedItem,
     Day,
@@ -33,7 +34,8 @@ ASSUMPTIONS = [
     "Walking totals cover connecting legs only; walking inside venues is unknown.",
     "Meals are unbooked time blocks, not restaurant availability or dietary verification.",
     "No ticket inventory, purchase or reservation is implied. No currency conversion is performed.",
-    "At most 30 candidates, eight visits/day and 200 evaluations/day; not globally optimal.",
+    f"At most {MAX_PLAN_CANDIDATES} candidates, eight visits/day and 200 evaluations/day; "
+    "not globally optimal.",
 ]
 
 
@@ -748,7 +750,7 @@ def keep_sequence(
 def generate(
     c: TripConstraints, values: list[Candidate], matrix: RouteMatrix | None = None
 ) -> Snapshot:
-    if len(values) > 30 or len({v.id for v in values}) != len(values):
+    if len(values) > MAX_PLAN_CANDIDATES or len({v.id for v in values}) != len(values):
         raise PlanningConflict("CANDIDATE_LIMIT_OR_DUPLICATE")
     candidates = {v.id: v for v in values}
     matrix = matrix or {}

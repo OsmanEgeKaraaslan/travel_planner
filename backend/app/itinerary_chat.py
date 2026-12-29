@@ -19,6 +19,9 @@ EDIT_REFERENCE = re.compile(
     re.IGNORECASE,
 )
 TAIL = re.compile(r"\s+from (?:my|the|this) (?:saved )?(?:trip|itinerary|plan)\s*$", re.IGNORECASE)
+PREFERENCE_CHANGE = re.compile(
+    r"\b(?:theme|interest|focus|budget|walking limit|time limit)\b", re.IGNORECASE
+)
 
 
 @dataclass(frozen=True)
@@ -35,6 +38,8 @@ def parse_edit(text: str) -> ChatEdit | None:
         return None
     verb = match["action"].lower()
     target = TAIL.sub("", match["target"]).strip(" ,;")
+    if PREFERENCE_CHANGE.search(target):
+        return None
     if verb in {"replace", "swap"}:
         pair = re.split(r"\s+(?:with|for)\s+", target, maxsplit=1, flags=re.IGNORECASE)
         return ChatEdit("replace", pair[0], pair[1]) if len(pair) == 2 else None
