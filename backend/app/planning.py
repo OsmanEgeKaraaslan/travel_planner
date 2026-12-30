@@ -415,6 +415,14 @@ def segment_walks(segments: list[JourneySegment]) -> list[int] | None:
     return runs
 
 
+def _validate_proposal(snapshot: Snapshot, day_index: int, proposal: Day) -> ValidationReport:
+    # Validation only reads the snapshot. Isolate the proposed day without deep-copying
+    # the candidate catalogue and every other day on each insertion attempt.
+    days = snapshot.days.copy()
+    days[day_index] = proposal
+    return validate(snapshot.model_copy(update={"days": days}), require_all=False)
+
+
 def validate(snapshot: Snapshot, *, require_all: bool = True) -> ValidationReport:
     """Recalculate hard constraints from the final snapshot, independently of layout."""
     c = snapshot.constraints
@@ -700,9 +708,7 @@ def keep_sequence(
                 )
             except PlanningConflict:
                 continue
-            trial = snapshot.model_copy(deep=True)
-            trial.days[day_index] = proposal
-            if validate(trial, require_all=False).hard_violations:
+            if _validate_proposal(snapshot, day_index, proposal).hard_violations:
                 continue
             travel = sum(leg.duration_s for leg in proposal.legs)
             unchecked = sum(leg.evidence == "estimated" for leg in proposal.legs)
@@ -865,9 +871,7 @@ def generate(
                         except PlanningConflict as exc:
                             rejected.add(exc.code)
                             continue
-                        trial = snapshot.model_copy(deep=True)
-                        trial.days[day_index] = proposal
-                        report = validate(trial, require_all=False)
+                        report = _validate_proposal(snapshot, day_index, proposal)
                         if report.hard_violations:
                             rejected.update(v.code for v in report.hard_violations)
                             continue
@@ -904,9 +908,8 @@ def generate(
                 sequence[index : index + 2] = [b, a]
                 try:
                     proposal = layout(day, sequence, c, candidates, matrix)
-                    trial = snapshot.model_copy(deep=True)
-                    trial.days[day_index] = proposal
-                    if not validate(trial, require_all=False).hard_violations and sum(
+                    report = _validate_proposal(snapshot, day_index, proposal)
+                    if not report.hard_violations and sum(
                         leg.duration_s for leg in proposal.legs
                     ) < sum(leg.duration_s for leg in day.legs):
                         day.items, day.legs = proposal.items, proposal.legs
